@@ -340,10 +340,10 @@ function results(saved){
     :record?'New best dive! I knew you had it in you.':avg>=66?'What a dive!':avg>=40?'Nice run. Again?':'Shallow waters today. One more?';
   app.innerHTML=`<div class="panel">${buddy(record||avg>=66?'star':avg>=40?'happy':avg>=20?'idle':'sad',said,5)}<small>${label}</small><div class="big">${total} m</div>
   ${isDaily?dailyReport():''}<ul>${log.map(l=>`<li style="--c:${tier(l.pts)[2]}"><div><small>${l.cat} · ${tier(l.pts)[1]}</small>${esc(l.name)}</div><b>${l.pts} m</b></li>`).join('')}</ul>
-  <button id="again">${isDaily?'HOME':'NEW RUN'}</button> <button class="alt" id="sh">copy result</button></div>`;
+  <button id="again">${isDaily?'HOME':'NEW RUN'}</button> ${isDaily?'':'<button id="hm" class="alt2">HOME</button> '}<button class="alt" id="sh">copy result</button></div>`;
   if(!saved){if(record)burst(90);SFX.end(record)}
   app.scrollTop=0;if(isDaily)dailyCurve(dayKey,total,log);
-  meter();const sh=$('sh');$('again').onclick=()=>isDaily?home():start(false);
+  meter();const sh=$('sh');$('again').onclick=()=>isDaily?home():start(false);if($('hm'))$('hm').onclick=home;
   sh.onclick=()=>navigator.clipboard.writeText(share).then(()=>sh.textContent='copied!',()=>sh.textContent='copy failed');
 }
 
