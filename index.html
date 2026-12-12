@@ -233,13 +233,14 @@ const hud=()=>`<div class="hud"><div class="chip">DEPTH<b>${total} m</b></div>
 
 function home(){
   party=null;clearInterval(timer);live=false;
+  const lv=store.get('dc-live',null);if(isDaily&&lv)store.set('dc-live',{...lv,paused:1});   // they left on purpose, so don't jump back in on a reload
   go2(0);meter(false);isDaily=false;
   const dd=(d=>d&&d.key===dailyKey()?d:null)(store.get('dc-daily',null));
   app.innerHTML=`<div class="space"></div><h1>INFINI<span>TIAN</span></h1>
   ${buddy(pick(['idle','happy']),pick(HELLO),7)}
   <div class="panel home"><p>${ROUNDS} random questions per run. The rarer your answer, the deeper you sink.</p>${legend()}
   <button id="go">START RUN</button>
-  <div class="row modes">${'WebSocket' in window?'<button id="spreego" class="alt2">FISHING SPREE</button>':''}<button id="stats" class="alt2">STATS</button><button id="daily" class="alt2">${dd?'DAILY: '+dd.total+' m':'DAILY DIVE'}</button></div>
+  <div class="row modes">${'WebSocket' in window?'<button id="spreego" class="alt2">FISHING SPREE</button>':''}<button id="stats" class="alt2">STATS</button><button id="daily" class="alt2">${dd?'DAILY: '+dd.total+' m':kept()?'CONTINUE DAILY':'DAILY DIVE'}</button></div>
   <p><small>Best run: ${store.get('dc-best',0)} m · Runs: ${store.get('dc-games',0)}</small></p>${API?"<small>Answers we don't know are sent to an AI judge so the list can grow.</small>":""}</div><div class="space"></div>`;
   $('go').onclick=()=>start(false);
   $('daily').onclick=()=>{if(dd){isDaily=true;dayKey=dd.key;total=dd.total;log=dd.log;results(true)}else start(true)};
@@ -272,8 +273,18 @@ function dailyPrompts(key){
   }
 }
 let dayKey='';
+// the daily remembers its place, so a reload carries on with the same question and the time that was left
+const keep=(more={})=>{if(isDaily)store.set('dc-live',{key:dayKey,prompts,round,total,log,left:SECS*1000,text:'',...more})};
+const kept=()=>{const k=store.get('dc-live',null);return k&&k.key===dailyKey()&&store.get('dc-daily',{}).key!==k.key&&k.prompts?.length===ROUNDS&&k.prompts.every(c=>DATA[c])?k:null};
+function resume(k){
+  isDaily=true;({key:dayKey,prompts,round,total,log}=k);
+  seaMood='happy';go2(.12+total/(ROUNDS*100)*.88,600);
+  const l=log[round];
+  if(l){keep();landed(l.name==='—'?null:l)}else ask(k);
+}
 function start(daily){
   if(diving)return;
+  if(daily&&kept()){SFX.splash();return resume(kept())}
   isDaily=!!daily;
   if(isDaily){dayKey=dailyKey();prompts=dailyPrompts(dayKey)}
   else{
@@ -282,19 +293,19 @@ function start(daily){
     if(pool.length<ROUNDS){used=[];pool=open}
     prompts=shuffle(pool).slice(0,ROUNDS);store.set('dc-used',used.concat(prompts));
   }
-  round=0;total=0;log=[];
+  round=0;total=0;log=[];keep();
   diving=true;seaMood='happy';SFX.splash();meter();app.innerHTML=`<div class="panel"><h2>Diving in…</h2></div>`;go2(.12,1600);
   setTimeout(()=>{diving=false;ask()},still?0:1600);
 }
 // players kept mixing these two up
 const ask2=c=>c+({'A car brand':' (parts makers count too)','A desert':' (very dry land)','A dessert':' (sweet food)'}[c]||'');
-function ask(){
-  const cat=prompts[round];let end=Date.now()+(party?Math.min(party.left,SECS*1000):SECS*1000); live=true;
+function ask(k){
+  const cat=prompts[round],full=k?Math.max(0,Math.min(SECS*1000,+k.left||0)):SECS*1000;let end=Date.now()+(party?Math.min(party.left,full):full); live=true;keep(k?{left:full,text:k.text}:{});
   meter();app.innerHTML=`${hud()}<div class="panel"><small>QUESTION ${round+1} OF ${ROUNDS}</small><h2>${ask2(cat)}</h2></div><div class="space qspace">${octo('think',6)}</div>
   <div class="panel"><div id="bar"><div id="fill"></div></div>
   <div class="row"><input id="a" aria-label="Your answer" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="type one answer"><button id="sub">DIVE</button></div>
-  <div id="msg" aria-live="polite"></div><small id="t">${SECS}s left</small><button class="alt" id="skip">skip</button></div>`;
-  const box=$('a'),msg=$('msg'),qo=app.querySelector('.qspace .octo');box.focus();
+  <div id="msg" aria-live="polite"></div><small id="t">${Math.ceil(full/1000)}s left</small><button class="alt" id="skip">skip</button></div>`;
+  const box=$('a'),msg=$('msg'),qo=app.querySelector('.qspace .octo');if(k)box.value=String(k.text||'').slice(0,200);box.focus();
   let low=false,back;const calm=()=>setMood(qo,low?'nervous':'think');
   let pend=null;const mine=round;loadBig(cat);
   const submit=async()=>{audio();if(pend)return;const t1=Date.now();pend=loadBig(cat);await pend;pend=null;if(!party)end+=Date.now()-t1;if(!live||round!==mine)return;const r=match(cat,box.value);
@@ -310,7 +321,7 @@ function ask(){
   $('sub').onclick=submit;box.onkeydown=e=>{if(e.key==='Enter'&&!e.repeat){e.preventDefault();submit()}};
   $('skip').onclick=()=>finish(null);
   let beep=6;
-  timer=setInterval(()=>{if(pend&&!party)return;const left=Math.max(0,end-Date.now()),fill=$('fill');fill.style.width=left/SECS/10+'%';fill.classList.toggle('low',left<7000);if(left<7000&&!low){low=true;calm()}$('t').textContent=Math.ceil(left/1000)+'s left';
+  timer=setInterval(()=>{if(pend&&!party)return;const left=Math.max(0,end-Date.now()),fill=$('fill');keep({left,text:box.value});fill.style.width=left/SECS/10+'%';fill.classList.toggle('low',left<7000);if(left<7000&&!low){low=true;calm()}$('t').textContent=Math.ceil(left/1000)+'s left';
     const s=Math.ceil(left/1000);if(s>0&&s<beep){beep=s;SFX.tick()}
     if(!left&&!pend){const r=match(cat,box.value);finish(r&&!r.hint?r:null)}},100);
 }
@@ -318,8 +329,12 @@ const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&qu
 function finish(r){
   if(!live)return; live=false; clearInterval(timer);
   const cat=prompts[round], pts=r?r.pts:0; total+=pts;
-  log[round]={cat,name:r?r.name:'—',pts};SFX.score(pts);if(party)party.submit(pts,r?r.name:'');
+  log[round]={cat,name:r?r.name:'—',pts};keep();SFX.score(pts);if(party)party.submit(pts,r?r.name:'');
   bump(x=>{if(!r)x.none++;else{x.tiers[TIERS.indexOf(tier(pts))]++;if(!x.rarest||pts>x.rarest.pts)x.rarest={name:r.name,cat,pts}}});
+  landed(r);
+}
+function landed(r){
+  const cat=prompts[round],pts=r?r.pts:0;
   app.innerHTML=`${hud()}<div class="panel"><small>${cat}</small><h2>${r?r.name:'No answer'}</h2>
   ${r&&r.fixed?`<small>autocorrected from “${esc(r.fixed)}”</small>`:''}</div><div class="space"></div>
   <div class="panel tier" style="--c:${tier(pts)[2]}">${buddy(moodFor(pts),pick(SAYS[tier(pts)[1]]),5)}<div class="badge">${tier(pts)[1]}</div><div class="big">+${pts} m</div>${legend(pts)}${party?'<p><small>Waiting for the other divers…</small></p>':`<button id="n">${round+1<ROUNDS?'NEXT':'SEE RUN'}</button>`}</div>`;
@@ -331,7 +346,7 @@ function results(saved){
   let record=false,old=store.get('dc-best',0);
   if(!saved){
     bump(x=>{x.runs=x.runs.concat({t:total,d:isDaily?1:0}).slice(-30);if(isDaily)x.dailies=x.dailies.concat(dayKey).slice(-60)});
-    if(isDaily)store.set('dc-daily',{key:dayKey,total,log});
+    if(isDaily){store.set('dc-daily',{key:dayKey,total,log});store.set('dc-live',null)}
     else{record=total>old;store.set('dc-best',Math.max(total,old));store.set('dc-games',store.get('dc-games',0)+1)}
   }
   const label=isDaily?'DAILY DIVE COMPLETE · '+dayKey:record?'NEW BEST RUN!':'RUN OVER · BEST '+old+' m';
@@ -700,7 +715,7 @@ if(API){
 }
 {const i=document.getElementById('menuocto');i.dataset.m='happy';i.src=octoSrc('happy',0);
   const l=document.createElement('link');l.rel='icon';l.href=octoSrc('happy',0);document.head.appendChild(l)}
-home();Lobby.setup({game:'spree',modes:['spree','dive'],play:partyPlay,turn:spreeTurn,dup:Spree.dup,stop(){lastPhase='';Spree.stop();if(live)finish(null);clearFx()},home});if(new URLSearchParams(location.search).get('room')&&'WebSocket' in window)Lobby.open();requestAnimationFrame(draw);
+home();Lobby.setup({game:'spree',modes:['spree','dive'],play:partyPlay,turn:spreeTurn,dup:Spree.dup,stop(){lastPhase='';Spree.stop();if(live)finish(null);clearFx()},home});if(new URLSearchParams(location.search).get('room')&&'WebSocket' in window)Lobby.open();else{const k=kept();if(k&&!k.paused)resume(k)}requestAnimationFrame(draw);
 </script><script>
 {const B=document.body,bg=document.getElementById('burger'),set=o=>{B.classList.toggle('menu',o);bg.setAttribute('aria-expanded',o)};
 bg.onclick=()=>set(true);document.getElementById('scrim').onclick=document.getElementById('close').onclick=()=>set(false);
