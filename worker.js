@@ -9,7 +9,7 @@
 // POST /daily       <- a finished Daily Dive; replies with how today's scores are spread out
 // GET  /lobbies     -> the public rooms that are open right now
 // GET  /party/CODE  <- WebSocket: a lobby of up to 8 players
-const CATEGORIES = ["A US state", "A country in Africa", "A country in Europe", "A country in Asia", "A country in South America", "A US state capital", "A chemical element", "A Greek letter", "A NATO phonetic alphabet word", "A constellation", "An NFL team (nickname)", "An NBA team (nickname)", "An MLB team (nickname)", "A Canadian province or territory", "A Shakespeare play", "A US president (last name)", "A bone in the human body", "A musical instrument", "A fruit", "A programming language", "A landlocked country", "A Summer Olympics host city", "A type of pepper", "A cheese", "A vegetable", "A dog breed", "A bird", "A shark", "A dinosaur", "A Greek god or goddess", "A planet or dwarf planet", "A gemstone", "A tree", "A herb or spice", "A pasta shape", "A car brand", "A currency", "A European capital city", "A US national park", "A board game", "A dance style", "A martial art", "A type of bread", "A type of cloud", "A country in North America or the Caribbean", "A Pixar movie", "A Disney animated movie", "A Marvel superhero", "A DC superhero", "A Harry Potter character", "A Star Wars character", "A Simpsons character", "A Pokemon", "A Mario character", "A video game console", "A video game franchise", "A Broadway musical", "A music genre", "A fast food chain", "A soft drink or beverage brand", "A candy", "A breakfast cereal", "A pizza topping", "A sandwich", "A cocktail", "A coffee drink", "A type of tea", "A breakfast food", "A dessert", "A Japanese dish", "A Mexican dish", "An Italian dish", "An Indian dish", "A Chinese dish", "A nut", "A flower", "A farm animal", "A wild cat", "An insect", "A reptile", "A sea creature", "A primate", "A river", "A famous mountain", "A desert", "An ocean or sea", "A lake", "A US city", "A famous landmark", "A tech company", "A social media app", "A color", "A shape", "A fabric", "A language", "A unit of measurement", "A rock or mineral", "A weather event", "A human organ", "A muscle in the human body", "A type of doctor", "A job", "A tool", "A kitchen item", "A piece of furniture", "A room in a house", "An item of clothing", "A type of shoe", "A type of boat or ship", "An aircraft", "A famous painter", "A classical composer", "A philosopher", "A Roman emperor", "A king or queen of England", "A Norse god", "An Egyptian god or goddess", "A Chinese zodiac animal", "A cat breed", "A horse breed", "A fish", "A snake", "A whale or dolphin", "A mythical creature", "A comic book villain", "A Minecraft mob", "A SpongeBob character", "An anime series", "A Lord of the Rings character", "A TV sitcom", "A cartoon show", "A horror movie", "A Studio Ghibli movie", "A Taylor Swift song", "A rock band", "A rapper", "A Beatles song", "A sport", "An NHL team (nickname)", "A soccer club", "A famous soccer player", "A famous scientist", "A famous explorer", "An ancient civilization", "A war", "A moon in our solar system", "A school subject", "A card game", "A fairy tale or nursery story", "A classic novel", "A capital city in Africa", "A capital city in Asia", "An island", "A volcano", "An airline", "A clothing brand", "A store or supermarket chain", "An ice cream flavor", "A soup", "A type of cake", "A sauce or condiment", "A mushroom", "A computer part or accessory", "A holiday", "A family member", "A feeling or emotion", "A body part", "A piece of jewelry", "A type of hat", "A meat", "A metal", "A vehicle", "A bird of prey", "A dairy product", "A religion", "A rodent", "A water sport", "A winter sport", "A makeup or beauty product", "A type of building", "A building material", "A book genre", "Something you take camping", "A gardening tool", "A kitchen appliance", "A royal or noble title", "A type of science", "A landform or natural feature", "A citrus fruit", "An art form", "Something you plug into a wall outlet that isn't a phone charger", "Something a teacher might take away from a student", "Something you'd find in a junk drawer", "An animal people keep as a pet that isn't a cat or dog", "Something you do while waiting in a long line", "Something that has buttons but isn't clothing", "Something you'd hear at a baseball game", "A job where you usually wear a uniform", "Something that comes in a pair", "Something you can find at a birthday party", "Something that melts", "Something with wheels that isn't a car", "A reason someone might be late to school", "A food you usually eat with your hands", "Something you need a ticket to get into", "An animal with stripes or spots", "Something that can float on water", "Something you would find at the beach", "Something people collect as a hobby", "Something that beeps", "Something that has a screen", "Something you'd find in a doctor's office", "Something people are afraid of", "A word that rhymes with cat", "Something you'd pack for a sleepover", "Something that has a lot of keys", "Something you do on a rainy day", "Something that can be folded", "Something kids beg their parents for", "Something that grows", "Something you'd see at a farm", "Something that goes up and down", "Something you do every morning", "Something that's sticky", "Something you'd find in a garage", "Something that has a shell", "Something that's hard to do with your eyes closed", "Something you can find in the sky"];
+const CATEGORIES = ["A US state", "A country in Africa", "A country in Europe", "A country in Asia", "A country in South America", "A US state capital", "A chemical element", "A Greek letter", "A NATO phonetic alphabet word", "A constellation", "An NFL team (nickname)", "An NBA team (nickname)", "An MLB team (nickname)", "A Canadian province or territory", "A Shakespeare play", "A US president (last name)", "A bone in the human body", "A musical instrument", "A fruit", "A programming language", "A landlocked country", "A Summer Olympics host city", "A type of pepper", "A cheese", "A vegetable", "A dog breed", "A bird", "A shark", "A dinosaur", "A Greek god or goddess", "A planet or dwarf planet", "A gemstone", "A tree", "A herb or spice", "A pasta shape", "A car brand", "A currency", "A European capital city", "A US national park", "A board game", "A dance style", "A martial art", "A type of bread", "A type of cloud", "A country in North America or the Caribbean", "A Pixar movie", "A Disney animated movie", "A Marvel superhero", "A DC superhero", "A Harry Potter character", "A Star Wars character", "A Simpsons character", "A Pokemon", "A Mario character", "A video game console", "A video game franchise", "A Broadway musical", "A music genre", "A fast food chain", "A soft drink or beverage brand", "A candy", "A breakfast cereal", "A pizza topping", "A sandwich", "A cocktail", "A coffee drink", "A type of tea", "A breakfast food", "A dessert", "A Japanese dish", "A Mexican dish", "An Italian dish", "An Indian dish", "A Chinese dish", "A nut", "A flower", "A farm animal", "A wild cat", "An insect", "A reptile", "A sea creature", "A primate", "A river", "A famous mountain", "A desert", "An ocean or sea", "A lake", "A US city", "A famous landmark", "A tech company", "A social media app", "A color", "A shape", "A fabric", "A language", "A unit of measurement", "A rock or mineral", "A weather event", "A human organ", "A muscle in the human body", "A type of doctor", "A job", "A tool", "A kitchen item", "A piece of furniture", "A room in a house", "An item of clothing", "A type of shoe", "A type of boat or ship", "An aircraft", "A famous painter", "A classical composer", "A philosopher", "A Roman emperor", "A king or queen of England", "A Norse god", "An Egyptian god or goddess", "A Chinese zodiac animal", "A cat breed", "A horse breed", "A fish", "A snake", "A whale or dolphin", "A mythical creature", "A comic book villain", "A Minecraft mob", "A SpongeBob character", "An anime series", "A Lord of the Rings character", "A TV sitcom", "A cartoon show", "A horror movie", "A Studio Ghibli movie", "A Taylor Swift song", "A rock band", "A rapper", "A Beatles song", "A sport", "An NHL team (nickname)", "A soccer club", "A famous soccer player", "A famous scientist", "A famous explorer", "An ancient civilization", "A war", "A moon in our solar system", "A school subject", "A card game", "A fairy tale or nursery story", "A classic novel", "A capital city in Africa", "A capital city in Asia", "An island", "A volcano", "An airline", "A clothing brand", "A store or supermarket chain", "An ice cream flavor", "A soup", "A type of cake", "A sauce or condiment", "A mushroom", "A computer part or accessory", "A holiday", "A family member", "A feeling or emotion", "A body part", "A piece of jewelry", "A type of hat", "A meat", "A metal", "A vehicle", "A bird of prey", "A dairy product", "A religion", "A rodent", "A water sport", "A winter sport", "A makeup or beauty product", "A type of building", "A building material", "A book genre", "Something you take camping", "A gardening tool", "A kitchen appliance", "A royal or noble title", "A type of science", "A landform or natural feature", "A citrus fruit", "An art form", "Something you plug into a wall outlet that isn't a phone charger", "Something a teacher might take away from a student", "Something you'd find in a junk drawer", "An animal people keep as a pet that isn't a cat or dog", "Something you do while waiting in a long line", "Something that has buttons but isn't clothing", "Something you'd hear at a baseball game", "A job where you usually wear a uniform", "Something that comes in a pair", "Something you can find at a birthday party", "Something that melts", "Something with wheels that isn't a car", "A reason someone might be late to school", "A food you usually eat with your hands", "Something you need a ticket to get into", "An animal with stripes or spots", "Something that can float on water", "Something you would find at the beach", "Something people collect as a hobby", "Something that beeps", "Something that has a screen", "Something you'd find in a doctor's office", "Something people are afraid of", "A word that rhymes with cat", "Something you'd pack for a sleepover", "Something that has a lot of keys", "Something you do on a rainy day", "Something that can be folded", "Something kids beg their parents for", "Something that grows", "Something you'd see at a farm", "Something that goes up and down", "Something you do every morning", "Something that's sticky", "Something you'd find in a garage", "Something that has a shell", "Something that's hard to do with your eyes closed", "Something you can find in the sky", "A country with the letter L in its name","A skincare brand","A fruit with a part inside that people usually don’t eat (or eat separately from the flesh)"];
 const MIN_VOTERS = 2;          // distinct players who must submit an answer before it is checked
 const CHUNK = 20;              // answers per request (small batches keep free models accurate)
 const PASSES = 2;              // independent checks per answer; all must say valid
@@ -114,7 +114,8 @@ async function miss(req, env, cors) {
 // Every result is kept, so each answer is only ever asked about once, and a "yes" goes straight onto the shared list.
 // Over the daily cap, answers are just reported as misses and wait for the nightly check.
 const LIVE = `Be generous, like a fun party game host: accept answers that are loose, broad or a bit of a stretch but still defensible
-(for example "steak" for a breakfast food). Fictional answers that fit are fine. Reject only answers that are clearly wrong, nonsense, or have nothing to do with the category.`;
+(for example "steak" for a breakfast food). Fictional answers that fit are fine. Read every category broadly: niche picks, small or local ones, parts, sub-types and close relatives all count
+(for example a company that only makes car parts counts as a car brand). Reject only answers that are clearly wrong, nonsense, or have nothing to do with the category.`;
 async function check(req, env, cors) {
   const out = (body, status = 200) => new Response(body ? JSON.stringify(body) : null, { status, headers: { ...cors, 'content-type': 'application/json' } });
   if (env.ALLOWED_ORIGIN && req.headers.get('origin') !== env.ALLOWED_ORIGIN) return out(null, 403);
@@ -132,14 +133,15 @@ async function check(req, env, cors) {
 
   const key = `k:${c}|${norm(a)}`;
   const seen = await env.KV.get(key);
-  if (seen) return out(JSON.parse(seen));
+  const old = seen && JSON.parse(seen);
+  if (old && (old.valid || old.v === 2)) return out(old);   // a "no" from before the rules got broader is asked again
   if (!PROVIDERS.some(p => env[p.id + '_API_KEY'])) return out(null, 503);
 
   let v;
   try { v = (await ask(env, [{ id: 0, category: c, answer: a }], LIVE, 8000)).find(x => x && x.id === 0) } catch { return out(null, 503) }
   if (!v || typeof v.valid !== 'boolean') return out(null, 503);
-  // unknown answers are never the obvious ones, so a "yes" scores 45 to 95 by how obscure the judge thinks it is
-  const res = v.valid && clean(v.name) ? { valid: true, name: v.name, p: Math.round(45 + Math.min(100, Math.max(0, Number(v.obscurity) || 50)) / 2) } : { valid: false };
+  // unknown answers are never the obvious ones, so a "yes" scores 45 to 100 by how obscure the judge thinks it is
+  const res = v.valid && clean(v.name) ? { valid: true, name: v.name, p: Math.round(45 + Math.min(100, Math.max(0, Number(v.obscurity) || 50)) * .55) } : { valid: false, v: 2 };
   await env.KV.put(key, JSON.stringify(res), { expirationTtl: 90 * 86400 }).catch(() => {});
   if (res.valid) {
     await addApproved(env, c, [res.name, ...(Array.isArray(v.aliases) ? v.aliases.filter(clean) : []), a], res.p).catch(() => {});
@@ -447,7 +449,9 @@ const GAMES = {                // seconds per round, rounds, most points a round
   wordle: { secs: 150, rounds: 3, max: 1000 },
   spree: { secs: TURN_MS / 1000, rounds: 0, max: 0, turns: true },   // Fishing Spree: duel rules for up to 8
 };
-const JUDGE_MS = 10000;   // Fishing Spree: once a turn, the turn clock stops for up to this long while the AI judge decides
+// Fishing Spree: the turn clock stops while the AI judge decides, for up to JUDGE_MS a time and JUDGE_HOLDS times a turn (so junk
+// answers can't stall forever). After a "no" there are at least RETRY_MS left to try something else.
+const JUDGE_MS = 10000, JUDGE_HOLDS = 3, RETRY_MS = 4000;
 const MAX_PLAYERS = 8, REVEAL_MS = 8000, GRACE_MS = 2000, TURN_GRACE_MS = 1000, AUTOSTART_MS = 30000, BEAT_MS = 60000, STALE_MS = 150000;
 const RUDE = /fuck|shit|cunt|nigg|fagg|bitch|rape|hitler|nazi|penis|vagina|porn|dick|cock|whore|slut|kkk/;
 const publicName = s => { const n = cleanName(s); return n && !RUDE.test(sq(n)) ? n : 'Diver'; };
@@ -550,10 +554,24 @@ export class PartyRoom {
   countdown(s, n) { s.autoAt = s.pub && s.phase === 'lobby' && n >= 2 ? s.autoAt || Date.now() + AUTOSTART_MS : 0; }
   everyoneDone(s, on) { const here = s.players.filter(p => on.has(p.id)); return here.length > 0 && here.every(p => p.res); }
 
+  // has the AI judge approved this answer? c is the category and q is what the player typed. Players whose own list
+  // doesn't have the answer yet only show it if so.
+  async vouch({ name, c, q }) {
+    const key = sq(label(name));
+    if (!key || !CATEGORIES.includes(c)) return false;
+    const list = JSON.parse((await this.env.KV.get('approved')) || '{}')[c] || [];
+    if (list.some(x => x.n.split('=').some(n => sq(n) === key))) return true;
+    if (typeof q !== 'string') return false;
+    const v = JSON.parse((await this.env.KV.get(`k:${c}|${norm(q.trim().replace(/\s+/g, ' '))}`)) || 'null');
+    return !!v?.valid && sq(v.name) === key;
+  }
+
   async webSocketMessage(ws, raw) {
     if (typeof raw !== 'string' || raw.length > 500) return;
     let m; try { m = JSON.parse(raw) } catch { return }
     if (!m || typeof m !== 'object') return;
+    // looked up before loading the room, so nothing else can change it between the load and the save
+    const ok = m.t === 'ans' && await this.vouch(m).catch(() => false);
     let s = await this.load();
 
     if (m.t === 'join') {
@@ -592,21 +610,18 @@ export class PartyRoom {
     if (m.t === 'ans' && GAMES[s.game].turns && s.phase === 'play' && s.turn === idx && Date.now() < s.deadline + TURN_GRACE_MS) {
       const name = label(m.name), key = sq(name);
       if (!key) return;
-      if (s.used.some(u => sq(u) === key)) { ws.send(JSON.stringify({ t: 'dup' })); return }
-      s.used.push(name); s.last = { by: idx, name, n: ++s.moves };
+      if (s.used.some(u => sq(u) === key)) { ws.send(JSON.stringify({ t: 'dup' })); return s.held ? this.unhold(s) : undefined }
+      s.used.push(name); s.last = { by: idx, name, n: ++s.moves, ok };
       this.pass(s, on);
       return this.commit(s);
     }
-    // the player whose turn it is asked the AI judge: freeze their clock (once a turn), then start it again when the judge says no
-    const turnLeft = s.deadline - Date.now();
-    if (m.t === 'wait' && GAMES[s.game].turns && s.phase === 'play' && s.turn === idx && !s.held && s.heldAt !== s.moves && turnLeft > 0 && turnLeft <= TURN_MS) {
-      s.held = turnLeft; s.heldAt = s.moves; s.deadline = Date.now() + turnLeft + JUDGE_MS;
+    // the player whose turn it is asked the AI judge: freeze their clock, then start it again when the judge says no
+    const turnLeft = s.deadline - Date.now(), holds = s.heldAt === s.moves ? s.holds || 0 : 0;
+    if (m.t === 'wait' && GAMES[s.game].turns && s.phase === 'play' && s.turn === idx && !s.held && holds < JUDGE_HOLDS && turnLeft > 0) {
+      s.held = turnLeft; s.heldAt = s.moves; s.holds = holds + 1; s.deadline = Date.now() + turnLeft + JUDGE_MS;
       return this.commit(s);
     }
-    if (m.t === 'go' && GAMES[s.game].turns && s.phase === 'play' && s.turn === idx && s.held) {
-      s.deadline = Date.now() + s.held; s.held = 0;
-      return this.commit(s);
-    }
+    if (m.t === 'go' && GAMES[s.game].turns && s.phase === 'play' && s.turn === idx && s.held) return this.unhold(s);
     if (m.t === 'res' && !GAMES[s.game].turns && s.phase === 'play' && m.r === s.round && !p.res) {
       const pts = Math.min(GAMES[s.game].max, Math.max(0, Math.round(+m.pts || 0)));
       p.res = { pts, label: label(m.label) };
@@ -615,6 +630,8 @@ export class PartyRoom {
       return this.commit(s);
     }
   }
+
+  unhold(s) { s.deadline = Date.now() + Math.max(s.held, RETRY_MS); s.held = 0; return this.commit(s) }
 
   async alarm() {
     const s = await this.load(), now = Date.now() + 50;

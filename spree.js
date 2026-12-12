@@ -12,8 +12,10 @@ const Spree = (() => {
   const GOTCHA = ['Got one!', 'Dinner!', 'Gotcha!', 'A big one!'];
   let s = null, act = {}, seen = -1, lastSeed = null, mineBefore = false, raf = 0, sec = 0, actors = [], bits = [], boat = null, shout = { t: -9e9 }, catchNow = null, before = 0, tall = 0;
   const el = id => document.getElementById(id), me = () => s && s.players[s.you];
-  // only show other players' answers that are on our own list, so nobody can use answers as a chat
-  const known = name => { const r = match(duelCat(s.seed), name); return r && !r.hint ? r.name : (judged[duelCat(s.seed) + '|' + name.toLowerCase()] || {}).name || null };
+  // only show other players' answers that are on our own list or that the room server says the judge approved, so nobody can use
+  // answers as a chat. (The judge's newest answers aren't on everyone's list yet.)
+  const heard = new Set();
+  const known = name => { if (heard.has(name)) return name; const r = match(duelCat(s.seed), name); return r && !r.hint ? r.name : (judged[duelCat(s.seed) + '|' + name.toLowerCase()] || {}).name || null };
 
   const css = document.createElement('style');
   css.textContent = `
@@ -64,17 +66,20 @@ body:has(#spree) #pstrip{display:none!important}
   const myTurn = () => !!s && s.phase === 'play' && s.turn === s.you && me().lives > 0;
   function say(m) { const e = el('msg'); if (e) e.textContent = m }
   let pend = false;
+  const ASKING = 'Not on our list… asking the judge.';
   async function go() {
     audio();
     const box = el('a'), text = box.value, cat = duelCat(s.seed), seed = s.seed;
     if (!text.trim() || !myTurn() || pend) return;
+    pend = true; await loadBig(cat); pend = false;
+    if (!s || s.seed !== seed || !myTurn()) return;
     const r = match(cat, text);
-    if (r && !r.hint) { say(''); box.value = ''; return act.answer(r.name) }
+    if (r && !r.hint) { say(''); box.value = ''; return act.answer(r.name, cat, text) }
     if (!r) {
-      say('Not on our list… asking the judge. Clock stopped!'); pend = true; if (act.wait) act.wait();
+      say(ASKING); pend = true; if (act.wait) act.wait();
       const j = await judge(cat, text); pend = false;
       if (!s || s.seed !== seed || !myTurn()) return;
-      if (j) { say(''); box.value = ''; return act.answer(j.name) }
+      if (j) { say(''); box.value = ''; return act.answer(j.name, cat, text) }
       if (act.resume) act.resume();
     }
     say(r ? 'So close! Check your spelling.' : judgeBusy ? 'The judge is busy right now. Try another!' : 'The judge says no. Try another!');
@@ -85,6 +90,7 @@ body:has(#spree) #pstrip{display:none!important}
   function turn(state, actions) {
     s = state; act = actions;
     if (!el('spree')) build();
+    loadBig(duelCat(s.seed));
     const now = performance.now(), last = s.last, sc = el('spree');
     while (actors.length < s.players.length) {
       const tag = document.createElement('div'), talk = document.createElement('div');
@@ -92,6 +98,7 @@ body:has(#spree) #pstrip{display:none!important}
       actors.push({ tag, talk, kind: '', t0: 0, word: '', wt: -9e9, gone: false });
     }
     actors.forEach((a, i) => { const p = s.players[i]; if (!p) { a.tag.remove(); a.talk.remove() } }); actors.length = s.players.length;
+    if (last && last.ok) heard.add(last.name);
     if (last && last.n !== seen) {
       const a = actors[last.by];
       if (a && (seen !== -1 || last.n === 1)) {
@@ -100,7 +107,7 @@ body:has(#spree) #pstrip{display:none!important}
           a.kind = 'caught'; a.y0 = a.y; catchNow = last.by; shout = { t: now + 900, text: pick(GOTCHA) };
           if (last.by === s.you) { SFX.wrong(); if (!still) { sc.classList.add('quake'); setTimeout(() => sc.classList.remove('quake'), 500) } } else SFX.splash();
         } else {
-          a.kind = 'dodge'; a.ink = 0; a.word = known(last.name) || '!'; a.wt = now; before = Math.max(.1, before); catchNow = null; a.snap = now; SFX.score(last.by === s.you ? 70 : 30);
+          a.kind = 'dodge'; a.ink = 0; a.word = known(last.name) || 'Safe!'; a.wt = now; before = Math.max(.1, before); catchNow = null; a.snap = now; SFX.score(last.by === s.you ? 70 : 30);
         }
       }
       seen = last.n;
@@ -122,6 +129,7 @@ body:has(#spree) #pstrip{display:none!important}
     if (mine && !mineBefore) { say(''); box.value = ''; box.focus() }
     if (!mine && mineBefore) box.value = '';
     mineBefore = mine;
+    if (mine && s.held && el('msg').textContent === ASKING) say(ASKING + ' Clock stopped!');
     const used = (s.used || []).map(known).filter(Boolean);
     el('spused').textContent = over ? '' : used.length ? 'already said: ' + used.join(', ') : '';
     const who = last && s.players[last.by];
