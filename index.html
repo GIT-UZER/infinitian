@@ -5,7 +5,8 @@
 <style>
 :root{--ink:#06171c;--panel:#0b2a30ee;--line:#4fd6b8;--gold:#ffc857;--text:#eafff8}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:var(--text);font-family:'Pixelify Sans',ui-monospace,monospace}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:var(--text);font-family:'Pixelify Sans',ui-monospace,monospace;letter-spacing:1.5px;word-spacing:4px}
+input,textarea,button{letter-spacing:inherit;word-spacing:inherit}
 #sea{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated}
 #app{position:relative;height:100vh;height:100dvh;display:flex;flex-direction:column;align-items:center;padding:12px;gap:10px;text-align:center;overflow-y:auto}
 .panel{background:var(--panel);border:3px solid var(--line);box-shadow:6px 6px 0 #0008;padding:14px 18px;width:100%;max-width:600px;animation:drop .35s steps(6) both}
@@ -63,7 +64,7 @@ li{border-left:8px solid var(--c);padding-left:8px}li b{color:var(--c)}
 @keyframes slam{0%{opacity:0;transform:scale(5) rotate(-12deg)}18%{opacity:1;transform:scale(1) rotate(-4deg)}80%{opacity:1;transform:scale(1.06) rotate(-4deg)}100%{opacity:0;transform:translateY(-60px) rotate(-4deg)}}
 .quake{animation:quake .6s steps(12)}
 @keyframes quake{0%,100%{transform:none}20%{transform:translate(-12px,6px)}40%{transform:translate(10px,-8px)}60%{transform:translate(-8px,-5px)}80%{transform:translate(6px,4px)}}
-.modes{margin:10px 0 0}.modes button{flex:1}
+.modes{margin:10px 0 0}.modes button{flex:1}@media(max-width:480px){.modes button{padding:10px 4px;font-size:1.05rem;min-width:0}}
 button.alt2{background:transparent;color:var(--gold);border-color:var(--gold);box-shadow:0 5px 0 #8a641455}
 .hud .chip.on{border-color:var(--gold);box-shadow:0 0 14px var(--gold)}.hud .chip.off{opacity:.45}.gone{opacity:.25}.ev{margin-top:6px;color:#9fcfc4}.ev b{color:var(--gold)}
 .stats ul{margin:6px 0 12px}.bars{display:flex;align-items:flex-end;gap:4px;height:70px;margin:6px 0 12px;border-bottom:3px solid var(--line)}.bars i{flex:1;min-height:4px}
@@ -99,7 +100,7 @@ body.menu #side{transform:none}body.menu #scrim{opacity:1;pointer-events:auto}
 .dlog{position:relative;height:210px;margin:20px 6px 34px 46px}.dlog s{position:absolute;left:0;right:0;border-top:2px dashed #4fd6b82e;text-decoration:none}.dlog s em{position:absolute;right:calc(100% + 6px);top:-.7em;font-style:normal;font-size:.7rem;color:#9fcfc4;white-space:nowrap}
 .cols{position:absolute;inset:0;display:flex}.cols div{flex:1;position:relative}.cols u{position:absolute;left:50%;top:0;height:var(--d);border-left:3px solid var(--c);margin-left:-1px;opacity:.6}
 .cols span{position:absolute;left:50%;top:var(--d);transform:translate(-50%,-50%);padding:2px;border:2px solid var(--c);background:var(--ink)}.cols b{position:absolute;left:0;right:0;top:calc(100% + 18px);font-size:.8rem;color:#9fcfc4}
-.crew li{align-items:center;opacity:.6}.crew{list-style:none;padding:0;margin:0}.crew b{width:4.4em;flex:none}.crew span{flex:1;font-size:.95rem}.crew strong{color:var(--c)}.crew li.me{opacity:1;background:#4fd6b822;outline:2px solid var(--c)}
+.crew li{align-items:center;opacity:.6}.crew{list-style:none;padding:0;margin:0}.crew b{width:5em;letter-spacing:.5px;flex:none}.crew span{flex:1;font-size:.95rem}.crew strong{color:var(--c)}.crew li.me{opacity:1;background:#4fd6b822;outline:2px solid var(--c)}
 </style></head><body><button id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="side">&#9776;</button><div id="scrim"></div><nav id="side" aria-label="Games"><button type="button" id="close" aria-label="Close menu">&times;</button><h3><img id="menuocto" class="octo" alt="" style="--s:2">GAMES</h3><a href="index.html" aria-current="page">Infinitian</a><a href="geo.html">Geo Dive</a><a href="wordle.html">Infinite Wordle</a><button type="button" id="blank" class="blankbtn">Open in about:blank</button></nav><canvas id="sea" aria-hidden="true"></canvas><aside id="gauge" aria-hidden="true" hidden></aside><main id="app"></main><button id="mute" type="button"></button><div id="fx" aria-hidden="true"></div>
 <script src="lobby.js"></script>
 <script src="spree.js"></script>
