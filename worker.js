@@ -1,21 +1,12 @@
-// Infinitian answer collector: runs free on Cloudflare Workers.
-// Misses pile up during the day; the AI check runs once daily at 9:45 AM New York time, via OpenRouter.
-// Every answer is judged by PASSES separate requests (the free router picks a random free model each time) and only goes live if all agree.
-// POST /miss        <- the game reports an answer it didn't recognise
-// POST /check       <- the same, but judged right away by the AI; a yes goes straight onto the shared list
+// Infinitian server: runs free on Cloudflare Workers.
+// POST /check       <- an answer the game didn't recognise, judged right away by the AI; a yes goes straight onto the shared list
 // AI providers: every one with a key set is tried in turn (see PROVIDERS), so when one runs out for the day the next takes over
 // GET  /answers.json -> answers that were checked and approved
 // GET  /duel/CODE   <- WebSocket: a head-to-head room (one Durable Object per room code)
 // POST /daily       <- a finished Daily Dive; replies with how today's scores are spread out
 // GET  /lobbies     -> the public rooms that are open right now
 // GET  /party/CODE  <- WebSocket: a lobby of up to 8 players
-const CATEGORIES = ["A US state", "A country in Africa", "A country in Europe", "A country in Asia", "A country in South America", "A US state capital", "A chemical element", "A Greek letter", "A NATO phonetic alphabet word", "A constellation", "An NFL team (nickname)", "An NBA team (nickname)", "An MLB team (nickname)", "A Canadian province or territory", "A Shakespeare play", "A US president (last name)", "A bone in the human body", "A musical instrument", "A fruit", "A programming language", "A landlocked country", "A Summer Olympics host city", "A type of pepper", "A cheese", "A vegetable", "A dog breed", "A bird", "A shark", "A dinosaur", "A Greek god or goddess", "A planet or dwarf planet", "A gemstone", "A tree", "A herb or spice", "A pasta shape", "A car brand", "A currency", "A European capital city", "A US national park", "A board game", "A dance style", "A martial art", "A type of bread", "A type of cloud", "A country in North America or the Caribbean", "A Pixar movie", "A Disney animated movie", "A Marvel superhero", "A DC superhero", "A Harry Potter character", "A Star Wars character", "A Simpsons character", "A Pokemon", "A Mario character", "A video game console", "A video game franchise", "A Broadway musical", "A music genre", "A fast food chain", "A soft drink or beverage brand", "A candy", "A breakfast cereal", "A pizza topping", "A sandwich", "A cocktail", "A coffee drink", "A type of tea", "A breakfast food", "A dessert", "A Japanese dish", "A Mexican dish", "An Italian dish", "An Indian dish", "A Chinese dish", "A nut", "A flower", "A farm animal", "A wild cat", "An insect", "A reptile", "A sea creature", "A primate", "A river", "A famous mountain", "A desert", "An ocean or sea", "A lake", "A US city", "A famous landmark", "A tech company", "A social media app", "A color", "A shape", "A fabric", "A language", "A unit of measurement", "A rock or mineral", "A weather event", "A human organ", "A muscle in the human body", "A type of doctor", "A job", "A tool", "A kitchen item", "A piece of furniture", "A room in a house", "An item of clothing", "A type of shoe", "A type of boat or ship", "An aircraft", "A famous painter", "A classical composer", "A philosopher", "A Roman emperor", "A king or queen of England", "A Norse god", "An Egyptian god or goddess", "A Chinese zodiac animal", "A cat breed", "A horse breed", "A fish", "A snake", "A whale or dolphin", "A mythical creature", "A comic book villain", "A Minecraft mob", "A SpongeBob character", "An anime series", "A Lord of the Rings character", "A TV sitcom", "A cartoon show", "A horror movie", "A Studio Ghibli movie", "A Taylor Swift song", "A rock band", "A rapper", "A Beatles song", "A sport", "An NHL team (nickname)", "A soccer club", "A famous soccer player", "A famous scientist", "A famous explorer", "An ancient civilization", "A war", "A moon in our solar system", "A school subject", "A card game", "A fairy tale or nursery story", "A classic novel", "A capital city in Africa", "A capital city in Asia", "An island", "A volcano", "An airline", "A clothing brand", "A store or supermarket chain", "An ice cream flavor", "A soup", "A type of cake", "A sauce or condiment", "A mushroom", "A computer part or accessory", "A holiday", "A family member", "A feeling or emotion", "A body part", "A piece of jewelry", "A type of hat", "A meat", "A metal", "A vehicle", "A bird of prey", "A dairy product", "A religion", "A rodent", "A water sport", "A winter sport", "A makeup or beauty product", "A type of building", "A building material", "A book genre", "Something you take camping", "A gardening tool", "A kitchen appliance", "A royal or noble title", "A type of science", "A landform or natural feature", "A citrus fruit", "An art form", "Something you plug into a wall outlet that isn't a phone charger", "Something a teacher might take away from a student", "Something you'd find in a junk drawer", "An animal people keep as a pet that isn't a cat or dog", "Something you do while waiting in a long line", "Something that has buttons but isn't clothing", "Something you'd hear at a baseball game", "A job where you usually wear a uniform", "Something that comes in a pair", "Something you can find at a birthday party", "Something that melts", "Something with wheels that isn't a car", "A reason someone might be late to school", "A food you usually eat with your hands", "Something you need a ticket to get into", "An animal with stripes or spots", "Something that can float on water", "Something you would find at the beach", "Something people collect as a hobby", "Something that beeps", "Something that has a screen", "Something you'd find in a doctor's office", "Something people are afraid of", "A word that rhymes with cat", "Something you'd pack for a sleepover", "Something that has a lot of keys", "Something you do on a rainy day", "Something that can be folded", "Something kids beg their parents for", "Something that grows", "Something you'd see at a farm", "Something that goes up and down", "Something you do every morning", "Something that's sticky", "Something you'd find in a garage", "Something that has a shell", "Something that's hard to do with your eyes closed", "Something you can find in the sky", "A country with the letter L in its name","A skincare brand","A fruit with a part inside that people usually don’t eat (or eat separately from the flesh)"];
-const MIN_VOTERS = 2;          // distinct players who must submit an answer before it is checked
-const CHUNK = 20;              // answers per request (small batches keep free models accurate)
-const PASSES = 2;              // independent checks per answer; all must say valid
-const MAX_ANSWERS = 200;       // answers judged per day -> at most MAX_ANSWERS/CHUNK*PASSES = 20 requests (free limit is 50/day)
-const MAX_TRIES = 3;           // answers the checks keep disagreeing on are dropped after this many days
-const sleep = ms => new Promise(r => setTimeout(r, ms));
+const CATEGORIES = ["A US state", "A country in Africa", "A country in Europe", "A country in Asia", "A country in South America", "A US state capital", "A chemical element", "A Greek letter", "A NATO phonetic alphabet word", "A constellation", "An NFL team (nickname)", "An NBA team (nickname)", "An MLB team (nickname)", "A Canadian province or territory", "A Shakespeare play", "A US president (last name)", "A bone in the human body", "A musical instrument", "A fruit", "A programming language", "A landlocked country", "A Summer Olympics host city", "A type of pepper", "A cheese", "A vegetable", "A dog breed", "A bird", "A shark", "A dinosaur", "A Greek god or goddess", "A planet or dwarf planet", "A gemstone", "A tree", "A herb or spice", "A pasta shape", "A car brand", "A currency", "A European capital city", "A US national park", "A board game", "A dance style", "A martial art", "A type of bread", "A type of cloud", "A country in North America or the Caribbean", "A Pixar movie", "A Disney animated movie", "A Marvel superhero", "A DC superhero", "A Harry Potter character", "A Star Wars character", "A Simpsons character", "A Pokemon", "A Mario character", "A video game console", "A video game franchise", "A Broadway musical", "A music genre", "A fast food chain", "A soft drink or beverage brand", "A candy", "A breakfast cereal", "A pizza topping", "A sandwich", "A cocktail", "A coffee drink", "A type of tea", "A breakfast food", "A dessert", "A Japanese dish", "A Mexican dish", "An Italian dish", "An Indian dish", "A Chinese dish", "A nut", "A flower", "A farm animal", "A wild cat", "An insect", "A reptile", "A sea creature", "A primate", "A river", "A famous mountain", "A desert", "An ocean or sea", "A lake", "A US city", "A famous landmark", "A tech company", "A social media app", "A color", "A shape", "A fabric", "A language", "A unit of measurement", "A rock or mineral", "A weather event", "A human organ", "A muscle in the human body", "A type of doctor", "A job", "A tool", "A kitchen item", "A piece of furniture", "A room in a house", "An item of clothing", "A type of shoe", "A type of boat or ship", "An aircraft", "A famous painter", "A classical composer", "A philosopher", "A Roman emperor", "A king or queen of England", "A Norse god", "An Egyptian god or goddess", "A Chinese zodiac animal", "A cat breed", "A horse breed", "A fish", "A snake", "A whale or dolphin", "A mythical creature", "A comic book villain", "A Minecraft mob", "A SpongeBob character", "An anime series", "A Lord of the Rings character", "A TV sitcom", "A cartoon show", "A horror movie", "A Studio Ghibli movie", "A Taylor Swift song", "A rock band", "A rapper", "A Beatles song", "A sport", "An NHL team (nickname)", "A soccer club", "A famous soccer player", "A famous scientist", "A famous explorer", "An ancient civilization", "A war", "A moon in our solar system", "A school subject", "A card game", "A fairy tale or nursery story", "A classic novel", "A capital city in Africa", "A capital city in Asia", "An island", "A volcano", "An airline", "A clothing brand", "A store or supermarket chain", "An ice cream flavor", "A soup", "A type of cake", "A sauce or condiment", "A mushroom", "A computer part or accessory", "A holiday", "A family member", "A feeling or emotion", "A body part", "A piece of jewelry", "A type of hat", "A meat", "A metal", "A vehicle", "A bird of prey", "A dairy product", "A religion", "A rodent", "A water sport", "A winter sport", "A makeup or beauty product", "A type of building", "A building material", "A book genre", "Something you take camping", "A gardening tool", "A kitchen appliance", "A royal or noble title", "A type of science", "A landform or natural feature", "A citrus fruit", "An art form", "Something you plug into a wall outlet that isn't a phone charger", "Something a teacher might take away from a student", "Something you'd find in a junk drawer", "An animal people keep as a pet that isn't a cat or dog", "Something you do while waiting in a long line", "Something that has buttons but isn't clothing", "Something you'd hear at a baseball game", "A job where you usually wear a uniform", "Something that comes in a pair", "Something you can find at a birthday party", "Something that melts", "Something with wheels that isn't a car", "A reason someone might be late to school", "A food you usually eat with your hands", "Something you need a ticket to get into", "An animal with stripes or spots", "Something that can float on water", "Something you would find at the beach", "Something people collect as a hobby", "Something that beeps", "Something that has a screen", "Something you'd find in a doctor's office", "Something people are afraid of", "A word that rhymes with cat", "Something you'd pack for a sleepover", "Something that has a lot of keys", "Something you do on a rainy day", "Something that can be folded", "Something kids beg their parents for", "Something that grows", "Something you'd see at a farm", "Something that goes up and down", "Something you do every morning", "Something that's sticky", "Something you'd find in a garage", "Something that has a shell", "Something that's hard to do with your eyes closed", "Something you can find in the sky", "A country with the letter L in its name", "A skincare brand", "A fruit with a part inside that people usually don’t eat (or eat separately from the flesh)", "Something people forget to bring on a trip", "An animal that comes out mostly at night", "Something that gets smaller the more you use it", "A food that is usually yellow", "Something you might see from a train window", "A job that didn't exist 100 years ago", "Something that has a handle", "Something you would find in a wizard's house", "Something that is hard to say quickly", "An animal that can live both on land and in water", "Something people line up for", "Something you can find in a pencil case", "A food that comes in a can", "Something that makes people cry", "Something you would put on top of ice cream", "Something that is always cold", "A reason to call the fire department", "Something with a tail that isn't an animal", "Something you would not want to find in your bed", "A thing you can catch that isn't a ball", "Something in a classroom that isn't furniture", "A sound that keeps people awake at night", "Something that has rings", "Something you would see in a cowboy movie", "A kind of line", "Something people do to fall asleep", "A game you can play without any equipment", "A word people use to say something is good", "Something you would find in a haunted house", "Something that is sold by weight", "Something a superhero might need", "A food that can be spicy", "Something that can fly but isn't a bird", "Something that has a password", "Something you could build a house out of", "Something you do at a campsite", "Something you can spread on toast", "An animal that builds its own home", "Something you might find between the couch cushions", "Something that needs water to work", "Something people do with snow", "Something that has teeth but isn't an animal", "Something that smells really bad", "Something a pirate would own", "A way to say goodbye", "Something you need to make a movie", "Something you would find in an elevator", "Something you can do with one hand", "A thing that gets better with age", "Something you would bring to a snowy mountain", "Something in the kitchen that can hurt you", "A place where you have to be quiet", "Something you would find in a toolbox", "Something you can't do underwater", "Something that people put in their hair", "A thing people do for good luck", "Something a dog would say if it could talk", "Something that has a lid", "An animal that people think is scary", "Something you would see at an airport", "Something that people hang on a wall", "Something you do with your friends that you wouldn't do with your parents", "A thing that comes in many flavors", "Something you would find in a spaceship", "Something a baby does", "Something people find in their pocket", "A bad place to fall asleep", "Something that can be long or short", "Something that has a button you shouldn't press", "A food people argue about", "Something Santa might need on Christmas Eve", "Something you would hang on a Christmas tree", "Something that happens in a Christmas movie", "A Christmas gift nobody wants", "Something you do when you're too excited to sleep", "Something warm and cozy", "Something that's only fun in winter", "Something you might hear on Christmas morning", "Something people eat at Christmas dinner", "Something you can make out of paper", "Something a snowman might say", "Something people do on a family holiday", "Something that has a bow on it", "A person you would want to be stuck in the snow with", "Something you return to a store", "A food made from leftovers", "Something you can do with an empty box", "A reason to wake up early", "Something that has numbers on it", "Something you can't buy in a store", "A word you would use to describe a cat", "Something you would find in an old castle", "A thing that makes a good first impression", "Something you can stack", "A sound a kitchen makes", "Something people say they will start in the new year", "A tiny thing that can ruin your day", "An animal you could easily outrun"];
 const hits = new Map();        // best-effort per-player rate limit
 // AI services, tried in order; when one fails or is out of requests (or over budget) the next is tried.
 // Keys are secrets (`npx wrangler secret put GEMINI_API_KEY`); a model can be changed with a variable such as GEMINI_MODEL.
@@ -58,7 +49,6 @@ export default {
       const body = (await env.KV.get('approved')) || '{}';
       return new Response(body, { headers: { ...cors, 'content-type': 'application/json', 'cache-control': 'public, max-age=300' } });
     }
-    if (req.method === 'POST' && url.pathname === '/miss') return miss(req, env, cors);
     if (req.method === 'POST' && url.pathname === '/check') return check(req, env, cors).catch(() => new Response(null, { status: 503, headers: cors }));
     if (req.method === 'POST' && url.pathname === '/daily') return daily(req, env, cors);
     if (req.method === 'GET' && url.pathname === '/lobbies') {
@@ -75,44 +65,10 @@ export default {
     }
     return new Response('not found', { status: 404, headers: cors });
   },
-  // Cron fires at 13:45 and 14:45 UTC; only the one that is 9:45 AM in New York (EST or EDT) does the work.
-  async scheduled(event, env) {
-    if (isNineFortyFive(event.scheduledTime)) await dailyCheck(env);
-  },
 };
 
-function isNineFortyFive(ms) {
-  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: 'numeric', hour12: false })
-    .formatToParts(new Date(ms)).map(x => [x.type, x.value]));
-  return +p.hour === 9 && +p.minute === 45;
-}
-
-async function miss(req, env, cors) {
-  const done = (status = 204) => new Response(null, { status, headers: cors });
-  if (env.ALLOWED_ORIGIN && req.headers.get('origin') !== env.ALLOWED_ORIGIN) return done(403);
-  const voter = await sha((req.headers.get('cf-connecting-ip') || '?') + (env.SALT || ''));
-  const now = Date.now(), recent = (hits.get(voter) || []).filter(t => now - t < 3600e3);
-  if (recent.length >= 30) return done(429);
-  hits.set(voter, [...recent, now]);
-  if (hits.size > 5000) hits.clear();
-
-  let c, a;
-  try { ({ c, a } = JSON.parse(await req.text())); } catch { return done(400); }
-  if (!CATEGORIES.includes(c) || typeof a !== 'string') return done(400);
-  a = a.trim().replace(/\s+/g, ' ');
-  if (!clean(a)) return done(400);
-
-  const key = `m:${c}|${norm(a)}`;
-  const rec = JSON.parse((await env.KV.get(key)) || 'null') || { a, voters: [], status: 'pending' };
-  if (rec.status !== 'pending' || rec.voters.includes(voter)) return done();
-  rec.voters.push(voter);
-  await env.KV.put(key, JSON.stringify(rec), { expirationTtl: 90 * 86400 });
-  return done();
-}
-
-// Instant check while someone is playing: one AI request, more generous than the nightly double check.
+// Instant check while someone is playing: one AI request.
 // Every result is kept, so each answer is only ever asked about once, and a "yes" goes straight onto the shared list.
-// Over the daily cap, answers are just reported as misses and wait for the nightly check.
 const LIVE = `Be generous, like a fun party game host: accept answers that are loose, broad or a bit of a stretch but still defensible
 (for example "steak" for a breakfast food). Fictional answers that fit are fine. Read every category broadly: niche picks, small or local ones, parts, sub-types and close relatives all count
 (for example a company that only makes car parts counts as a car brand). Reject only answers that are clearly wrong, nonsense, or have nothing to do with the category.`;
@@ -134,6 +90,8 @@ async function check(req, env, cors) {
   const key = `k:${c}|${norm(a)}`;
   const seen = await env.KV.get(key);
   const old = seen && JSON.parse(seen);
+  // saving to the shared list can fail (out of writes, or two at the same moment), so a known yes makes sure it's there
+  if (old?.valid) await addApproved(env, c, [old.name, a], old.p).catch(() => {});
   if (old && (old.valid || old.v === 2)) return out(old);   // a "no" from before the rules got broader is asked again
   if (!PROVIDERS.some(p => env[p.id + '_API_KEY'])) return out(null, 503);
 
@@ -270,78 +228,6 @@ async function overBudget(env) {
   return budgetFull;
 }
 async function spend(env, usd) { try { await budget(env, usd) } catch {} }
-
-async function repairApproved(env) {
-  let cursor;
-  do {
-    const page = await env.KV.list({ prefix: 'k:', cursor });
-    for (const { name } of page.keys) {
-      const r = JSON.parse((await env.KV.get(name)) || 'null');
-      if (r && r.valid) await addApproved(env, name.slice(2, name.indexOf('|')), [r.name], r.p);
-    }
-    cursor = page.list_complete ? undefined : page.cursor;
-  } while (cursor);
-}
-
-async function dailyCheck(env) {
-  // answers that enough players submitted and that have not been judged yet
-  const due = [];
-  let cursor;
-  do {
-    const page = await env.KV.list({ prefix: 'm:', cursor });
-    for (const { name } of page.keys) {
-      const rec = JSON.parse((await env.KV.get(name)) || 'null');
-      if (rec && rec.status === 'pending' && rec.voters.length >= MIN_VOTERS) due.push({ key: name, c: name.slice(2, name.indexOf('|')), rec });
-    }
-    cursor = page.list_complete ? undefined : page.cursor;
-  } while (cursor);
-  await repairApproved(env);
-  if (!due.length) return;
-  due.sort((x, y) => y.rec.voters.length - x.rec.voters.length);
-  const batch = due.slice(0, MAX_ANSWERS);
-
-  // PASSES separate requests per chunk, spaced out to stay under 20 requests a minute
-  const gap = env.GAP_MS === undefined ? 3500 : +env.GAP_MS;
-  const votes = batch.map(() => []);
-  let first = true;
-  outer: for (let i = 0; i < batch.length; i += CHUNK) {
-    const items = batch.slice(i, i + CHUNK).map((d, k) => ({ id: i + k, category: d.c, answer: d.rec.a }));
-    const ids = new Set(items.map(x => x.id));
-    for (let p = 0; p < PASSES; p++) {
-      if (!first) await sleep(gap);
-      first = false;
-      try {
-        const seen = new Set();
-        for (const v of await ask(env, items)) {
-          if (v && ids.has(v.id) && !seen.has(v.id)) { seen.add(v.id); votes[v.id].push(v); }
-        }
-      } catch (e) {
-        if (String(e.message) === '429') break outer;      // out of free requests: stop, retry tomorrow
-      }
-    }
-  }
-
-  const all = JSON.parse((await env.KV.get('approved')) || '{}');
-  for (const [i, d] of batch.entries()) {
-    const vs = votes[i];
-    if (vs.length < PASSES) continue;                       // not fully checked: stays pending for tomorrow
-    const yes = vs.filter(v => v.valid === true && clean(v.name));
-    if (yes.length === PASSES) {
-      const names = [];
-      for (const n of yes.flatMap(v => [v.name, ...(Array.isArray(v.aliases) ? v.aliases.filter(clean) : [])]))
-        if (!names.some(m => norm(m) === norm(n))) names.push(n);
-      const avg = yes.reduce((s, v) => s + (Number(v.obscurity) || 50), 0) / yes.length;
-      const p = Math.min(100, Math.max(10, Math.round(avg)));
-      const list = all[d.c] || (all[d.c] = []);
-      if (!list.some(x => x.n.split('=').some(n => norm(n) === norm(names[0])))) list.push({ n: names.slice(0, 5).join('='), p });
-      d.rec.status = 'approved';
-    } else if (yes.length === 0) d.rec.status = 'rejected';
-    else if ((d.rec.tries = (d.rec.tries || 0) + 1) >= MAX_TRIES) d.rec.status = 'rejected';   // checks disagree
-    await env.KV.put(d.key, JSON.stringify(d.rec), { expirationTtl: 90 * 86400 });
-  }
-  await env.KV.put('approved', JSON.stringify(all));
-}
-
 
 // ---------- Duel rooms (Durable Objects, WebSocket hibernation) ----------
 // Rules: 2 players, 3 lives each. Both get the same category. Players take turns naming an answer.
