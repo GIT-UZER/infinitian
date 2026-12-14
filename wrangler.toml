@@ -14,6 +14,10 @@ MODEL = "openrouter/free"
 PAID_AI = "off"
 
 # no scheduled jobs (the empty list also removes the old 9:45 one)
+# Cloudflare Workers AI: the first judge (free daily allowance, no key)
+[ai]
+binding = "AI"
+
 [triggers]
 crons = []
 

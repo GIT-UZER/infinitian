@@ -12,6 +12,8 @@ const hits = new Map();        // best-effort per-player rate limit
 // Keys are secrets (`npx wrangler secret put GEMINI_API_KEY`); a model can be changed with a variable such as GEMINI_MODEL.
 // paid: the service can bill you, so what it costs counts toward WEEKLY_BUDGET (OpenRouter's free models never bill).
 const PROVIDERS = [
+  // Cloudflare's own AI, on this account: no key, and on the free Workers plan it stops at the daily allowance instead of billing
+  { id: 'WORKERS_AI', binding: true, model: '@cf/meta/llama-3.3-70b-instruct-fp8-fast' },
   { id: 'GEMINI', url: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-2.5-flash-lite', paid: true },
   { id: 'OPENROUTER', url: 'https://openrouter.ai/api/v1', model: 'openrouter/free' },
 ];
@@ -230,9 +232,22 @@ async function ask(env, items, extra = '', wait = 0) {
   const messages = [{ role: 'system', content: extra ? SYSTEM + '\n' + extra : SYSTEM }, { role: 'user', content: JSON.stringify(items) }];
   let last = new Error('no AI provider has a key');
   for (const p of PROVIDERS) {
-    const key = env[p.id + '_API_KEY'], left = end - Date.now(), model = env[p.id + '_MODEL'] || (p.id === 'OPENROUTER' && env.MODEL) || p.model;
+    const key = p.binding ? env.AI : env[p.id + '_API_KEY'], left = end - Date.now(), model = env[p.id + '_MODEL'] || (p.id === 'OPENROUTER' && env.MODEL) || p.model;
     if (!key || (resting.get(p.id) || 0) > Date.now()) continue;
     if (left < 1500) break;
+    if (p.binding) {
+      try {
+        const run = env.AI.run(model, { messages, max_tokens: 1500, temperature: 0 });
+        const out = await (left < Infinity ? Promise.race([run, new Promise((_, no) => setTimeout(() => no(new Error('slow')), left))]) : run);
+        console.log('judge via', p.id, 200);
+        const text = typeof out?.response === 'string' ? out.response : JSON.stringify(out?.response ?? '');
+        try { return readList(text.replace(/<think>[\s\S]*?<\/think>/g, '')) } catch (e) { last = e; continue }   // a garbled reply: just ask the next one
+      } catch (e) {
+        // used up today's free allowance (or an outage): rest it for an hour and let the next service judge
+        console.log('judge via', p.id, 'failed', String(e).slice(0, 120));
+        resting.set(p.id, Date.now() + 3600e3); last = e; continue;
+      }
+    }
     if (p.paid && (env.PAID_AI === 'off' || await overBudget(env))) continue;   // PAID_AI = "off" in wrangler.toml: free services only
     try {
       const r = await fetch((env[p.id + '_URL'] || p.url) + '/chat/completions', {
