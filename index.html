@@ -101,7 +101,7 @@ body.menu #side{transform:none}body.menu #scrim{opacity:1;pointer-events:auto}
 .cols{position:absolute;inset:0;display:flex}.cols div{flex:1;position:relative}.cols u{position:absolute;left:50%;top:0;height:var(--d);border-left:3px solid var(--c);margin-left:-1px;opacity:.6}
 .cols span{position:absolute;left:50%;top:var(--d);transform:translate(-50%,-50%);padding:2px;border:2px solid var(--c);background:var(--ink)}.cols b{position:absolute;left:0;right:0;top:calc(100% + 18px);font-size:.8rem;color:#9fcfc4}
 .crew li{align-items:center;opacity:.6}.crew{list-style:none;padding:0;margin:0}.crew b{width:5em;letter-spacing:.5px;flex:none}.crew span{flex:1;font-size:.95rem}.crew strong{color:var(--c)}.crew li.me{opacity:1;background:#4fd6b822;outline:2px solid var(--c)}
-</style></head><body><button id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="side">&#9776;</button><div id="scrim"></div><nav id="side" aria-label="Games"><button type="button" id="close" aria-label="Close menu">&times;</button><h3><img id="menuocto" class="octo" alt="" style="--s:2">GAMES</h3><a href="index.html" aria-current="page">Infinitian</a><a href="geo.html">Geo Dive</a><a href="wordle.html">Infinite Wordle</a><button type="button" id="blank" class="blankbtn">Open in about:blank</button></nav><canvas id="sea" aria-hidden="true"></canvas><aside id="gauge" aria-hidden="true" hidden></aside><main id="app"></main><button id="mute" type="button"></button><div id="fx" aria-hidden="true"></div>
+</style><script data-goatcounter="https://logdegret.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script></head><body><button id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="side">&#9776;</button><div id="scrim"></div><nav id="side" aria-label="Games"><button type="button" id="close" aria-label="Close menu">&times;</button><h3><img id="menuocto" class="octo" alt="" style="--s:2">GAMES</h3><a href="index.html" aria-current="page">Infinitian</a><a href="geo.html">Geo Dive</a><a href="wordle.html">Infinite Wordle</a><button type="button" id="blank" class="blankbtn">Open in about:blank</button></nav><canvas id="sea" aria-hidden="true"></canvas><aside id="gauge" aria-hidden="true" hidden></aside><main id="app"></main><button id="mute" type="button"></button><div id="fx" aria-hidden="true"></div>
 <script src="lobby.js"></script>
 <script src="spree.js"></script>
 <script>
@@ -233,15 +233,15 @@ const hud=()=>`<div class="hud"><div class="chip">DEPTH<b>${total} m</b></div>
   <div class="chip">BEST<b>${store.get('dc-best',0)} m</b></div></div>`;
 
 function home(){
-  party=null;clearInterval(timer);live=false;
+  party=null;clearInterval(timer);live=false;runId++;diving=false;clearFx();
   const lv=store.get('dc-live',null);if(isDaily&&lv)store.set('dc-live',{...lv,paused:1});   // they left on purpose, so don't jump back in on a reload
   go2(0);meter(false);isDaily=false;
   const dd=(d=>d&&d.key===dailyKey()?d:null)(store.get('dc-daily',null));
   app.innerHTML=`<div class="space"></div><h1>INFINI<span>TIAN</span></h1>
   ${buddy(pick(['idle','happy']),pick(HELLO),7)}
-  <div class="panel home"><p>${ROUNDS} random questions per run. The rarer your answer, the deeper you sink.</p>${legend()}
-  <button id="go">START RUN</button>
-  <div class="row modes">${'WebSocket' in window?'<button id="spreego" class="alt2">FISHING SPREE</button>':''}<button id="stats" class="alt2">STATS</button><button id="daily" class="alt2">${dd?'DAILY: '+dd.total+' m':kept()?'CONTINUE DAILY':'DAILY DIVE'}</button></div>
+  <div class="panel home"><p>${ROUNDS} questions per dive. The rarer your answer, the deeper you sink.</p>${legend()}
+  <button id="daily">${dd?'TODAY: '+dd.total+' m':kept()?'CONTINUE DAILY':'DAILY DIVE'}</button>
+  <div class="row modes"><button id="go" class="alt2">INFINITE</button>${'WebSocket' in window?'<button id="spreego" class="alt2">FISHING SPREE</button>':''}<button id="stats" class="alt2">STATS</button></div>
   <p><small>Best run: ${store.get('dc-best',0)} m · Runs: ${store.get('dc-games',0)}</small></p>${API?"<small>Answers we don't know are sent to an AI judge so the list can grow.</small>":""}</div><div class="space"></div>`;
   $('go').onclick=()=>start(false);
   $('daily').onclick=()=>{if(dd){isDaily=true;dayKey=dd.key;total=dd.total;log=dd.log;results(true)}else start(true)};
@@ -252,7 +252,7 @@ const stats=()=>{const x=Object.assign(structuredClone(ST0),store.get('dc-stats'
   if(x.tiers.length!==TIERS.length){const t=TIERS.map(()=>0);x.tiers.forEach((c,i)=>{const j=TIERS.findIndex(T=>T[1]===OLD_TIERS[i]);if(j>=0)t[j]+=c});x.tiers=t}
   return x};
 const bump=f=>{const x=stats();f(x);store.set('dc-stats',x)};
-let diving=false,isDaily=false;
+let diving=false,isDaily=false,runId=0;
 const dailyKey=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York'}).format(new Date());
 function rng(seed){let a=[...seed].reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619)>>>0,2166136261);
   return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -296,7 +296,7 @@ function start(daily){
   }
   round=0;total=0;log=[];keep();
   diving=true;seaMood='happy';SFX.splash();meter();app.innerHTML=`<div class="panel"><h2>Diving in…</h2></div>`;go2(.12,1600);
-  setTimeout(()=>{diving=false;ask()},still?0:1600);
+  const id=++runId;setTimeout(()=>{if(id!==runId)return;diving=false;ask()},still?0:1600);
 }
 // players kept mixing these two up
 const ask2=c=>c+({'A car brand':' (parts makers count too)','A desert':' (very dry land)','A dessert':' (sweet food)'}[c]||'');
@@ -716,7 +716,7 @@ if(API){
 }
 {const i=document.getElementById('menuocto');i.dataset.m='happy';i.src=octoSrc('happy',0);
   const l=document.createElement('link');l.rel='icon';l.href=octoSrc('happy',0);document.head.appendChild(l)}
-home();Lobby.setup({game:'spree',modes:['spree','dive'],play:partyPlay,turn:spreeTurn,dup:Spree.dup,stop(){lastPhase='';Spree.stop();if(live)finish(null);clearFx()},home});if(new URLSearchParams(location.search).get('room')&&'WebSocket' in window)Lobby.open();else{const k=kept();if(k&&!k.paused)resume(k)}requestAnimationFrame(draw);
+home();Lobby.setup({game:'spree',modes:['spree','dive'],play:partyPlay,turn:spreeTurn,dup:Spree.dup,solo:()=>start(false),stop(){lastPhase='';Spree.stop();if(live)finish(null);clearFx()},home});if(new URLSearchParams(location.search).get('room')&&'WebSocket' in window)Lobby.open();else{const k=kept();if(k&&!k.paused)resume(k)}requestAnimationFrame(draw);
 </script><script>
 {const B=document.body,bg=document.getElementById('burger'),set=o=>{B.classList.toggle('menu',o);bg.setAttribute('aria-expanded',o)};
 bg.onclick=()=>set(true);document.getElementById('scrim').onclick=document.getElementById('close').onclick=()=>set(false);

@@ -8,7 +8,7 @@ const Lobby = (() => {
   const API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://localhost:8787' : 'https://deepcut-answers.logankao99.workers.dev';
   const GAMES = { dive: ['Infinitian', 'index.html', '7 questions, rarest answers win'], spree: ['Fishing Spree', 'index.html', 'take turns naming answers with no repeats. Too slow and the hook gets you'], geo: ['Geo Dive', 'geo.html', '5 places, closest pins win'], wordle: ['Infinite Wordle', 'wordle.html', '3 words, fewest guesses win'] };
   const MEDAL = ['🥇', '🥈', '🥉'];
-  let cfg, ws, st = null, code = '', leaving = false, tries = 0, note = '', poll, shown = '', ends = 0, autoEnds = 0, lastPhase = '', wantPub = true;
+  let cfg, ws, st = null, code = '', leaving = false, tries = 0, note = '', poll, shown = '', ends = 0, autoEnds = 0, lastPhase = '', wantPub = true, solo = false;   // solo: off playing a run while the party fills up
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } };
   const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} };
@@ -52,12 +52,17 @@ body.inparty #pstrip{display:flex}body.inparty #app{padding-top:58px}
 #party.sea .in,#party.sea li{display:flex;gap:8px;align-items:center}#party.sea .in button,#party.sea li button{width:auto;margin:0;flex:none}
 #party.sea input{flex:1;width:100%;background:#3d2412;color:#ffe9c4;border:0;border-bottom:3px dashed #e2c08d}#party.sea input::placeholder{color:#d3b189}
 #party.sea #pb{width:auto;margin:0 auto;background:none;border:0;color:#fff;font-weight:400;text-shadow:1px 1px 0 #000;text-decoration:underline}
+#ptip{position:fixed;z-index:16;right:12px;bottom:52px;width:min(250px,calc(100vw - 24px));padding:12px 14px;background:#0b2a30;border:3px solid #ffc857;box-shadow:5px 5px 0 #0008;color:#eafff8;text-align:left;animation:tipin .5s steps(6) both}
+#ptip p{margin:0 0 10px;font-size:1rem}#ptip b{color:#ffc857}#ptip div{display:flex;gap:8px;align-items:center}
+#ptip button{font:inherit;font-weight:700;font-size:.95rem;border:3px solid #ffc857;background:#ffc857;color:#2a1a00;padding:6px 10px;cursor:pointer;border-radius:0;box-shadow:none}
+#ptip button+button{background:none;border:0;color:#9fcfc4;font-weight:400;text-decoration:underline}
+@keyframes tipin{from{transform:translateX(calc(100% + 30px))}}
 #party.sea li{border-bottom:2px dashed #3d2412;border-left:0}#party.sea li.me{background:#3d241255}#party.sea .code{text-shadow:3px 3px 0 #3d2412}`;
   document.head.appendChild(css);
   const box = document.createElement('div'), strip = document.createElement('div');
   box.id = 'party'; strip.id = 'pstrip'; document.body.append(box, strip);
   const $$ = id => box.querySelector('#' + id);
-  const mode = m => { box.className = m + (m === 'full' && sea() ? ' sea' : ''); document.body.classList.toggle('inparty', !!st && st.phase !== 'lobby' && st.phase !== 'over') };
+  const mode = m => { box.className = m + (m === 'full' && sea() ? ' sea' : ''); document.body.classList.toggle('inparty', solo || !!st && st.phase !== 'lobby' && st.phase !== 'over') };
   const sea = () => cfg.game === 'spree', word = g => g === 'spree' ? 'party' : 'lobby';
   const has = g => g === cfg.game || (cfg.modes || []).includes(g);
   const secs = t => Math.max(0, Math.ceil((t - Date.now()) / 1000));
@@ -113,7 +118,7 @@ body.inparty #pstrip{display:flex}body.inparty #app{padding-top:58px}
   }
   const saveNick = keep => { const i = $$('pn'), v = i && i.value.trim().slice(0, 14); if (i && (v || !keep)) put('dc-nick', v || 'Diver') };
   const make = pub => { wantPub = pub; join(newCode(), true) };
-  function close() { clearInterval(poll); st = null; shown = ''; mode(''); box.innerHTML = ''; history.replaceState(null, '', location.pathname); cfg.home() }
+  function close() { tipOff(); solo = false; clearInterval(poll); st = null; shown = ''; mode(''); box.innerHTML = ''; history.replaceState(null, '', location.pathname); cfg.home() }
 
   // ---- connection ----
   function join(c, create) {
@@ -141,7 +146,19 @@ body.inparty #pstrip{display:flex}body.inparty #app{padding-top:58px}
   }
   const send = o => ws && ws.readyState === 1 && ws.send(JSON.stringify(o));
   function drop() { leaving = true; const w = ws; ws = null; try { w && w.close() } catch {} }
-  function back(why) { const playing = st && (st.phase === 'play' || st.game === 'spree'); drop(); if (playing) cfg.stop([], -1); note = why; menu() }
+  // out of lives (caught, or joined mid-game)? play a run meanwhile; the next game pulls you back in
+  const benched = () => !!st && st.game === 'spree' && (st.phase === 'over' || st.phase === 'play' && !!st.players[st.you] && st.players[st.you].lives <= 0);
+  const tipOff = () => document.getElementById('ptip')?.remove();
+  function tip() {
+    if (document.getElementById('ptip') || !cfg.solo) return;
+    try { if (localStorage.getItem('dc-waittip')) return; localStorage.setItem('dc-waittip', '1') } catch { return }   // only ever shown once
+    const t = document.createElement('div'); t.id = 'ptip'; t.setAttribute('role', 'status');
+    t.innerHTML = `<p>Waiting for the next game? <b>Play a round of Infinitian</b> while you wait. You'll be pulled back in when it starts.</p><div><button type="button">PLAY A ROUND</button><button type="button">no thanks</button></div>`;
+    const [go, no] = t.querySelectorAll('button'); go.onclick = playSolo; no.onclick = tipOff; document.body.append(t);
+  }
+  function playSolo() { if (!benched()) return; tipOff(); solo = true; render(); cfg.solo() }
+  function unsolo() { if (!solo) return; solo = false; cfg.home() }
+  function back(why) { tipOff(); unsolo(); const playing = st && (st.phase === 'play' || st.game === 'spree'); drop(); if (playing) cfg.stop([], -1); note = why; menu() }
   function leave() { back('') }
 
   // ---- screens ----
@@ -152,7 +169,7 @@ body.inparty #pstrip{display:flex}body.inparty #app{padding-top:58px}
     const s = st, isHost = s.host === s.you, was = lastPhase; lastPhase = s.phase;
     const key = s.phase + s.round + ':' + s.seed;
     if (s.phase === 'lobby') {
-      shown = key; mode('full'); history.replaceState(null, '', '?lobby=' + s.code);
+      shown = key; tipOff(); unsolo(); mode('full'); history.replaceState(null, '', '?lobby=' + s.code);
       const n = s.players.length;
       box.innerHTML = `<div class="pb"><small>${s.pub ? 'PUBLIC' : 'PRIVATE'} ${word(s.game).toUpperCase()} · ${esc(GAMES[s.game][0])}</small><p class="code">${esc(s.code)}</p>
         ${(line => sea() ? `<p>${line}</p>` : face(n > 1 ? 'happy' : 'think', line))(n > 1 ? 'The crew is ready!' : s.pub ? 'Anyone can join. Waiting for divers…' : 'Send your friends the code!')}
@@ -164,8 +181,17 @@ body.inparty #pstrip{display:flex}body.inparty #app{padding-top:58px}
       $$('px').onclick = leave; return;
     }
     if (s.game === 'spree') {   // plays out entirely in the fishing scene, ending included
-      mode(''); box.innerHTML = ''; shown = key;
+      box.innerHTML = ''; shown = key;
+      if (!benched()) { tipOff(); if (s.phase === 'play') unsolo() }   // a new game: back in the water
+      mode('');
+      if (solo) {
+        const alive = s.players.filter(p => p.lives > 0).length, win = s.phase === 'over' && s.players[s.winner];
+        strip.innerHTML = `<span>PARTY <b>${esc(s.code)}</b> · ${s.phase === 'over' ? `${win ? esc(win.name) : 'Nobody'} got away` : `<b>${alive}</b> still swimming`}</span><span><button type="button">back to party</button></span>`;
+        strip.querySelector('button').onclick = () => { unsolo(); render() };
+        return;
+      }
       cfg.turn({ ...s, end: ends }, { answer: (name, c, q) => send({ t: 'ans', name, c, q }), wait: () => send({ t: 'wait' }), resume: () => send({ t: 'go' }), again: isHost ? () => send({ t: 'again' }) : null, leave });
+      if (benched()) tip();
       return;
     }
     if (s.phase === 'play') {
@@ -198,7 +224,7 @@ body.inparty #pstrip{display:flex}body.inparty #app{padding-top:58px}
 
   return {
     setup(c) { cfg = c; const q = (new URLSearchParams(location.search).get('lobby') || '').toUpperCase(); if (/^[A-Z]{4}$/.test(q)) { menu(); if (get('dc-nick', '')) join(q); else { $$('pc').value = q; $$('pmsg').textContent = 'Pick a nickname, then press JOIN.'; $$('pn').focus() } } },
-    open: menu,
+    open() { if (solo && st) { unsolo(); render() } else menu() },
     get active() { return box.className.startsWith('full') },
     get playing() { return !!st && (st.phase === 'play' || st.phase === 'reveal') },
     // the same "random" numbers for everyone in the room

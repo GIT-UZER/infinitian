@@ -46,7 +46,11 @@ export default {
     };
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
     if (req.method === 'GET' && url.pathname === '/answers.json') {
-      const body = (await env.KV.get('approved')) || '{}';
+      // kept at the edge for five minutes, so the answer book isn't asked on every page load
+      const hit = await caches.default.match(url.href);
+      if (hit) return new Response(hit.body, { headers: { ...cors, 'content-type': 'application/json', 'cache-control': 'public, max-age=300' } });
+      const body = JSON.stringify(await book(env, { op: 'list' }));
+      await caches.default.put(url.href, new Response(body, { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=300' } })).catch(() => {});
       return new Response(body, { headers: { ...cors, 'content-type': 'application/json', 'cache-control': 'public, max-age=300' } });
     }
     if (req.method === 'POST' && url.pathname === '/check') return check(req, env, cors).catch(() => new Response(null, { status: 503, headers: cors }));
@@ -88,10 +92,9 @@ async function check(req, env, cors) {
   if (!clean(a)) return out(null, 400);
 
   const key = `k:${c}|${norm(a)}`;
-  const seen = await env.KV.get(key);
-  const old = seen && JSON.parse(seen);
-  // saving to the shared list can fail (out of writes, or two at the same moment), so a known yes makes sure it's there
-  if (old?.valid) await addApproved(env, c, [old.name, a], old.p).catch(() => {});
+  const old = await book(env, { op: 'get', k: key });
+  // older answers were saved where a save could fail, so a known yes makes sure it's on the shared list
+  if (old?.valid) await book(env, { op: 'add', c, names: [old.name, a], p: old.p }).catch(() => {});
   if (old && (old.valid || old.v === 2)) return out(old);   // a "no" from before the rules got broader is asked again
   if (!PROVIDERS.some(p => env[p.id + '_API_KEY'])) return out(null, 503);
 
@@ -100,22 +103,69 @@ async function check(req, env, cors) {
   if (!v || typeof v.valid !== 'boolean') return out(null, 503);
   // unknown answers are never the obvious ones, so a "yes" scores 45 to 100 by how obscure the judge thinks it is
   const res = v.valid && clean(v.name) ? { valid: true, name: v.name, p: Math.round(45 + Math.min(100, Math.max(0, Number(v.obscurity) || 50)) * .55) } : { valid: false, v: 2 };
-  await env.KV.put(key, JSON.stringify(res), { expirationTtl: 90 * 86400 }).catch(() => {});
-  if (res.valid) {
-    await addApproved(env, c, [res.name, ...(Array.isArray(v.aliases) ? v.aliases.filter(clean) : []), a], res.p).catch(() => {});
-  }
+  await book(env, { op: 'put', k: key, v: res, c, names: res.valid ? [res.name, ...(Array.isArray(v.aliases) ? v.aliases.filter(clean) : []), a] : [], p: res.p }).catch(() => {});
   return out(res);
 }
 
-// add one answer (display name first, then other spellings) to the shared list that every player downloads
-async function addApproved(env, c, names, p) {
-  const uniq = [];
-  for (const n of names) if (clean(n) && !uniq.some(m => norm(m) === norm(n))) uniq.push(n);
-  if (!uniq.length) return;
-  const all = JSON.parse((await env.KV.get('approved')) || '{}'), list = all[c] || (all[c] = []);
-  if (list.some(x => x.n.split('=').some(n => uniq.some(m => norm(m) === norm(n))))) return;
-  list.push({ n: uniq.slice(0, 5).join('='), p });
-  await env.KV.put('approved', JSON.stringify(all));
+// Every verdict and the shared list of approved answers live in one Durable Object. It saves each one as it comes,
+// with no daily cap that matters (KV allowed 1,000 writes a day, which the judge ran past), and one at a time, so two
+// players getting a "yes" together can't overwrite each other.
+const book = async (env, msg) => (await env.ANSWERS.get(env.ANSWERS.idFromName('main')).fetch('https://answers/', { method: 'POST', body: JSON.stringify(msg) })).json();
+// yeses whose save was lost before the answer book existed
+const LOST = [["A Mario character",["Koopa Troopa","kupa"],56],["A family member",["uncle","distant uncle"],65],["A kitchen item",["whisk","wisk"],51],["A music genre",["Alternative Boom Bap","alt boom bap"],78],["A war",["Korean War","korean"],62],["Something that melts",["Tuna melt","tuna melt"],78]];
+
+export class AnswerBook {
+  constructor(state, env) {
+    this.state = state; this.env = env; this.sql = state.storage.sql; this.list = null;
+    this.sql.exec('CREATE TABLE IF NOT EXISTS verdict (k TEXT PRIMARY KEY, v TEXT, at INTEGER)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS approved (c TEXT, n TEXT, p INTEGER, at INTEGER)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)');
+  }
+  // the first time: copy the old shared list over from KV, plus the lost ones
+  async load() {
+    if (this.list) return this.list;
+    if (!this.sql.exec("SELECT v FROM meta WHERE k = 'seeded'").toArray().length) {
+      const old = JSON.parse((await this.env.KV.get('approved')) || '{}');
+      for (const [c, l] of Object.entries(old)) for (const x of l) this.sql.exec('INSERT INTO approved VALUES (?, ?, ?, ?)', c, x.n, x.p, 0);
+      this.sql.exec("INSERT INTO meta VALUES ('seeded', '1')");
+      this.list = null; this.read();
+      for (const [c, names, p] of LOST) this.add(c, names, p);
+    }
+    return this.read();
+  }
+  read() {
+    if (this.list) return this.list;
+    this.list = {};
+    for (const r of this.sql.exec('SELECT c, n, p FROM approved ORDER BY rowid')) (this.list[r.c] || (this.list[r.c] = [])).push({ n: r.n, p: r.p });
+    return this.list;
+  }
+  // display name first, then other spellings
+  add(c, names, p) {
+    const uniq = [];
+    for (const n of names || []) if (clean(n) && !uniq.some(m => norm(m) === norm(n))) uniq.push(n);
+    if (!uniq.length || !CATEGORIES.includes(c)) return;
+    const list = this.list[c] || (this.list[c] = []);
+    if (list.some(x => x.n.split('=').some(n => uniq.some(m => norm(m) === norm(n))))) return;
+    const n = uniq.slice(0, 5).join('=');
+    list.push({ n, p }); this.sql.exec('INSERT INTO approved VALUES (?, ?, ?, ?)', c, n, p, Date.now());
+  }
+  async fetch(req) {
+    const m = await req.json(); await this.load();
+    if (m.op === 'list') return Response.json(this.list);
+    if (m.op === 'add') { this.add(m.c, m.names, m.p); return Response.json(true) }
+    if (m.op === 'put') {
+      this.sql.exec('INSERT OR REPLACE INTO verdict VALUES (?, ?, ?)', m.k, JSON.stringify(m.v), Date.now());
+      if (m.v.valid) this.add(m.c, m.names, m.p);
+      if (Math.random() < .01) this.sql.exec('DELETE FROM verdict WHERE at < ?', Date.now() - 90 * 86400e3);   // forget old verdicts now and then
+      return Response.json(true);
+    }
+    if (m.op === 'get') {
+      const row = this.sql.exec('SELECT v FROM verdict WHERE k = ?', m.k).toArray()[0];
+      if (row) return new Response(row.v);
+      return new Response((await this.env.KV.get(m.k)) || 'null');   // judged before the answer book; KV keeps these 90 days
+    }
+    return Response.json(null, { status: 400 });
+  }
 }
 
 const nyDay = ms => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(ms));
@@ -445,10 +495,10 @@ export class PartyRoom {
   async vouch({ name, c, q }) {
     const key = sq(label(name));
     if (!key || !CATEGORIES.includes(c)) return false;
-    const list = JSON.parse((await this.env.KV.get('approved')) || '{}')[c] || [];
+    const list = (await book(this.env, { op: 'list' }))[c] || [];
     if (list.some(x => x.n.split('=').some(n => sq(n) === key))) return true;
     if (typeof q !== 'string') return false;
-    const v = JSON.parse((await this.env.KV.get(`k:${c}|${norm(q.trim().replace(/\s+/g, ' '))}`)) || 'null');
+    const v = await book(this.env, { op: 'get', k: `k:${c}|${norm(q.trim().replace(/\s+/g, ' '))}` });
     return !!v?.valid && sq(v.name) === key;
   }
 

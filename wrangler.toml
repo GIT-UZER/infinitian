@@ -54,3 +54,12 @@ class_name = "Budget"
 [[migrations]]
 tag = "v4"
 new_sqlite_classes = ["Budget"]
+
+# Every judge verdict and the shared list of approved answers (moved from KV, which only allows 1,000 writes a day)
+[[durable_objects.bindings]]
+name = "ANSWERS"
+class_name = "AnswerBook"
+
+[[migrations]]
+tag = "v5"
+new_sqlite_classes = ["AnswerBook"]
