@@ -14,7 +14,10 @@ const tidy = s => s.replace(/\s*\(.*?\)/g, '').split(',')[0].replace(/ (pdo|pgi|
 // "Comté cheese" can be typed as "comté"; same word list as match() in index.html
 const KIND = /^(lake|mount|mt|river|fc|ac|as|ss|sc|cf|afc)\s+|\s+(national park and preserve|national park|shepherd dog|pepper|cheese|bread|shark|cloud|dance|pasta|ocean|sea|desert|river|lake|mountain|island|islands|city|cake|pie|tea|coffee|soda|candy|cereal|sandwich|language|soup|sauce|shoe|whale|dolphin|airlines?|airways|day|f\.?c\.?|dog|cat|horse)$/i;
 const PEOPLE = /painter|composer|philosopher|scientist|explorer|soccer player/;
-const REMOVE = { 'A rapper': ['George Floyd'] };
+const REMOVE = { 'A rapper': ['George Floyd'],
+  // famous for something else; Wikidata lists them because they played once
+  'A famous basketball player': ['Michael Clarke Duncan', 'Michael Crichton', 'Nick Nolte', 'Mahershala Ali', 'Caitlyn Jenner', 'George Floyd', 'Jim Thorpe', 'Jackie Joyner-Kersee', 'Pete Hegseth', 'Tom Selleck', 'Paul Robeson', 'J. Cole', 'Marion Jones', 'Kane', 'Jim Brown', 'Paul Wight', '2 Chainz', 'Avery Brundage', 'Rafer Johnson', 'Kevin Nash', 'Edi Rama'],
+  'A famous tennis player': ['George VI', 'Diego Forlán', 'Paolo Maldini', 'Gustaf V of Sweden', 'Paul-Henri Spaak', 'Pompeu Fabra', 'Andy Murray Bartoli'] };
 const HAND = JSON.parse(fs.readFileSync('tools/hand.json'));   // written by hand, mixed in through the first two thirds
 // patterns and length limits for lists that are wrong in places
 const CAP = { 'A piece of furniture': 250, 'An item of clothing': 350, 'A type of hat': 500, 'A religion': 500, 'A gemstone': 120, 'A type of shoe': 250 };

@@ -20,7 +20,7 @@ J = {   # category: (pattern, fewest Wikipedia languages it must appear in)
 "A video game franchise": (kind(7058673), 4), "A Broadway musical": (kind(2743), 2), "A music genre": (kind(188451), 5),
 "A dance style": (sub(11639), 3), "A martial art": (sub(11417), 3), "A sport": (sub(349), 5), "A musical instrument": (sub(34379), 5),
 "A dog breed": (kind(39367), 3), "A cat breed": (kind(43577), 1), "A horse breed": (kind(1160573), 2),
-"A bird": (taxon(5113), 12), "A shark": (taxon(7372), 2), "An insect": (taxon(1390), 6), "A reptile": (taxon(10811), 5), "A snake": (taxon(2102), 3),
+"A bird": (taxon(5113), 12), "A shark": (taxon(7372), 2), "An insect": (taxon(1390), 6), "A reptile": (taxon(10811) + " FILTER NOT EXISTS { ?x wdt:P171* wd:Q5113 }", 5), "A snake": (taxon(2102), 3),
 "A primate": (taxon(7380), 3), "A whale or dolphin": (taxon(160), 3), "A rodent": (taxon(10850), 5), "A fish": (taxon(127282), 8), "A tree": ("?x wdt:P171* wd:Q25314 . hint:Prior hint:gearing \"reverse\" . ?x wdt:P225 ?sci . FILTER(LCASE(STR(?l)) != LCASE(STR(?sci)))", 25),
 "A dinosaur": ("?x wdt:P171* wd:Q430 . hint:Prior hint:gearing \"reverse\" . ?x wdt:P105 wd:Q34740 . FILTER NOT EXISTS { ?x wdt:P171* wd:Q5113 }", 3),
 "A cheese": (sub(10943), 1), "A type of bread": (sub(7802), 2), "A soup": (sub(41415), 1), "A type of cake": (sub(13276), 1), "A sandwich": (sub(28803), 1),
@@ -43,6 +43,23 @@ J = {   # category: (pattern, fewest Wikipedia languages it must appear in)
 "A religion": (sub(9174), 6), "A holiday": (kind(1445650), 6), "A type of science": (sub(336), 14), "An art form": (sub(735), 8), "A book genre": (kind(223393), 3),
 "A landform or natural feature": (sub(271669), 6), "A unit of measurement": (kind(47574), 8), "A type of tea": (sub(6097), 1), "A coffee drink": (sub(8486), 1), "A breakfast cereal": (sub(768267), 1),
 "A US national park": (kind(34918903), 1), "A social media app": (kind(3220391, 202833), 2), "A mushroom": (taxon(764), 3), "A fruit": (sub(3314483, 1364), 3), "A vegetable": (sub(11004), 3), "A herb or spice": (sub(42527, 207123), 2),
+# added Dec 2026 for questions that had no long list
+"A Star Wars character": ("?x wdt:P1080 wd:Q19786052 . ?x wdt:P31/wdt:P279* wd:Q95074 .", 2), "A Harry Potter character": ("?x wdt:P1080 wd:Q5410773 . ?x wdt:P31/wdt:P279* wd:Q95074 .", 2),
+"A Lord of the Rings character": ("?x wdt:P1441 wd:Q15228 . ?x wdt:P31/wdt:P279* wd:Q95074 .", 2), "A Simpsons character": ("?x wdt:P1441 wd:Q886 . ?x wdt:P31/wdt:P279* wd:Q95074 .", 1),
+"A SpongeBob character": ("?x wdt:P1441 wd:Q83279 .", 1), "A Mario character": ("{ ?x wdt:P31 wd:Q33093124 } UNION { ?x wdt:P31 wd:Q33095807 } .", 1),
+"A Disney animated movie": ("?x wdt:P272 wd:Q1047410 . ?x wdt:P31/wdt:P279* wd:Q29168811 .", 3),
+"A Taylor Swift song": ("?x wdt:P175 wd:Q26876 . { ?x wdt:P31 wd:Q7366 } UNION { ?x wdt:P31 wd:Q134556 } .", 1), "A Beatles song": ("?x wdt:P175 wd:Q1299 . { ?x wdt:P31 wd:Q7366 } UNION { ?x wdt:P31 wd:Q134556 } .", 1),
+"A Roman emperor": ("?x wdt:P39 wd:Q842606 .", 3), "A wild cat": (taxon(25265), 3), "A citrus fruit": (taxon(81513), 2),
+"A bird of prey": ("{ ?x wdt:P171* wd:Q21736 } UNION { ?x wdt:P171* wd:Q25370 } UNION { ?x wdt:P171* wd:Q25222 } . hint:Prior hint:gearing \"reverse\" . ?x wdt:P225 ?sci . FILTER(LCASE(STR(?l)) != LCASE(STR(?sci)))", 5),
+"A Roman god or goddess": (kind(11688446), 1), "A Formula 1 driver": (job(10841764), 10), "A famous tennis player": (job(10833314), 25),
+"A famous basketball player": (job(3665646) + " ?x wdt:P54 ?team .", 25), "A type of apple": (kind(15731356), 1), "A city in Japan": (kind(494721), 5),
+"A famous poet": (job(49757), 40), "A famous inventor": (job(205375), 25), "A mountain range": (kind(46831), 12),
+"A French dish": (dish(142), 1), "A Thai dish": (dish(869), 1), "A Korean dish": (dish(884), 1), "A Spanish dish": (dish(29), 1), "A Greek dish": (dish(41), 1),
+# movies (Wikidata is free to reuse; IMDb doesn't allow crawling)
+"A Best Picture winner": ("?x wdt:P166 wd:Q102427 .", 1), "A Christmas movie": ("?x wdt:P136 wd:Q28026639 ; wdt:P31 wd:Q11424 .", 2),
+"A superhero movie": ("?x wdt:P136 wd:Q1535153 ; wdt:P31 wd:Q11424 .", 3), "An animated movie": (kind(29168811), 15),
+"A Tom Hanks movie": ("?x wdt:P161 wd:Q2263 ; wdt:P31 wd:Q11424 .", 2), "A famous movie director": (job(2526255), 30),
+"A famous actor or actress": (job(33999) + " ?x wdt:P31 wd:Q5 .", 60),
 }
 def ask(q):
     r = urllib.request.Request("https://query.wikidata.org/sparql", data=urllib.parse.urlencode({"query": q}).encode(), headers={"Accept": "application/json", "User-Agent": "quiz-list-builder/1.0"})
@@ -58,7 +75,11 @@ def run(where, n):
         time.sleep(.5)
     return list(rows.values())
 # Wikidata's answers for these were mostly wrong ("kitchen item" gave nuclear weapon), so grow.mjs does them instead
-for c in ['A video game console', 'A Broadway musical', 'A Marvel superhero', 'A comic book villain', 'A kitchen item', 'A building material', 'A rock or mineral', 'An ancient civilization', 'A fabric', 'A fairy tale or nursery story', 'A piece of jewelry', 'A snake', 'A DC superhero']: J.pop(c, None)
+for c in ['A video game console', 'A Broadway musical', 'A Marvel superhero', 'A comic book villain', 'A kitchen item', 'A building material', 'A rock or mineral', 'An ancient civilization', 'A fabric', 'A fairy tale or nursery story', 'A piece of jewelry', 'A snake', 'A DC superhero',
+          # tried Dec 2026: mostly not answers (poets: Karl Marx; dishes: wines and cheeses), empty, or always timed out
+          'A famous poet', 'A famous inventor', 'A French dish', 'A Korean dish', 'A Spanish dish', 'A Greek dish', 'A Thai dish', 'A Beatles song', 'A citrus fruit', 'A Disney animated movie', 'An art form', 'A tool', 'A type of building', 'A type of science', 'A landform or natural feature',
+          # movies, Dec 2026: gave winners' names, adult films, or anyone who ever acted (Donald Trump); Tom Hanks movies were fine
+          'A Best Picture winner', 'A Christmas movie', 'A superhero movie', 'An animated movie', 'A famous movie director', 'A famous actor or actress']: J.pop(c, None)
 out, only = sys.argv[1], sys.argv[2:]
 for c, (w, n) in J.items():
     f = os.path.join(out, c + ".json")
