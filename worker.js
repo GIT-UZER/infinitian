@@ -57,6 +57,13 @@ export default {
     }
     if (req.method === 'POST' && url.pathname === '/check') return check(req, env, cors).catch(() => new Response(null, { status: 503, headers: cors }));
     if (req.method === 'POST' && url.pathname === '/daily') return daily(req, env, cors);
+    if (req.method === 'POST' && url.pathname === '/online') {
+      if (env.ALLOWED_ORIGIN && req.headers.get('origin') !== env.ALLOWED_ORIGIN) return new Response(null, { status: 403, headers: cors });
+      let id = null; try { id = JSON.parse((await req.text()).slice(0, 200)).id } catch {}
+      if (typeof id !== 'string' || !/^[a-z0-9]{8,40}$/.test(id)) return new Response(null, { status: 400, headers: cors });
+      const r = await env.LOBBY.get(env.LOBBY.idFromName('index')).fetch('https://lobby/online', { method: 'POST', body: JSON.stringify({ id }) });
+      return new Response(r.body, { headers: { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' } });
+    }
     if (req.method === 'GET' && url.pathname === '/lobbies') {
       const r = await env.LOBBY.get(env.LOBBY.idFromName('index')).fetch('https://lobby/');
       return new Response(r.body, { headers: { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' } });
@@ -170,6 +177,42 @@ export class AnswerBook {
   }
 }
 
+// ---- anti-cheat: the server works out what an answer is worth from the same lists the game uses, instead of trusting the
+// points a browser sends. The lists are read from the live site (kept for 10 minutes), so they always match the game.
+const SITE = 'https://logdegret.github.io/infinitian/';
+const CURVE = [[0, 5], [.08, 20], [.2, 42], [.45, 62], [.68, 78], [.85, 90], [.95, 96], [1, 100]];
+const curve = x => { for (let k = 1; k < CURVE.length; k++) { const [a, p] = CURVE[k - 1], [b, q] = CURVE[k]; if (x <= b) return Math.round(p + (q - p) * (x - a) / (b - a)) } return 100 };
+const longPts = x => Math.round(x < .05 ? 45 + x * 420 : x < .3 ? 66 + (x - .05) * 56 : x < .7 ? 80 + (x - .3) * 30 : Math.min(100, 92 + (x - .7) * 30));
+const ansKey = s => sq(norm(String(s)).replace(/^(the|a|an) /, ''));
+const siteGet = async path => { const r = await fetch(SITE + path, { cf: { cacheTtl: 600, cacheEverything: true } }); if (!r.ok) throw new Error('site ' + r.status); return r };
+let tables = null;
+async function lists() {
+  if (tables && Date.now() - tables.at < 600e3) return tables;
+  const html = await (await siteGet('index.html')).text();
+  const line = html.split('\n').find(l => l.startsWith('const DATA='));
+  const data = JSON.parse(line.slice(11).split('}, ROUNDS')[0] + '}');
+  const big = new Set(JSON.parse(html.match(/const BIG=new Set\((\[[^\]]*\])\)/)[1]));
+  const set = JSON.parse((html.match(/const SET=(\{.*?\});/) || [, '{}'])[1]);
+  return tables = { at: Date.now(), data, keys: Object.keys(data), big, set, long: {} };
+}
+// the most points the answer `name` can give for question c (0 if it isn't a known answer)
+async function worth(env, c, name) {
+  const t = await lists(), list = t.data[c], g = ansKey(name);
+  if (!list || !g) return 0;
+  const has = e => e.split('=').some(m => ansKey(m) === g);
+  const i = t.keys.indexOf(c), n = list.length, reach = t.big.has(i) ? .85 : 1;
+  const set = t.set[c] && t.set[c].flatMap(([k, p]) => Array(k).fill(p));
+  let best = 0;
+  list.forEach((e, k) => { if (has(e)) best = Math.max(best, set ? set[k] : curve(k / (n - 1) * reach)) });
+  if (t.big.has(i)) {
+    const l = t.long[i] || (t.long[i] = await (await siteGet('big/' + i + '.json')).json());
+    if (Array.isArray(l)) l.forEach((e, k) => { if (has(e)) best = Math.max(best, longPts(k / l.length)) });
+    else for (const [p, names] of Object.entries(l)) if (names.some(has)) best = Math.max(best, +p);
+  }
+  for (const x of (await book(env, { op: 'list' }))[c] || []) if (has(x.n)) best = Math.max(best, Math.min(100, Math.max(40, Math.round(x.p))));
+  return best;
+}
+
 const nyDay = ms => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(ms));
 
 // {day, id, pts:[7 scores]} -> {n, below, hist}. id is a random code made by the browser; only a player's first score of the day counts.
@@ -184,14 +227,19 @@ async function daily(req, env, cors) {
   if (hits.size > 5000) hits.clear();
 
   let b;
-  try { b = JSON.parse((await req.text()).slice(0, 500)); } catch { return done(400); }
-  const { day, id, pts } = b || {};
+  try { b = JSON.parse((await req.text()).slice(0, 3000)); } catch { return done(400); }
+  const { day, id, dives } = b || {};
   // yesterday is allowed too, for a dive that runs past midnight
   if (day !== nyDay(now) && day !== nyDay(now - 86400e3)) return done(400);
   if (typeof id !== 'string' || !/^[a-z0-9]{12,40}$/.test(id)) return done(400);
-  if (!Array.isArray(pts) || pts.length !== 7 || !pts.every(p => Number.isInteger(p) && p >= 0 && p <= 100)) return done(400);
-  const r = await env.DAILY.get(env.DAILY.idFromName(day)).fetch('https://daily/', { method: 'POST', body: JSON.stringify({ id, total: pts.reduce((a, c) => a + c, 0) }) });
-  return new Response(r.body, { headers: { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' } });
+  // seven different questions, each with the answer given and the points the game showed
+  if (!Array.isArray(dives) || dives.length !== 7 || !dives.every(d => d && typeof d.c === 'string' && typeof d.n === 'string' && d.n.length <= 60 && Number.isInteger(d.p) && d.p >= 0 && d.p <= 100)
+    || new Set(dives.map(d => d.c)).size !== 7) return done(400);
+  // each dive counts only what its answer is really worth
+  let total = 0;
+  try { for (const d of dives) total += d.p && Math.min(d.p, await worth(env, d.c, d.n)) } catch { return done(503) }
+  const r = await env.DAILY.get(env.DAILY.idFromName(day)).fetch('https://daily/', { method: 'POST', body: JSON.stringify({ id, total, ip: who }) });
+  return new Response(r.body, { status: r.status, headers: { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' } });
 }
 
 export class Budget {
@@ -208,10 +256,18 @@ export class DailyBoard {
   constructor(state) {
     this.state = state; this.sql = state.storage.sql;
     this.sql.exec('CREATE TABLE IF NOT EXISTS scores (id TEXT PRIMARY KEY, total INTEGER NOT NULL)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS ips (ip TEXT PRIMARY KEY, n INTEGER NOT NULL)');
   }
   async fetch(req) {
-    const { id, total } = await req.json();
-    this.sql.exec('INSERT OR IGNORE INTO scores (id, total) VALUES (?, ?)', id, total);
+    const { id, total, ip } = await req.json();
+    // one address can add at most 25 players a day (a family or a class), so made-up players can't flood the board
+    const isNew = !this.sql.exec('SELECT 1 FROM scores WHERE id = ?', id).toArray().length;
+    if (isNew) {
+      const used = ip ? this.sql.exec('SELECT n FROM ips WHERE ip = ?', ip).toArray()[0]?.n || 0 : 0;
+      if (used >= 25) return Response.json(null, { status: 429 });
+      this.sql.exec('INSERT INTO scores (id, total) VALUES (?, ?)', id, total);
+      if (ip) this.sql.exec('INSERT INTO ips (ip, n) VALUES (?, 1) ON CONFLICT(ip) DO UPDATE SET n = n + 1', ip);
+    }
     if (!(await this.state.storage.getAlarm())) await this.state.storage.setAlarm(Date.now() + 4 * 86400e3);
     const mine = this.sql.exec('SELECT total FROM scores WHERE id = ?', id).one().total;
     const hist = Array(71).fill(0); // how many players scored 0-9, 10-19, ... 700
@@ -410,8 +466,17 @@ const label = s => String(s || '').replace(/[^\p{L}\p{N} _.,'’&()·-]/gu, '').
 
 // The list of open public rooms (a single instance named "index").
 export class LobbyIndex {
-  constructor(state) { this.state = state; }
+  constructor(state) { this.state = state; this.seen = new Map(); }
   async fetch(req) {
+    // people online: each open tab checks in every 2 minutes. Kept in memory only (no storage writes); if this object
+    // is restarted the count builds back up within 2 minutes.
+    if (new URL(req.url).pathname === '/online') {
+      const { id } = await req.json(), now = Date.now();
+      if (id) this.seen.set(id, now);
+      for (const [k, t] of this.seen) if (now - t > 150e3) this.seen.delete(k);
+      if (this.seen.size > 50000) this.seen.clear();
+      return Response.json({ n: this.seen.size });
+    }
     const rooms = (await this.state.storage.get('rooms')) || {}, now = Date.now();
     for (const c of Object.keys(rooms)) if (now - rooms[c].t > STALE_MS) delete rooms[c];
     if (req.method === 'POST') {
@@ -523,6 +588,8 @@ export class PartyRoom {
     if (!m || typeof m !== 'object') return;
     // looked up before loading the room, so nothing else can change it between the load and the save
     const ok = m.t === 'ans' && await this.vouch(m).catch(() => false);
+    // an Infinitian round's points are checked against its answer (-1: the lists couldn't be read, so the points stand)
+    const fair = m.t === 'res' && typeof m.c === 'string' && typeof m.label === 'string' ? await worth(this.env, m.c, m.label.slice(0, 60)).catch(() => -1) : 0;
     let s = await this.load();
 
     if (m.t === 'join') {
@@ -574,7 +641,8 @@ export class PartyRoom {
     }
     if (m.t === 'go' && GAMES[s.game].turns && s.phase === 'play' && s.turn === idx && s.held) return this.unhold(s);
     if (m.t === 'res' && !GAMES[s.game].turns && s.phase === 'play' && m.r === s.round && !p.res) {
-      const pts = Math.min(GAMES[s.game].max, Math.max(0, Math.round(+m.pts || 0)));
+      let pts = Math.min(GAMES[s.game].max, Math.max(0, Math.round(+m.pts || 0)));
+      if (s.game === 'dive' && fair >= 0) pts = Math.min(pts, fair);
       p.res = { pts, label: label(m.label) };
       if (Array.isArray(m.at) && m.at.length === 2 && m.at.every(Number.isFinite)) p.res.at = m.at;
       if (this.everyoneDone(s, on)) this.reveal(s);

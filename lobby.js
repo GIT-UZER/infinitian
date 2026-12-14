@@ -1,6 +1,6 @@
 // Public lobbies, shared by Infinitian, Geo Dive and Infinite Wordle.
 // A page calls Lobby.setup({game, play, stop, home}):
-//   play({seed, round, rounds, left, submit}) - show one round; call submit(points, label, [lat,lon]) once
+//   play({seed, round, rounds, left, submit}) - show one round; call submit(points, label, [lat,lon], question) once
 //   stop(players, you)                        - the round is over: freeze it
 //   home()                                    - back to the normal game
 // Infinitian's lobby game is Fishing Spree: it passes turn(state, actions), and modes lists older games it can still join by link.
@@ -202,7 +202,7 @@ body.inparty #pstrip{display:flex}body.inparty #app{padding-top:58px}
       if (shown !== key) {
         shown = key; box.innerHTML = ''; let sent = !!(mine && mine.done);
         if (sent) return;
-        cfg.play({ seed: s.seed, round: s.round - 1, rounds: s.rounds, left: s.left, submit(pts, label, at) { if (sent) return; sent = true; send({ t: 'res', r: s.round, pts, label, at }) } });
+        cfg.play({ seed: s.seed, round: s.round - 1, rounds: s.rounds, left: s.left, submit(pts, label, at, c) { if (sent) return; sent = true; send({ t: 'res', r: s.round, pts, label, at, c }) } });
       }
       return;
     }

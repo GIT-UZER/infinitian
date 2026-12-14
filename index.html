@@ -66,6 +66,8 @@ li{border-left:8px solid var(--c);padding-left:8px}li b{color:var(--c)}
 @keyframes quake{0%,100%{transform:none}20%{transform:translate(-12px,6px)}40%{transform:translate(10px,-8px)}60%{transform:translate(-8px,-5px)}80%{transform:translate(6px,4px)}}
 .modes{margin:10px 0 0}.modes button{flex:1}@media(max-width:480px){.modes button{padding:10px 4px;font-size:1.05rem;min-width:0}}
 button.alt2{background:transparent;color:var(--gold);border-color:var(--gold);box-shadow:0 5px 0 #8a641455}
+.spreebtn{display:flex;align-items:center;justify-content:center;gap:14px;width:100%;margin:12px 0 0}.spreebtn img{width:72px;height:32px;image-rendering:pixelated;flex:none}
+.online{margin:8px 0 0;font-size:.9rem;opacity:.85}.online i{display:inline-block;width:8px;height:8px;margin-right:6px;background:#5dff9e;box-shadow:0 0 6px #5dff9e;vertical-align:1px}
 .hud .chip.on{border-color:var(--gold);box-shadow:0 0 14px var(--gold)}.hud .chip.off{opacity:.45}.gone{opacity:.25}.ev{margin-top:6px;color:#9fcfc4}.ev b{color:var(--gold)}
 .stats ul{margin:6px 0 12px}.bars{display:flex;align-items:flex-end;gap:4px;height:70px;margin:6px 0 12px;border-bottom:3px solid var(--line)}.bars i{flex:1;min-height:4px}
 .hb{display:flex;align-items:center;gap:8px;margin:3px 0}.hb span{width:6.5em;font-size:.8rem;color:var(--c)}.hb div{flex:1;height:10px;background:#0006}.hb div i{display:block;height:100%;background:var(--c)}.hb b{width:2.5em;text-align:right}
@@ -241,12 +243,33 @@ function home(){
   ${buddy(pick(['idle','happy']),pick(HELLO),7)}
   <div class="panel home"><p>${ROUNDS} questions per dive. The rarer your answer, the deeper you sink.</p>${legend()}
   <button id="daily">${dd?'TODAY: '+dd.total+' m':kept()?'CONTINUE DAILY':'DAILY DIVE'}</button>
-  <div class="row modes"><button id="go" class="alt2">INFINITE</button>${'WebSocket' in window?'<button id="spreego" class="alt2">FISHING SPREE</button>':''}<button id="stats" class="alt2">STATS</button></div>
+  ${'WebSocket' in window?`<button id="spreego" class="alt2 spreebtn"><img src="${boatIcon()}" alt="">FISHING SPREE</button>`:''}
+  <div class="row modes"><button id="go" class="alt2">INFINITE</button><button id="stats" class="alt2">STATS</button></div>
+  <p class="online" id="online"${online.n?'':' hidden'}><i></i>${onlineText()}</p>
   <p><small>Best run: ${store.get('dc-best',0)} m · Runs: ${store.get('dc-games',0)}</small></p>${API?"<small>Answers we don't know are sent to an AI judge so the list can grow.</small>":""}</div><div class="space"></div>`;
   $('go').onclick=()=>start(false);
   $('daily').onclick=()=>{if(dd){isDaily=true;dayKey=dd.key;total=dd.total;log=dd.log;results(true)}else start(true)};
   $('stats').onclick=statsScreen;if($('spreego'))$('spreego').onclick=()=>Lobby.open();
 }
+// the Fishing Spree boat (same pixels as in spree.js), drawn once for the menu button
+let boatSrc='';
+function boatIcon(){
+  if(boatSrc)return boatSrc;
+  const rows=['.......f..........','......fff.........','.......s..........','......jjj.........','......jjjj........','bbbbbbbbbbbbbbbbbb','.BBBBBBBBBBBBBBBB.','..bbbbbbbbbbbbbb..'],pal={b:'#5b3520',B:'#a5693c',f:'#ffc857',j:'#3d6fb5',s:'#f0c49a'};
+  const c=document.createElement('canvas');c.width=18;c.height=8;const g=c.getContext('2d');
+  rows.forEach((r,y)=>[...r].forEach((k,x)=>{if(pal[k]){g.fillStyle=pal[k];g.fillRect(x,y,1,1)}}));
+  return boatSrc=c.toDataURL();
+}
+// how many people have the game open: each tab checks in every 2 minutes while it's visible
+const online={n:0,id:(()=>{let i=store.get('dc-oid','');if(!/^[a-z0-9]{8,40}$/.test(i)){i=[...crypto.getRandomValues(new Uint8Array(8))].map(b=>b.toString(16).padStart(2,'0')).join('');store.set('dc-oid',i)}return i})()};
+const onlineText=()=>online.n===1?'1 person online':online.n+' people online';
+async function pingOnline(){
+  if(!API||document.hidden)return;
+  const base=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?'http://localhost:8787':API;
+  try{const r=await fetch(base+'/online',{method:'POST',headers:{'content-type':'text/plain'},body:JSON.stringify({id:online.id})});
+    if(r.ok){const n=(await r.json()).n;if(Number.isInteger(n)&&n>0){online.n=n;const e=$('online');if(e){e.hidden=false;e.innerHTML='<i></i>'+onlineText()}}}}catch{}
+}
+setTimeout(pingOnline,500);setInterval(pingOnline,120e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pingOnline()});
 const ST0={runs:[],tiers:TIERS.map(()=>0),none:0,rarest:null,duel:{w:0,l:0},dailies:[]};
 const stats=()=>{const x=Object.assign(structuredClone(ST0),store.get('dc-stats',{}));
   if(x.tiers.length!==TIERS.length){const t=TIERS.map(()=>0);x.tiers.forEach((c,i)=>{const j=TIERS.findIndex(T=>T[1]===OLD_TIERS[i]);if(j>=0)t[j]+=c});x.tiers=t}
@@ -338,7 +361,7 @@ const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&qu
 function finish(r){
   if(!live)return; live=false; clearInterval(timer);
   const cat=prompts[round], pts=r?r.pts:0; total+=pts;
-  log[round]={cat,name:r?r.name:'—',pts};keep();SFX.score(pts);if(party)party.submit(pts,r?r.name:'');
+  log[round]={cat,name:r?r.name:'—',pts};keep();SFX.score(pts);if(party)party.submit(pts,r?r.name:'',undefined,cat);
   bump(x=>{if(!r)x.none++;else{x.tiers[TIERS.indexOf(tier(pts))]++;if(!x.rarest||pts>x.rarest.pts)x.rarest={name:r.name,cat,pts}}});
   landed(r);
 }
@@ -390,7 +413,7 @@ async function dailyCurve(day,score,dives){
   let me=store.get('dc-did','');
   if(!/^[a-z0-9]{12,40}$/.test(me)){me=[...crypto.getRandomValues(new Uint8Array(10))].map(b=>b.toString(16).padStart(2,'0')).join('');store.set('dc-did',me)}
   let d=null;
-  try{const r=await fetch(API2+'/daily',{method:'POST',body:JSON.stringify({day,id:me,pts:dives.map(l=>l.pts)})});if(r.ok)d=await r.json()}catch{}
+  try{const r=await fetch(API2+'/daily',{method:'POST',body:JSON.stringify({day,id:me,dives:dives.map(l=>({c:l.cat,n:l.name,p:l.pts}))})});if(r.ok)d=await r.json()}catch{}
   const box=$('curve');if(!box)return; // they already left this screen
   if(!d){box.innerHTML="<small>Couldn't reach the scoreboard, so there's no comparison right now.</small>";return}
   const others=d.n-1;
