@@ -243,13 +243,13 @@ function home(){
   ${buddy(pick(['idle','happy']),pick(HELLO),7)}
   <div class="panel home"><p>${ROUNDS} questions per dive. The rarer your answer, the deeper you sink.</p>${legend()}
   <button id="daily">${dd?'TODAY: '+dd.total+' m':kept()?'CONTINUE DAILY':'DAILY DIVE'}</button>
-  ${'WebSocket' in window?`<button id="spreego" class="alt2 spreebtn"><img src="${boatIcon()}" alt="">FISHING SPREE</button>`:''}
   <div class="row modes"><button id="go" class="alt2">INFINITE</button><button id="stats" class="alt2">STATS</button></div>
-  <p class="online" id="online"${online.n?'':' hidden'}><i></i>${onlineText()}</p>
+  ${'WebSocket' in window?`<button id="spreego" class="alt2 spreebtn"><img src="${boatIcon()}" alt="">FISHING SPREE</button>
+  <p class="online" id="online"${online.n?'':' hidden'}><i></i>${onlineText()}</p>`:''}
   <p><small>Best run: ${store.get('dc-best',0)} m · Runs: ${store.get('dc-games',0)}</small></p>${API?"<small>Answers we don't know are sent to an AI judge so the list can grow.</small>":""}</div><div class="space"></div>`;
   $('go').onclick=()=>start(false);
   $('daily').onclick=()=>{if(dd){isDaily=true;dayKey=dd.key;total=dd.total;log=dd.log;results(true)}else start(true)};
-  $('stats').onclick=statsScreen;if($('spreego'))$('spreego').onclick=()=>Lobby.open();
+  $('stats').onclick=statsScreen;if($('spreego'))$('spreego').onclick=()=>{Lobby.open();pingOnline()};
 }
 // the Fishing Spree boat (same pixels as in spree.js), drawn once for the menu button
 let boatSrc='';
@@ -260,16 +260,16 @@ function boatIcon(){
   rows.forEach((r,y)=>[...r].forEach((k,x)=>{if(pal[k]){g.fillStyle=pal[k];g.fillRect(x,y,1,1)}}));
   return boatSrc=c.toDataURL();
 }
-// how many people have the game open: each tab checks in every 2 minutes while it's visible
+// how many people are in Fishing Spree: their tab checks in every minute; everyone else only reads the number
 const online={n:0,id:(()=>{let i=store.get('dc-oid','');if(!/^[a-z0-9]{8,40}$/.test(i)){i=[...crypto.getRandomValues(new Uint8Array(8))].map(b=>b.toString(16).padStart(2,'0')).join('');store.set('dc-oid',i)}return i})()};
-const onlineText=()=>online.n===1?'1 person online':online.n+' people online';
+const onlineText=()=>online.n===1?'1 person in Fishing Spree':online.n+' people in Fishing Spree';
 async function pingOnline(){
   if(!API||document.hidden)return;
   const base=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?'http://localhost:8787':API;
-  try{const r=await fetch(base+'/online',{method:'POST',headers:{'content-type':'text/plain'},body:JSON.stringify({id:online.id})});
-    if(r.ok){const n=(await r.json()).n;if(Number.isInteger(n)&&n>0){online.n=n;const e=$('online');if(e){e.hidden=false;e.innerHTML='<i></i>'+onlineText()}}}}catch{}
+  try{const r=await fetch(base+'/online',{method:'POST',headers:{'content-type':'text/plain'},body:JSON.stringify(Lobby.spree?{id:online.id}:{})});
+    if(r.ok){const n=(await r.json()).n;if(Number.isInteger(n)){online.n=n;const e=$('online');if(e){e.hidden=!n;e.innerHTML='<i></i>'+onlineText()}}}}catch{}
 }
-setTimeout(pingOnline,500);setInterval(pingOnline,120e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pingOnline()});
+setTimeout(pingOnline,500);setInterval(pingOnline,60e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pingOnline()});
 const ST0={runs:[],tiers:TIERS.map(()=>0),none:0,rarest:null,duel:{w:0,l:0},dailies:[]};
 const stats=()=>{const x=Object.assign(structuredClone(ST0),store.get('dc-stats',{}));
   if(x.tiers.length!==TIERS.length){const t=TIERS.map(()=>0);x.tiers.forEach((c,i)=>{const j=TIERS.findIndex(T=>T[1]===OLD_TIERS[i]);if(j>=0)t[j]+=c});x.tiers=t}

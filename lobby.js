@@ -226,6 +226,8 @@ body.inparty #pstrip{display:flex}body.inparty #app{padding-top:58px}
     setup(c) { cfg = c; const q = (new URLSearchParams(location.search).get('lobby') || '').toUpperCase(); if (/^[A-Z]{4}$/.test(q)) { menu(); if (get('dc-nick', '')) join(q); else { $$('pc').value = q; $$('pmsg').textContent = 'Pick a nickname, then press JOIN.'; $$('pn').focus() } } },
     open() { if (solo && st) { unsolo(); render() } else menu() },
     get active() { return box.className.startsWith('full') },
+    // in Fishing Spree: its menu is open, or they're in a party (waiting, playing or between games)
+    get spree() { return !!cfg && cfg.game === 'spree' && (!!st || box.className.startsWith('full')) },
     get playing() { return !!st && (st.phase === 'play' || st.phase === 'reveal') },
     // the same "random" numbers for everyone in the room
     rng(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } },

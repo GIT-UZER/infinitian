@@ -60,7 +60,7 @@ export default {
     if (req.method === 'POST' && url.pathname === '/online') {
       if (env.ALLOWED_ORIGIN && req.headers.get('origin') !== env.ALLOWED_ORIGIN) return new Response(null, { status: 403, headers: cors });
       let id = null; try { id = JSON.parse((await req.text()).slice(0, 200)).id } catch {}
-      if (typeof id !== 'string' || !/^[a-z0-9]{8,40}$/.test(id)) return new Response(null, { status: 400, headers: cors });
+      if (id != null && (typeof id !== 'string' || !/^[a-z0-9]{8,40}$/.test(id))) return new Response(null, { status: 400, headers: cors });   // no id: just read the count
       const r = await env.LOBBY.get(env.LOBBY.idFromName('index')).fetch('https://lobby/online', { method: 'POST', body: JSON.stringify({ id }) });
       return new Response(r.body, { headers: { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' } });
     }
@@ -468,12 +468,12 @@ const label = s => String(s || '').replace(/[^\p{L}\p{N} _.,'’&()·-]/gu, '').
 export class LobbyIndex {
   constructor(state) { this.state = state; this.seen = new Map(); }
   async fetch(req) {
-    // people online: each open tab checks in every 2 minutes. Kept in memory only (no storage writes); if this object
-    // is restarted the count builds back up within 2 minutes.
+    // people in Fishing Spree: their tab checks in every minute while they're in it (other tabs only read the count).
+    // Kept in memory only (no storage writes); if this object is restarted the count builds back up within a minute.
     if (new URL(req.url).pathname === '/online') {
       const { id } = await req.json(), now = Date.now();
       if (id) this.seen.set(id, now);
-      for (const [k, t] of this.seen) if (now - t > 150e3) this.seen.delete(k);
+      for (const [k, t] of this.seen) if (now - t > 90e3) this.seen.delete(k);
       if (this.seen.size > 50000) this.seen.clear();
       return Response.json({ n: this.seen.size });
     }
