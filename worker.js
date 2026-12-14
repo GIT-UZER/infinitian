@@ -233,7 +233,7 @@ async function ask(env, items, extra = '', wait = 0) {
     const key = env[p.id + '_API_KEY'], left = end - Date.now(), model = env[p.id + '_MODEL'] || (p.id === 'OPENROUTER' && env.MODEL) || p.model;
     if (!key || (resting.get(p.id) || 0) > Date.now()) continue;
     if (left < 1500) break;
-    if (p.paid && await overBudget(env)) continue;
+    if (p.paid && (env.PAID_AI === 'off' || await overBudget(env))) continue;   // PAID_AI = "off" in wrangler.toml: free services only
     try {
       const r = await fetch((env[p.id + '_URL'] || p.url) + '/chat/completions', {
         signal: left < Infinity ? AbortSignal.timeout(left) : undefined,

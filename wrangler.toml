@@ -10,6 +10,8 @@ id = "55aa4604819341278a76b7e4569f7d23"
 ALLOWED_ORIGIN = "https://logdegret.github.io"
 # "openrouter/free" = OpenRouter picks a random free model each call. Or set one, e.g. "some-model:free".
 MODEL = "openrouter/free"
+# "off" = never use services that can bill you (Gemini); only OpenRouter's free models judge answers. "on" to allow them again (up to WEEKLY_BUDGET).
+PAID_AI = "off"
 
 # no scheduled jobs (the empty list also removes the old 9:45 one)
 [triggers]
