@@ -707,9 +707,14 @@ function applyExtra(j){
   if(!j||typeof j!=='object')return;
   for(const [c,list] of Object.entries(j)){
     if(!DATA[c]||!Array.isArray(list))continue;
-    EXTRA[c]=list.filter(x=>x&&typeof x.n==='string'&&Number.isFinite(x.p)).slice(0,500)
-      .map(x=>({n:x.n.replace(/[^\p{L}\p{N} '’.&=-]/gu,'').slice(0,160),p:Math.min(100,Math.max(10,Math.round(x.p)))}))}
+    // added to what's there: the site's copy (answers.json) and the server's list mostly overlap
+    const have=new Set((EXTRA[c]||[]).map(x=>x.n.toLowerCase()));
+    EXTRA[c]=(EXTRA[c]||[]).concat(list.filter(x=>x&&typeof x.n==='string'&&Number.isFinite(x.p))
+      .map(x=>({n:x.n.replace(/[^\p{L}\p{N} '’.&=-]/gu,'').slice(0,160),p:Math.min(100,Math.max(10,Math.round(x.p)))}))
+      .filter(x=>!have.has(x.n.toLowerCase())&&have.add(x.n.toLowerCase()))).slice(0,500)}
 }
+// the site's daily copy of the judge's answers, so they count even when the server is down
+fetch('answers.json').then(r=>r.ok?r.json():null).then(applyExtra).catch(()=>{});
 if(API){
   applyExtra(store.get('dc-extra',null));
   fetch(API+'/answers.json').then(r=>r.ok?r.json():null).then(j=>{if(j){applyExtra(j);store.set('dc-extra',j)}}).catch(()=>{});

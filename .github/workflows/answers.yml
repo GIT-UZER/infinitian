@@ -1,0 +1,25 @@
+# Every day, copy the answers the AI judge approved into answers.json on the site.
+name: Save judged answers
+on:
+  schedule:
+    - cron: '0 9 * * *'   # 4 am New York time
+  workflow_dispatch: {}    # or run it by hand from the Actions tab
+permissions:
+  contents: write
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tools/answers.mjs
+      - name: Commit if anything changed
+        run: |
+          git add answers.json
+          if git diff --cached --quiet; then echo "No new answers."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Save judged answers ($(date -u +%Y-%m-%d))"
+          git push
