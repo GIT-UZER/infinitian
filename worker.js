@@ -59,9 +59,10 @@ export default {
     if (req.method === 'POST' && url.pathname === '/daily') return daily(req, env, cors);
     if (req.method === 'POST' && url.pathname === '/online') {
       if (env.ALLOWED_ORIGIN && req.headers.get('origin') !== env.ALLOWED_ORIGIN) return new Response(null, { status: 403, headers: cors });
-      let id = null; try { id = JSON.parse((await req.text()).slice(0, 200)).id } catch {}
+      let id = null, g = 'spree'; try { ({ id = null, g = 'spree' } = JSON.parse((await req.text()).slice(0, 200))) } catch {}
+      if (g !== 'spree' && g !== 'golf') g = 'spree';
       if (id != null && (typeof id !== 'string' || !/^[a-z0-9]{8,40}$/.test(id))) return new Response(null, { status: 400, headers: cors });   // no id: just read the count
-      const r = await env.LOBBY.get(env.LOBBY.idFromName('index')).fetch('https://lobby/online', { method: 'POST', body: JSON.stringify({ id }) });
+      const r = await env.LOBBY.get(env.LOBBY.idFromName('index')).fetch('https://lobby/online', { method: 'POST', body: JSON.stringify({ id, g }) });
       return new Response(r.body, { headers: { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' } });
     }
     if (req.method === 'GET' && url.pathname === '/lobbies') {
@@ -85,6 +86,8 @@ export default {
 const LIVE = `Be generous, like a fun party game host: accept answers that are loose, broad or a bit of a stretch but still defensible
 (for example "steak" for a breakfast food). Fictional answers that fit are fine. Read every category broadly: niche picks, small or local ones, parts, sub-types and close relatives all count
 (for example a company that only makes car parts counts as a car brand). Reject only answers that are clearly wrong, nonsense, or have nothing to do with the category.`;
+// questions whose list already has every right answer, so the AI is never asked about them (same list as in index.html)
+const NO_JUDGE = new Set(["A US state","A country in Africa","A country in Europe","A country in Asia","A country in South America","A US state capital","A chemical element","A Greek letter","A Canadian province or territory","A US president (last name)","A landlocked country","A Summer Olympics host city","A Winter Olympics host city","A planet or dwarf planet","A European capital city","A country in North America or the Caribbean","A country in Oceania","A Chinese zodiac animal","A capital city in Africa","A capital city in Asia","A country with the letter L in its name"]);
 async function check(req, env, cors) {
   const out = (body, status = 200) => new Response(body ? JSON.stringify(body) : null, { status, headers: { ...cors, 'content-type': 'application/json' } });
   if (env.ALLOWED_ORIGIN && req.headers.get('origin') !== env.ALLOWED_ORIGIN) return out(null, 403);
@@ -97,6 +100,7 @@ async function check(req, env, cors) {
   let c, a;
   try { ({ c, a } = JSON.parse((await req.text()).slice(0, 300))); } catch { return out(null, 400); }
   if (!CATEGORIES.includes(c) || typeof a !== 'string') return out(null, 400);
+  if (NO_JUDGE.has(c)) return out({ valid: false });   // the list is already complete: don't spend AI on it
   a = a.trim().replace(/\s+/g, ' ');
   if (!clean(a)) return out(null, 400);
 
@@ -456,6 +460,7 @@ const GAMES = {                // seconds per round, rounds, most points a round
   wordle: { secs: 150, rounds: 3, max: 1000 },
   spree: { secs: TURN_MS / 1000, rounds: 0, max: 0, turns: true },   // Fishing Spree: duel rules for up to 8
   phone: { secs: 60, rounds: 0, max: 100, chain: true },   // Erk-Phone: telephone with tunes, one round per player
+  golf: { secs: 150, rounds: 6, max: 5 },   // Deep Golf: one hole per round, scored in Stableford points (par = 2, birdie = 3...)
 };
 // ---- Erk-Phone ----
 // Everyone starts a tune in round 1. In each later round every player copies the newest tune of the next chain, so each
@@ -487,14 +492,15 @@ const label = s => String(s || '').replace(/[^\p{L}\p{N} _.,'’&()·-]/gu, '').
 export class LobbyIndex {
   constructor(state) { this.state = state; this.seen = new Map(); }
   async fetch(req) {
-    // people in Fishing Spree: their tab checks in every minute while they're in it (other tabs only read the count).
+    // people in Fishing Spree or Deep Golf: their tab checks in every minute while they're in it (other tabs only read the counts).
     // Kept in memory only (no storage writes); if this object is restarted the count builds back up within a minute.
     if (new URL(req.url).pathname === '/online') {
-      const { id } = await req.json(), now = Date.now();
-      if (id) this.seen.set(id, now);
-      for (const [k, t] of this.seen) if (now - t > 90e3) this.seen.delete(k);
+      const { id, g } = await req.json(), now = Date.now();
+      if (id) this.seen.set(id, { t: now, g: g === 'golf' ? 'golf' : 'spree' });
+      let n = 0, golf = 0;
+      for (const [k, v] of this.seen) { if (now - v.t > 90e3) this.seen.delete(k); else if (v.g === 'golf') golf++; else n++ }
       if (this.seen.size > 50000) this.seen.clear();
-      return Response.json({ n: this.seen.size });
+      return Response.json({ n, golf });
     }
     const rooms = (await this.state.storage.get('rooms')) || {}, now = Date.now();
     for (const c of Object.keys(rooms)) if (now - rooms[c].t > STALE_MS) delete rooms[c];

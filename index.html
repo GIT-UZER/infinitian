@@ -68,7 +68,7 @@ li{border-left:8px solid var(--c);padding-left:8px}li b{color:var(--c)}
 .modes{margin:10px 0 0}.modes button{flex:1}@media(max-width:480px){.modes button{padding:10px 4px;font-size:1.05rem;min-width:0}}
 button.alt2{background:transparent;color:var(--gold);border-color:var(--gold);box-shadow:0 5px 0 #8a641455}
 .spreebtn{display:flex;align-items:center;justify-content:center;gap:14px;width:100%;margin:12px 0 0}.spreebtn img{width:72px;height:32px;image-rendering:pixelated;flex:none}
-.online{margin:8px 0 0;font-size:.9rem;opacity:.85}.online i{display:inline-block;width:8px;height:8px;margin-right:6px;background:#5dff9e;box-shadow:0 0 6px #5dff9e;vertical-align:1px}
+.online{margin:8px 0 0;font-size:.9rem;opacity:.85}.spreebtn span{display:flex;flex-direction:column;align-items:flex-start}.spreebtn .online{display:block;margin:3px 0 0;font-size:.72rem;font-weight:400;letter-spacing:1px}.spreebtn .online[hidden]{display:none}.online i{display:inline-block;width:8px;height:8px;margin-right:6px;background:#5dff9e;box-shadow:0 0 6px #5dff9e;vertical-align:1px}
 .hud .chip.on{border-color:var(--gold);box-shadow:0 0 14px var(--gold)}.hud .chip.off{opacity:.45}.gone{opacity:.25}.ev{margin-top:6px;color:#9fcfc4}.ev b{color:var(--gold)}
 .stats ul{margin:6px 0 12px}.bars{display:flex;align-items:flex-end;gap:4px;height:70px;margin:6px 0 12px;border-bottom:3px solid var(--line)}.bars i{flex:1;min-height:4px}
 .hb{display:flex;align-items:center;gap:8px;margin:3px 0}.hb span{width:6.5em;font-size:.8rem;color:var(--c)}.hb div{flex:1;height:10px;background:#0006}.hb div i{display:block;height:100%;background:var(--c)}.hb b{width:2.5em;text-align:right}
@@ -105,8 +105,8 @@ body.menu #side{transform:none}body.menu #scrim{opacity:1;pointer-events:auto}
 .cols span{position:absolute;left:50%;top:var(--d);transform:translate(-50%,-50%);padding:2px;border:2px solid var(--c);background:var(--ink)}.cols b{position:absolute;left:0;right:0;top:calc(100% + 18px);font-size:.8rem;color:#9fcfc4}
 .crew li{align-items:center;opacity:.6}.crew{list-style:none;padding:0;margin:0}.crew b{width:5em;letter-spacing:.5px;flex:none}.crew span{flex:1;font-size:.95rem}.crew strong{color:var(--c)}.crew li.me{opacity:1;background:#4fd6b822;outline:2px solid var(--c)}
 </style><script data-goatcounter="https://logdegret.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script></head><body><button id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="side">&#9776;</button><div id="scrim"></div><nav id="side" aria-label="Games"><button type="button" id="close" aria-label="Close menu">&times;</button><h3><img id="menuocto" class="octo" alt="" style="--s:2">GAMES</h3><a href="index.html" aria-current="page">Infinitian</a><a href="geo.html">Geo Dive</a><a href="wordle.html">Infinite Wordle</a><a href="erk-phone.html">Erk-Phone</a><button type="button" id="blank" class="blankbtn">Open in about:blank</button></nav><canvas id="sea" aria-hidden="true"></canvas><aside id="gauge" aria-hidden="true" hidden></aside><main id="app"></main><button id="mute" type="button"></button><div id="fx" aria-hidden="true"></div>
-<script src="lobby.js"></script>
-<script src="golf.js"></script><script src="spree.js"></script>
+<script src="lobby.js?v=12151"></script>
+<script src="golf.js?v=12152"></script><script src="spree.js?v=12151"></script>
 <script>
 const API='https://deepcut-answers.logankao99.workers.dev', /* <- paste your Worker URL here, e.g. https://deepcut-answers.yourname.workers.dev (empty = feature off) */
   EXTRA={};
@@ -236,7 +236,7 @@ const hud=()=>`<div class="hud"><div class="chip">DEPTH<b>${total} m</b></div>
   <div class="chip">BEST<b>${store.get('dc-best',0)} m</b></div></div>`;
 
 function home(){
-  party=null;clearInterval(timer);live=false;runId++;diving=false;clearFx();
+  Golf.hide();party=null;clearInterval(timer);live=false;runId++;diving=false;clearFx();
   const lv=store.get('dc-live',null);if(isDaily&&lv)store.set('dc-live',{...lv,paused:1});   // they left on purpose, so don't jump back in on a reload
   go2(0);meter(false);isDaily=false;
   const dd=(d=>d&&d.key===dailyKey()?d:null)(store.get('dc-daily',null));
@@ -244,13 +244,13 @@ function home(){
   ${buddy(pick(['idle','happy']),pick(HELLO),7)}
   <div class="panel home"><p>${ROUNDS} questions per dive. The rarer your answer, the deeper you sink.</p>${legend()}
   <button id="daily">${dd?'TODAY: '+dd.total+' m':kept()?'CONTINUE DAILY':'DAILY DIVE'}</button>
-  <div class="row modes"><button id="go" class="alt2">INFINITE</button><button id="golfgo" class="alt2">GOLF</button><button id="stats" class="alt2">STATS</button></div>
-  ${'WebSocket' in window?`<button id="spreego" class="alt2 spreebtn"><img src="${boatIcon()}" alt="">FISHING SPREE</button>
-  <p class="online" id="online"${online.n?'':' hidden'}><i></i>${onlineText()}</p>`:''}
+  <div class="row modes"><button id="go" class="alt2">INFINITE</button><button id="stats" class="alt2">STATS</button></div>
+  ${'WebSocket' in window?`<button id="spreego" class="alt2 spreebtn"><img src="${boatIcon()}" alt=""><span>FISHING SPREE${playing('n')}</span></button>`:''}
+  <button id="golfgo" class="alt2 spreebtn"><img src="${golfIcon()}" alt=""><span>DEEP GOLF${playing('golf')}</span></button>
   <p><small>Best run: ${store.get('dc-best',0)} m · Runs: ${store.get('dc-games',0)}</small></p>${API?"<small>Answers we don't know are sent to an AI judge so the list can grow.</small>":""}</div><div class="space"></div>`;
   $('go').onclick=()=>start(false);
   $('daily').onclick=()=>{if(dd){isDaily=true;dayKey=dd.key;total=dd.total;log=dd.log;results(true)}else start(true)};
-  $('stats').onclick=statsScreen;$('golfgo').onclick=()=>{SFX.click();Golf.open()};if($('spreego'))$('spreego').onclick=()=>{Lobby.open();pingOnline()};
+  $('stats').onclick=statsScreen;$('golfgo').onclick=()=>{SFX.click();Golf.open();pingOnline()};if($('spreego'))$('spreego').onclick=()=>{Lobby.open('spree');pingOnline()};
 }
 // the Fishing Spree boat (same pixels as in spree.js), drawn once for the menu button
 let boatSrc='';
@@ -261,14 +261,25 @@ function boatIcon(){
   rows.forEach((r,y)=>[...r].forEach((k,x)=>{if(pal[k]){g.fillStyle=pal[k];g.fillRect(x,y,1,1)}}));
   return boatSrc=c.toDataURL();
 }
-// how many people are in Fishing Spree: their tab checks in every minute; everyone else only reads the number
-const online={n:0,id:(()=>{let i=store.get('dc-oid','');if(!/^[a-z0-9]{8,40}$/.test(i)){i=[...crypto.getRandomValues(new Uint8Array(8))].map(b=>b.toString(16).padStart(2,'0')).join('');store.set('dc-oid',i)}return i})()};
-const onlineText=()=>online.n===1?'1 person in Fishing Spree':online.n+' people in Fishing Spree';
+// the Deep Golf flag (same 18x8 size as the boat)
+let golfSrc='';
+function golfIcon(){
+  if(golfSrc)return golfSrc;
+  const rows=['....ff............','....fff...........','....ffff..........','....p.............','....p........ww...','....p........ww...','gggGkGggggggggggg.','.gggggggggggggggg.'],pal={f:'#ffc857',p:'#f2ead8',w:'#ffffff',g:'#2f9a72',G:'#3fb586',k:'#06171c'};
+  const c=document.createElement('canvas');c.width=18;c.height=8;const g=c.getContext('2d');
+  rows.forEach((r,y)=>[...r].forEach((k,x)=>{if(pal[k]){g.fillStyle=pal[k];g.fillRect(x,y,1,1)}}));
+  return golfSrc=c.toDataURL();
+}
+// how many people are in Fishing Spree (n) and Deep Golf (golf): their tab checks in every minute; everyone else only reads the numbers
+const online={n:0,golf:0,id:(()=>{let i=store.get('dc-oid','');if(!/^[a-z0-9]{8,40}$/.test(i)){i=[...crypto.getRandomValues(new Uint8Array(8))].map(b=>b.toString(16).padStart(2,'0')).join('');store.set('dc-oid',i)}return i})()};
+const playing=k=>`<small class="online" data-k="${k}"${online[k]?'':' hidden'}><i></i>${online[k]} playing</small>`;
 async function pingOnline(){
   if(!API||document.hidden)return;
   const base=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?'http://localhost:8787':API;
-  try{const r=await fetch(base+'/online',{method:'POST',headers:{'content-type':'text/plain'},body:JSON.stringify(Lobby.spree?{id:online.id}:{})});
-    if(r.ok){const n=(await r.json()).n;if(Number.isInteger(n)){online.n=n;const e=$('online');if(e){e.hidden=!n;e.innerHTML='<i></i>'+onlineText()}}}}catch{}
+  const g=Lobby.spree?'spree':Golf.active||Lobby.golf?'golf':'';
+  try{const r=await fetch(base+'/online',{method:'POST',headers:{'content-type':'text/plain'},body:JSON.stringify(g?{id:online.id,g}:{})});
+    if(r.ok){const j=await r.json();for(const k of ['n','golf'])if(Number.isInteger(j[k]))online[k]=j[k];
+      document.querySelectorAll('.online[data-k]').forEach(e=>{const v=online[e.dataset.k];e.hidden=!v;e.innerHTML='<i></i>'+v+' playing'})}}catch{}
 }
 setTimeout(pingOnline,500);setInterval(pingOnline,60e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pingOnline()});
 const ST0={runs:[],tiers:TIERS.map(()=>0),none:0,rarest:null,duel:{w:0,l:0},dailies:[]};
@@ -343,12 +354,12 @@ function ask(k){
   let pend=null;const mine=round;loadBig(cat);
   const submit=async()=>{audio();if(pend)return;const t1=Date.now();pend=loadBig(cat);await pend;pend=null;if(!party)end+=Date.now()-t1;if(!live||round!==mine)return;const r=match(cat,box.value);
     if(r&&!r.hint)return finish(r);
-    if(!r){const text=box.value;msg.textContent='Not on our list… asking the judge. Clock stopped!';box.readOnly=true;const t0=Date.now();pend=judge(cat,text);const j=await pend;pend=null;box.readOnly=false;
+    if(!r){const text=box.value;msg.textContent=NO_JUDGE.has(cat)?'Checking…':'Not on our list… asking the judge. Clock stopped!';box.readOnly=true;const t0=Date.now();pend=judge(cat,text);const j=await pend;pend=null;box.readOnly=false;
       if(!party)end+=Date.now()-t0;   // the clock doesn't run while the judge decides
       if(!live||round!==mine)return;
       if(j)return finish(j);
       if(Date.now()>=end)return finish(null)}
-    msg.textContent=r?'So close! Check your spelling.':judgeBusy?'The judge is busy right now. Try another!':'The judge says no. Try another!';
+    msg.textContent=r?'So close! Check your spelling.':NO_JUDGE.has(cat)?'Not on the list. Try another!':judgeBusy?'The judge is busy right now. Try another!':'The judge says no. Try another!';
     setMood(qo,r?'wow':'sad',true);clearTimeout(back);back=setTimeout(calm,1100);
     SFX.wrong();box.classList.remove('shake');void box.offsetWidth;box.classList.add('shake');box.select()};
   $('sub').onclick=submit;box.onkeydown=e=>{if(e.key==='Enter'&&!e.repeat){e.preventDefault();submit()}};
@@ -720,8 +731,11 @@ const OK=/^[\p{L}\p{N} '’.&-]+$/u;
 // answers that aren't on the list go to the judge: an AI checks them, and a "yes" scores in the middle-to-rare range
 const JAPI=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?'http://localhost:8787':API,judged=store.get('dc-judged2',{});
 let judgeBusy=false;
+// questions whose list already has every right answer (countries, states, elements...): nothing new to find, so no judge
+const NO_JUDGE=new Set(["A US state","A country in Africa","A country in Europe","A country in Asia","A country in South America","A US state capital","A chemical element","A Greek letter","A Canadian province or territory","A US president (last name)","A landlocked country","A Summer Olympics host city","A Winter Olympics host city","A planet or dwarf planet","A European capital city","A country in North America or the Caribbean","A country in Oceania","A Chinese zodiac animal","A capital city in Africa","A capital city in Asia","A country with the letter L in its name"]);
 async function judge(cat,text){
   judgeBusy=false;
+  if(NO_JUDGE.has(cat))return null;
   const a=text.trim().replace(/\s+/g,' '),k=cat+'|'+a.toLowerCase();
   if(!JAPI||a.length<2||a.length>40||!OK.test(a))return null;
   if(k in judged)return judged[k];
@@ -754,7 +768,7 @@ if(API){
 }
 {const i=document.getElementById('menuocto');i.dataset.m='happy';i.src=octoSrc('happy',0);
   const l=document.createElement('link');l.rel='icon';l.href=octoSrc('happy',0);document.head.appendChild(l)}
-home();Lobby.setup({game:'spree',modes:['spree','dive'],play:partyPlay,turn:spreeTurn,dup:Spree.dup,solo:()=>start(false),stop(){lastPhase='';Spree.stop();if(live)finish(null);clearFx()},home});if(new URLSearchParams(location.search).get('room')&&'WebSocket' in window)Lobby.open();else{const k=kept();if(k&&!k.paused)resume(k)}requestAnimationFrame(draw);
+home();Lobby.setup({game:'spree',modes:['spree','dive','golf'],play:o=>o.game==='golf'?Golf.round(o):partyPlay(o),turn:spreeTurn,dup:Spree.dup,solo:()=>start(false),stop(){lastPhase='';Spree.stop();Golf.stop();if(live)finish(null);clearFx()},home});if(new URLSearchParams(location.search).get('room')&&'WebSocket' in window)Lobby.open();else{const k=kept();if(k&&!k.paused)resume(k)}requestAnimationFrame(draw);
 </script><script>
 {const B=document.body,bg=document.getElementById('burger'),set=o=>{B.classList.toggle('menu',o);bg.setAttribute('aria-expanded',o)};
 bg.onclick=()=>set(true);document.getElementById('scrim').onclick=document.getElementById('close').onclick=()=>set(false);
