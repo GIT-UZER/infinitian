@@ -106,7 +106,7 @@ body.menu #side{transform:none}body.menu #scrim{opacity:1;pointer-events:auto}
 .crew li{align-items:center;opacity:.6}.crew{list-style:none;padding:0;margin:0}.crew b{width:5em;letter-spacing:.5px;flex:none}.crew span{flex:1;font-size:.95rem}.crew strong{color:var(--c)}.crew li.me{opacity:1;background:#4fd6b822;outline:2px solid var(--c)}
 </style><script data-goatcounter="https://logdegret.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script></head><body><button id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="side">&#9776;</button><div id="scrim"></div><nav id="side" aria-label="Games"><button type="button" id="close" aria-label="Close menu">&times;</button><h3><img id="menuocto" class="octo" alt="" style="--s:2">GAMES</h3><a href="index.html" aria-current="page">Infinitian</a><a href="geo.html">Geo Dive</a><a href="wordle.html">Infinite Wordle</a><a href="erk-phone.html">Erk-Phone</a><button type="button" id="blank" class="blankbtn">Open in about:blank</button></nav><canvas id="sea" aria-hidden="true"></canvas><aside id="gauge" aria-hidden="true" hidden></aside><main id="app"></main><button id="mute" type="button"></button><div id="fx" aria-hidden="true"></div>
 <script src="lobby.js"></script>
-<script src="spree.js"></script>
+<script src="golf.js"></script><script src="spree.js"></script>
 <script>
 const API='https://deepcut-answers.logankao99.workers.dev', /* <- paste your Worker URL here, e.g. https://deepcut-answers.yourname.workers.dev (empty = feature off) */
   EXTRA={};
@@ -244,13 +244,13 @@ function home(){
   ${buddy(pick(['idle','happy']),pick(HELLO),7)}
   <div class="panel home"><p>${ROUNDS} questions per dive. The rarer your answer, the deeper you sink.</p>${legend()}
   <button id="daily">${dd?'TODAY: '+dd.total+' m':kept()?'CONTINUE DAILY':'DAILY DIVE'}</button>
-  <div class="row modes"><button id="go" class="alt2">INFINITE</button><button id="stats" class="alt2">STATS</button></div>
+  <div class="row modes"><button id="go" class="alt2">INFINITE</button><button id="golfgo" class="alt2">GOLF</button><button id="stats" class="alt2">STATS</button></div>
   ${'WebSocket' in window?`<button id="spreego" class="alt2 spreebtn"><img src="${boatIcon()}" alt="">FISHING SPREE</button>
   <p class="online" id="online"${online.n?'':' hidden'}><i></i>${onlineText()}</p>`:''}
   <p><small>Best run: ${store.get('dc-best',0)} m · Runs: ${store.get('dc-games',0)}</small></p>${API?"<small>Answers we don't know are sent to an AI judge so the list can grow.</small>":""}</div><div class="space"></div>`;
   $('go').onclick=()=>start(false);
   $('daily').onclick=()=>{if(dd){isDaily=true;dayKey=dd.key;total=dd.total;log=dd.log;results(true)}else start(true)};
-  $('stats').onclick=statsScreen;if($('spreego'))$('spreego').onclick=()=>{Lobby.open();pingOnline()};
+  $('stats').onclick=statsScreen;$('golfgo').onclick=()=>{SFX.click();Golf.open()};if($('spreego'))$('spreego').onclick=()=>{Lobby.open();pingOnline()};
 }
 // the Fishing Spree boat (same pixels as in spree.js), drawn once for the menu button
 let boatSrc='';
