@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Erk-Phone</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Quicksand:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#fffdf8;--white:#ffffff;--bark:#5a3820;--wood:#8b5a2b;--wood2:#b8773a;--leaf:#3f8f4f;--leaf2:#7bbf6a;--mist:#eef6ea;--line:#e6dccd;--ink:#4a3222;--soft:#8a7462}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--paper);color:var(--ink);font-family:'Quicksand',system-ui,sans-serif}
+button,input{font:inherit;color:inherit}
+body{background:radial-gradient(900px 500px at 50% -10%,#fff 0%,var(--paper) 70%);overflow-x:hidden}
+/* vines climbing the edges */
+.vine{position:fixed;top:0;bottom:0;width:110px;height:100vh;z-index:0;pointer-events:none}
+.vine.l{left:0}.vine.r{right:0;transform:scaleX(-1)}
+.vine .stem{fill:none;stroke:var(--leaf);stroke-width:3;stroke-linecap:round;stroke-dasharray:3000;stroke-dashoffset:3000;animation:grow 3.5s ease forwards}
+.vine .tend{fill:none;stroke:var(--leaf2);stroke-width:1.6;stroke-linecap:round;opacity:0;animation:fade 1s ease forwards}
+.vine .lf{opacity:0;animation:leaf .6s ease forwards}
+@keyframes grow{to{stroke-dashoffset:0}}@keyframes fade{to{opacity:1}}@keyframes leaf{from{opacity:0;transform:rotate(var(--r)) scale(0)}to{opacity:1;transform:rotate(var(--r)) scale(1)}}
+@media (max-width:640px){.vine{width:56px;opacity:.75}}
+#app{position:relative;z-index:1;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:70px 56px 30px;gap:18px;text-align:center}
+@media (max-width:640px){#app{padding:66px 20px 24px}}
+.title{margin:0;font-family:'Great Vibes',cursive;font-weight:400;font-size:clamp(4rem,16vw,7rem);line-height:1;color:var(--bark);text-shadow:0 2px 0 #fff,0 6px 20px rgba(90,56,32,.12)}
+.flour{display:block;width:min(300px,70vw);height:26px;margin:-14px auto 0}
+.flour path{fill:none;stroke:var(--leaf);stroke-width:2;stroke-linecap:round;stroke-dasharray:500;stroke-dashoffset:500;animation:grow 2.2s .4s ease forwards}
+h2,.who{font-family:'Great Vibes',cursive;font-weight:400;color:var(--bark);margin:0;line-height:1.05}
+h2{font-size:clamp(2.6rem,9vw,3.6rem)}
+.who{font-size:clamp(3rem,12vw,4.4rem)}
+.card{background:var(--white);border:1px solid var(--line);border-radius:24px;padding:18px 20px;width:min(560px,100%);box-shadow:0 14px 40px rgba(90,56,32,.08)}
+.card p{margin:8px 0;line-height:1.5}
+.muted{color:var(--soft);font-size:.9rem}
+.btn{border:0;border-radius:999px;padding:12px 26px;font-weight:700;font-size:1rem;cursor:pointer;background:var(--leaf);color:#fff;box-shadow:0 6px 18px rgba(63,143,79,.28);transition:transform .15s,box-shadow .15s,opacity .2s,background .2s}
+.btn:hover:not(:disabled){transform:translateY(-2px);background:#357a43}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn.wood{background:var(--wood);box-shadow:0 6px 18px rgba(139,90,43,.28)}.btn.wood:hover:not(:disabled){background:var(--bark)}
+.btn.ghost{background:#fff;color:var(--bark);box-shadow:inset 0 0 0 1.5px var(--line)}
+.btn.ghost:hover:not(:disabled){box-shadow:inset 0 0 0 1.5px var(--wood);background:#fff}
+.btn.big{font-family:'Great Vibes',cursive;font-weight:400;font-size:2rem;padding:8px 34px 10px}
+.btn:disabled{opacity:.35;cursor:default;box-shadow:none}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center}
+.link{background:none;border:0;color:var(--soft);text-decoration:underline;cursor:pointer;padding:6px}
+[hidden]{display:none!important}
+.names{display:flex;flex-direction:column;gap:8px;margin:6px 0 12px}
+.names div{display:flex;gap:8px;align-items:center}
+.names input{flex:1;min-width:0;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:11px 14px;outline:none}
+.names input:focus{border-color:var(--leaf)}
+.names em{font-style:normal;color:var(--soft);width:1.4em}
+.x{background:none;border:0;color:var(--soft);font-size:1.3rem;cursor:pointer;width:34px}
+/* the cello */
+#cello{position:relative;width:min(820px,100%);aspect-ratio:1020/360;user-select:none;-webkit-user-select:none;touch-action:manipulation;filter:drop-shadow(0 16px 22px rgba(90,56,32,.22))}
+#cello>svg{position:absolute;inset:0;width:100%;height:100%}
+#cello .str{transition:transform .1s}
+#cello.hum .str line{animation:hum .08s linear infinite}#cello.hum .str line:nth-child(2n){animation-duration:.06s}
+@keyframes hum{50%{transform:translateY(.9px)}}
+.pad{position:absolute;top:50%;width:clamp(24px,5.4vw,46px);aspect-ratio:1;margin:0;transform:translate(-50%,-50%);border-radius:50%;border:2px solid rgba(255,255,255,.85);cursor:pointer;padding:0;
+  background:radial-gradient(circle at 35% 30%,#ffffffcc 0,transparent 35%),var(--c);box-shadow:0 3px 8px rgba(0,0,0,.35);color:#fff;font-weight:700;font-size:clamp(.6rem,1.8vw,.85rem);text-shadow:0 1px 2px rgba(0,0,0,.4);transition:transform .12s,box-shadow .2s,filter .2s;z-index:2}
+.pad:disabled{cursor:default;filter:grayscale(.7) brightness(.85);opacity:.75}
+.pad.on{transform:translate(-50%,-50%) scale(1.22);box-shadow:0 0 0 4px rgba(255,255,255,.6),0 0 24px var(--c),0 0 46px var(--c)}
+.ripple{position:absolute;inset:-2px;border-radius:50%;border:2px solid var(--c);animation:rip .7s ease-out forwards;pointer-events:none}
+@keyframes rip{to{transform:scale(2.4);opacity:0}}
+.tune{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;min-height:20px}
+.tune i{width:14px;height:14px;border-radius:50%;background:var(--c);animation:popin .25s ease}
+.tune i.ghost{background:transparent;box-shadow:inset 0 0 0 1.5px var(--line)}
+@keyframes popin{from{transform:scale(0)}}
+.stage{display:flex;flex-direction:column;align-items:center;gap:14px;width:100%}
+.clock{font-variant-numeric:tabular-nums;color:var(--leaf);font-weight:700}
+.status{min-height:1.3em;color:var(--leaf);margin:0;font-weight:500}
+.ic{min-width:46px;padding:12px 16px}
+/* the reveal */
+.chain{text-align:left;margin:4px 0}
+.chain+.chain{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.chain h3{font-family:'Great Vibes',cursive;font-weight:400;font-size:2rem;color:var(--bark);margin:0 0 4px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.step{display:grid;grid-template-columns:38px 1fr auto;align-items:center;gap:10px;padding:7px 10px;border-radius:14px;transition:background .3s}
+.step.now{background:var(--mist)}
+.step .play{width:34px;height:34px;border-radius:50%;border:0;cursor:pointer;background:var(--leaf);color:#fff;font-size:.8rem}
+.step .nm{min-width:0}.step .nm b{display:block;overflow-wrap:anywhere}
+.step svg{display:block;width:100%;height:24px;margin-top:2px}
+.pct{font-weight:700;color:var(--wood);font-variant-numeric:tabular-nums;white-space:nowrap}
+.drift{margin:6px 0 0;color:var(--soft)}.drift b{color:var(--leaf)}
+.ranks{list-style:none;padding:0;margin:0;text-align:left}
+.ranks li{display:flex;justify-content:space-between;padding:8px 8px;border-bottom:1px solid var(--line)}.ranks li:last-child{border:0}.ranks li b{color:var(--wood)}
+.ranks li.me{background:var(--mist);border-radius:12px}
+/* side menu */
+#burger{position:fixed;z-index:20;top:12px;left:12px;width:44px;height:44px;padding:0;border-radius:50%;background:#fff;border:1px solid var(--line);color:var(--bark);font-size:1.3rem;cursor:pointer;box-shadow:0 4px 14px rgba(90,56,32,.1)}
+#scrim{position:fixed;inset:0;z-index:21;background:rgba(74,50,34,.25);opacity:0;pointer-events:none;transition:opacity .25s}
+#side{position:fixed;z-index:22;top:0;left:0;bottom:0;width:min(280px,82vw);background:#fff;border-right:1px solid var(--line);box-shadow:10px 0 40px rgba(90,56,32,.15);transform:translateX(-105%);transition:transform .35s cubic-bezier(.2,.8,.2,1);padding:16px;display:flex;flex-direction:column;gap:8px;text-align:left}
+body.menu #side{transform:none}body.menu #scrim{opacity:1;pointer-events:auto}
+#side h3{margin:4px 0 10px;font-family:'Great Vibes',cursive;font-size:2.4rem;color:var(--bark);font-weight:400}
+#side a{display:block;color:var(--ink);text-decoration:none;padding:11px 14px;border-radius:14px;border:1px solid transparent}
+#side a:hover,#side a:focus{border-color:var(--line);outline:none;background:var(--paper)}
+#side a[aria-current]{border-color:var(--leaf);background:var(--mist)}
+#side #close{align-self:flex-end;background:none;border:0;color:var(--soft);font-size:1.6rem;cursor:pointer}
+#side .blankbtn{margin-top:auto;background:none;border:1px dashed var(--line);border-radius:14px;color:var(--soft);padding:11px 14px;text-align:left;cursor:pointer}
+/* the shared lobby screens, redressed to match */
+html body #party{font-family:'Quicksand',sans-serif;color:var(--ink);z-index:15}
+html body #party.full{background:var(--paper)}
+html body #party .pb{background:#fff;border:1px solid var(--line);border-radius:24px;box-shadow:0 14px 40px rgba(90,56,32,.08)}
+html body #party h2{font-family:'Great Vibes',cursive;font-weight:400;color:var(--bark);font-size:3rem}
+html body #party p{color:var(--ink)}
+html body #party button{border:0;border-radius:999px;background:var(--leaf);color:#fff}
+html body #party button.alt{background:#fff;color:var(--bark);box-shadow:inset 0 0 0 1.5px var(--line)}
+html body #party input{background:var(--paper);border:1px solid var(--line);border-radius:14px;color:var(--ink)}
+html body #party .code{color:var(--wood);font-family:'Quicksand',sans-serif}
+html body #party li{border-bottom:1px solid var(--line)}html body #party li.me{background:var(--mist);border-radius:12px}html body #party li b{color:var(--wood)}
+html body #party small{color:var(--soft)}html body #party #pmsg{color:var(--leaf)!important}
+html body #pstrip{top:12px;left:66px;right:12px;height:44px;border-radius:999px;background:#fff;border:1px solid var(--line);color:var(--ink);box-shadow:0 4px 14px rgba(90,56,32,.08)}
+html body #pstrip b{color:var(--wood)}html body #pstrip button{color:var(--soft)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.vine .stem{stroke-dashoffset:0}.vine .lf,.vine .tend{opacity:1}}
+</style><script data-goatcounter="https://logdegret.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script></head><body>
+<svg class="vine l" aria-hidden="true"></svg><svg class="vine r" aria-hidden="true"></svg>
+<button id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="side">&#9776;</button>
+<div id="scrim"></div>
+<nav id="side" aria-label="Games"><button type="button" id="close" aria-label="Close menu">&times;</button><h3>Games</h3>
+<a href="index.html">Infinitian</a><a href="geo.html">Geo Dive</a><a href="wordle.html">Infinite Wordle</a><a href="erk-phone.html" aria-current="page">Erk-Phone</a><button type="button" id="blank" class="blankbtn">Open in about:blank</button></nav>
+<main id="app"></main>
+<script src="lobby.js"></script>
+<script>
+// side menu
+const B=document.body,bg=document.getElementById('burger');
+const setMenu=o=>{B.classList.toggle('menu',o);bg.setAttribute('aria-expanded',o)};
+bg.onclick=()=>setMenu(true);document.getElementById('scrim').onclick=document.getElementById('close').onclick=()=>setMenu(false);
+
+/* ---------- vines up both edges ---------- */
+function vines(){const NS='http://www.w3.org/2000/svg';
+  document.querySelectorAll('.vine').forEach((v,side)=>{const h=Math.max(innerHeight,600),w=110;v.setAttribute('viewBox',`0 0 ${w} ${h}`);v.innerHTML='';
+    let d=`M ${18+side*6} ${h+10}`,y=h+10,x=18+side*6,k=0;const pts=[];
+    while(y>-40){const ny=y-120,nx=(k%2?20:46)+side*4;d+=` C ${x} ${y-50}, ${nx} ${ny+60}, ${nx} ${ny}`;pts.push([x,y,nx,ny]);x=nx;y=ny;k++}
+    const stem=document.createElementNS(NS,'path');stem.setAttribute('d',d);stem.setAttribute('class','stem');v.appendChild(stem);
+    const L=stem.getTotalLength(),n=Math.floor(L/46);
+    for(let i=1;i<n;i++){const at=L-i*46,p=stem.getPointAtLength(at),q=stem.getPointAtLength(at-2),ang=Math.atan2(q.y-p.y,q.x-p.x)*180/Math.PI,out=i%2?-55:55,delay=(i/n*3.2).toFixed(2);
+      const g=document.createElementNS(NS,'path'),r=ang+out,sz=10+(i*7%9);
+      g.setAttribute('d',`M ${p.x} ${p.y} q ${sz*.9} ${-sz*.55} ${sz*2.2} 0 q ${-sz*1.3} ${sz*.55} ${-sz*2.2} 0 z`);
+      g.setAttribute('class','lf');g.setAttribute('fill',i%3?'#5fa85c':'#3f8f4f');g.style.cssText=`--r:${r}deg;transform-origin:${p.x}px ${p.y}px;animation-delay:${delay}s`;v.appendChild(g);
+      if(i%4===2){const t=document.createElementNS(NS,'path'),dx=out>0?1:-1;
+        t.setAttribute('d',`M ${p.x} ${p.y} c ${dx*14} -4, ${dx*26} 8, ${dx*18} 18 c -4 5, ${-dx*10} 2, ${-dx*6} -4`);t.setAttribute('class','tend');t.style.animationDelay=delay+'s';v.appendChild(t)}}})}
+vines();let vt;addEventListener('resize',()=>{clearTimeout(vt);vt=setTimeout(vines,300)});
+
+/* ---------- the cello: 8 notes, C3 to C4, bowed ---------- */
+const NOTES=[['C',48],['D',50],['E',52],['F',53],['G',55],['A',57],['B',59],['C',60]];
+const COLORS=['#2e7d43','#3f8f4f','#55a05a','#6bb36b','#86c26f','#a0c96a','#7aa957','#4f8a3c'];
+const KEYS='asdfghjk';
+let AC=null,OUT=null;
+function audio(){if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();
+  const comp=AC.createDynamicsCompressor(),body=AC.createBiquadFilter();body.type='peaking';body.frequency.value=230;body.Q.value=1.2;body.gain.value=5;
+  OUT=AC.createGain();OUT.gain.value=.55;OUT.connect(body).connect(comp).connect(AC.destination)}
+  if(AC.state==='suspended')AC.resume();return AC}
+// one bowed note: two slightly detuned saws through a warm filter, a slow swell and a vibrato that comes in late
+function bow(i,t,len){const a=audio(),f=440*2**((NOTES[i][1]-69)/12),end=t+len,g=a.createGain(),lp=a.createBiquadFilter();
+  lp.type='lowpass';lp.frequency.setValueAtTime(700,t);lp.frequency.linearRampToValueAtTime(1900,t+.12);lp.frequency.linearRampToValueAtTime(1300,end);lp.Q.value=.8;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.34,t+.07);g.gain.linearRampToValueAtTime(.26,t+Math.min(.3,len*.6));g.gain.setValueAtTime(.26,end);g.gain.exponentialRampToValueAtTime(.001,end+.35);
+  const vib=a.createOscillator(),vd=a.createGain();vib.frequency.value=5.4;vd.gain.setValueAtTime(0,t);vd.gain.linearRampToValueAtTime(f*.004,t+.25);vib.connect(vd);
+  for(const[det,typ,vol]of[[-4,'sawtooth',.5],[5,'sawtooth',.5],[0,'triangle',.6]]){const o=a.createOscillator(),og=a.createGain();o.type=typ;o.frequency.value=f;o.detune.value=det;og.gain.value=vol;vd.connect(o.frequency);o.connect(og).connect(lp);o.start(t);o.stop(end+.4)}
+  lp.connect(g).connect(OUT);vib.start(t);vib.stop(end+.4)}
+
+const app=document.getElementById('app'),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// a whole cello lying on its side: scroll on the left, body on the right; the 8 notes sit on the fingerboard
+const CELLO_SVG=`<svg viewBox="0 0 1020 360" aria-hidden="true"><defs>
+ <radialGradient id="cw" cx="62%" cy="42%" r="60%"><stop offset="0" stop-color="#d08a44"/><stop offset=".55" stop-color="#a75d26"/><stop offset="1" stop-color="#5e2c10"/></radialGradient>
+ <linearGradient id="cn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c27a3c"/><stop offset="1" stop-color="#6e3816"/></linearGradient>
+ <linearGradient id="eb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2a20"/><stop offset=".5" stop-color="#14100d"/><stop offset="1" stop-color="#2e221a"/></linearGradient>
+ <linearGradient id="st" x1="0" x2="1"><stop offset="0" stop-color="#d9c08a"/><stop offset=".5" stop-color="#fff2cf"/><stop offset="1" stop-color="#cdb27a"/></linearGradient></defs>
+ <path d="M525 180 C522 120,540 66,595 60 C635 56,662 66,676 84 L680 88 C690 100,712 104,730 98 C742 94,748 84,752 76 L756 72 C790 34,870 26,920 46 C960 64,972 120,972 180 C972 240,960 296,920 314 C870 334,790 326,756 288 L752 284 C748 276,742 266,730 262 C712 256,690 260,680 272 L676 276 C662 294,635 304,595 300 C540 294,522 240,525 180 Z" fill="url(#cw)" stroke="#3d1d0a" stroke-width="3"/>
+ <path d="M525 180 C522 120,540 66,595 60 C635 56,662 66,676 84 L680 88 C690 100,712 104,730 98 C742 94,748 84,752 76 L756 72 C790 34,870 26,920 46 C960 64,972 120,972 180 C972 240,960 296,920 314 C870 334,790 326,756 288 L752 284 C748 276,742 266,730 262 C712 256,690 260,680 272 L676 276 C662 294,635 304,595 300 C540 294,522 240,525 180 Z" fill="none" stroke="#e9c48e" stroke-width="1.4" opacity=".7" transform="translate(748 180) scale(.955) translate(-748 -180)"/>
+ <ellipse cx="840" cy="110" rx="90" ry="34" fill="#fff" opacity=".1"/><ellipse cx="610" cy="120" rx="50" ry="22" fill="#fff" opacity=".08"/>
+ <path d="M748 126 C770 112,800 140,836 122" fill="none" stroke="#2a1205" stroke-width="5" stroke-linecap="round"/><circle cx="746" cy="127" r="5" fill="#2a1205"/><circle cx="838" cy="121" r="5" fill="#2a1205"/>
+ <path d="M748 234 C770 248,800 220,836 238" fill="none" stroke="#2a1205" stroke-width="5" stroke-linecap="round"/><circle cx="746" cy="233" r="5" fill="#2a1205"/><circle cx="838" cy="239" r="5" fill="#2a1205"/>
+ <path d="M846 150 L940 166 Q950 180 940 194 L846 210 Q836 180 846 150 Z" fill="url(#eb)"/>
+ <path d="M940 180 L976 180" stroke="#2a1d14" stroke-width="3"/><rect x="972" y="174" width="10" height="12" rx="3" fill="#2a1d14"/><path d="M982 180 L1016 180" stroke="#9aa0a6" stroke-width="3" stroke-linecap="round"/>
+ <path d="M78 164 L150 160 L520 158 L560 166 L560 194 L520 202 L150 200 L78 196 Z" fill="url(#cn)" stroke="#3d1d0a" stroke-width="2"/>
+ <circle cx="40" cy="180" r="30" fill="url(#cn)" stroke="#3d1d0a" stroke-width="2.5"/>
+ <path d="M40 180 m0 -6 a6 6 0 1 1 -6 6 a12 12 0 1 1 12 12 a18 18 0 1 1 -18 -18 a24 24 0 0 1 24 -24" fill="none" stroke="#3d1d0a" stroke-width="2.5" stroke-linecap="round"/>
+ <g fill="#2a1a10"><rect x="88" y="128" width="9" height="34" rx="4"/><rect x="110" y="198" width="9" height="34" rx="4"/><rect x="124" y="128" width="9" height="34" rx="4"/><rect x="100" y="198" width="9" height="0"/><rect x="138" y="198" width="9" height="34" rx="4"/></g>
+ <g fill="#2a1a10"><ellipse cx="92" cy="124" rx="11" ry="8"/><ellipse cx="114" cy="236" rx="11" ry="8"/><ellipse cx="128" cy="124" rx="11" ry="8"/><ellipse cx="142" cy="236" rx="11" ry="8"/></g>
+ <path d="M150 162 L716 148 Q726 180 716 212 L150 198 Z" fill="url(#eb)"/>
+ <rect x="148" y="160" width="6" height="40" rx="2" fill="#efe2c4"/>
+ <path d="M796 150 L806 150 L810 164 L810 196 L806 210 L796 210 L792 196 L792 164 Z" fill="#e7c891" stroke="#7a5228" stroke-width="1.5"/>
+ <g class="str" stroke="url(#st)" stroke-linecap="round"><line x1="154" y1="168" x2="848" y2="158" stroke-width="2.8"/><line x1="154" y1="176" x2="848" y2="172" stroke-width="2.4"/><line x1="154" y1="184" x2="848" y2="188" stroke-width="2"/><line x1="154" y1="192" x2="848" y2="202" stroke-width="1.7"/></g>
+</svg>`;
+let cello=null;   // the instrument on screen right now
+function makeCello(onNote){
+  const el=document.createElement('div');el.id='cello';el.innerHTML=CELLO_SVG;
+  const pads=NOTES.map(([n],i)=>{const b=document.createElement('button');b.type='button';b.className='pad';b.style.setProperty('--c',COLORS[i]);
+    b.style.left=((190+i*72)/1020*100)+'%';b.textContent=n;b.title=n+' ('+KEYS[i].toUpperCase()+')';b.setAttribute('aria-label','Note '+n+(i===7?' high':''));
+    b.onpointerdown=e=>{e.preventDefault();if(!b.disabled){bow(i,audio().currentTime,.55);glow(i,260);c.onNote&&c.onNote(i)}};el.appendChild(b);return b});
+  let humT;
+  function glow(i,ms){const b=pads[i];b.classList.add('on');const r=document.createElement('span');r.className='ripple';b.appendChild(r);setTimeout(()=>r.remove(),700);
+    clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('on'),ms);el.classList.add('hum');clearTimeout(humT);humT=setTimeout(()=>el.classList.remove('hum'),ms+150)}
+  const c={el,pads,glow,onNote,enable(on){pads.forEach(p=>p.disabled=!on)}};return c}
+addEventListener('keydown',e=>{if(!cello||e.repeat||e.metaKey||e.ctrlKey||e.altKey||/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;
+  let i=KEYS.indexOf(e.key.toLowerCase());if(i<0&&/^[1-8]$/.test(e.key))i=+e.key-1;
+  if(i>=0&&cello.el.isConnected&&!cello.pads[i].disabled){e.preventDefault();bow(i,audio().currentTime,.55);cello.glow(i,260);cello.onNote&&cello.onNote(i)}});
+
+// play a tune ([[note, ms], ...]); resolves when it has finished
+let playing=[];
+function stopTune(){playing.forEach(clearTimeout);playing=[]}
+function playTune(n,c=cello){stopTune();const a=audio(),t0=a.currentTime+.1;
+  n.forEach(([i,ms],k)=>{const gap=k<n.length-1?(n[k+1][1]-ms)/1000:.7;bow(i,t0+ms/1000,Math.min(1.1,Math.max(.22,gap*.95)));
+    if(c)playing.push(setTimeout(()=>c.el.isConnected&&c.glow(i,Math.min(500,Math.max(160,gap*900))),ms+100))});
+  const total=(n.length?n[n.length-1][1]:0)+900;return new Promise(r=>playing.push(setTimeout(r,total)))}
+
+// how close a copy is to the tune it copied, 0-100 (the worker scores online games with the same formula)
+function tuneScore(a,b){if(!a?.length||!b?.length)return 0;
+  const d=Array.from({length:a.length+1},(_,i)=>[i,...Array(b.length).fill(0)]);for(let j=1;j<=b.length;j++)d[0][j]=j;
+  for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1][0]===b[j-1][0]?0:1));
+  const notes=1-d[a.length][b.length]/Math.max(a.length,b.length),k=Math.min(a.length,b.length)-1;let beat=k>0?0:notes;
+  for(let i=0;i<k;i++){const x=Math.max(60,a[i+1][1]-a[i][1]),y=Math.max(60,b[i+1][1]-b[i][1]);beat+=Math.min(x,y)/Math.max(x,y)/k}
+  return Math.round(100*(.7*notes+.3*beat*(k>0?Math.min(a.length,b.length)/Math.max(a.length,b.length):1)))}
+
+/* ---------- one turn: make a tune, or listen and copy one ---------- */
+const MAX_NOTES=16,MIN_NEW=3,LISTENS=3;
+// opts: {title, source (tune to copy, or null to make one), end (timestamp or 0), send(tune)}
+function turnView(opts){
+  stopTune();app.innerHTML='';const src=opts.source;let notes=[],t0=0,listens=0,sent=false;
+  const st=document.createElement('div');st.className='stage';
+  st.innerHTML=`<div class="who">${esc(opts.title)}</div>${opts.end?`<span class="clock" data-end="${opts.end}"></span>`:''}
+    ${src?`<button class="btn wood" id="listen" type="button">&#9654; Listen <span id="lleft">(${LISTENS})</span></button>`:''}`;
+  app.appendChild(st);
+  cello=makeCello(i=>{if(sent)return;if(!notes.length)t0=performance.now();if(notes.length>=MAX_NOTES)return;notes.push([i,Math.min(20000,Math.round(performance.now()-t0))]);draw()});
+  st.appendChild(cello.el);
+  const tune=document.createElement('div');tune.className='tune';st.appendChild(tune);
+  const ctl=document.createElement('div');ctl.className='row';ctl.innerHTML=`<button class="btn ghost ic" id="redo" type="button" title="Start over" aria-label="Start over">&#8634;</button><button class="btn ghost ic" id="mine" type="button" title="Hear mine" aria-label="Hear mine">&#9654;</button><button class="btn" id="send" type="button">Send</button>`;st.appendChild(ctl);
+  const msg=document.createElement('p');msg.className='status';msg.setAttribute('aria-live','polite');st.appendChild(msg);
+  const q=s=>st.querySelector(s)||ctl.querySelector(s);
+  function draw(){tune.innerHTML=notes.map(([i])=>`<i style="--c:${COLORS[i]}"></i>`).join('')+(notes.length?'':`<i class="ghost"></i>`.repeat(src?Math.min(src.length,MAX_NOTES):MIN_NEW));
+    q('#send').disabled=sent||notes.length<(src?1:MIN_NEW);q('#mine').disabled=!notes.length;q('#redo').disabled=!notes.length||sent}
+  q('#redo').onclick=()=>{notes=[];draw()};
+  q('#mine').onclick=()=>playTune(notes);
+  if(src){cello.enable(false);
+    q('#listen').onclick=async()=>{if(listens>=LISTENS)return;listens++;q('#listen').disabled=true;q('#lleft').textContent=`(${LISTENS-listens})`;
+      cello.enable(false);await playTune(src);if(!cello.el.isConnected)return;cello.enable(!sent);q('#listen').disabled=listens>=LISTENS}}
+  const send=()=>{if(sent||!notes.length)return;sent=true;stopTune();cello.enable(false);draw();msg.textContent='Sent!';opts.send(notes.map(([i,t])=>[i,t]))};
+  q('#send').onclick=send;
+  draw();
+  return {get notes(){return notes},send,get sent(){return sent}};
+}
+setInterval(()=>document.querySelectorAll('[data-end]').forEach(e=>e.textContent=Math.max(0,Math.ceil((+e.dataset.end-Date.now())/1000))+'s'),250);
+
+/* ---------- the reveal: every chain, from the first tune to the last copy ---------- */
+function shape(n){if(!n.length)return'';const T=Math.max(1,n[n.length-1][1]);
+  return `<svg viewBox="0 0 200 24" preserveAspectRatio="none" aria-hidden="true">${n.map(([i,t])=>`<ellipse cx="${6+188*(n.length>1?t/T:.5)}" cy="${21-i*2.5}" rx="2.6" ry="3" fill="${COLORS[i]}"/>`).join('')}</svg>`}
+function chainHTML(c,k){const first=c[0],last=c[c.length-1];
+  return `<div class="chain" data-k="${k}"><h3><span>${esc(first.by)}</span><button class="btn ghost" data-all="${k}" type="button">&#9654; All</button></h3>
+    ${c.map((e,j)=>`<div class="step" data-s="${j}"><button class="play" type="button" data-k="${k}" data-j="${j}" aria-label="Play">&#9654;</button>
+      <div class="nm"><b>${esc(e.by)}</b>${shape(e.n)}</div><span class="pct">${j?e.skip?'—':e.pts+'%':'★'}</span></div>`).join('')}
+    ${c.length>1?`<p class="drift">Start → end: <b>${tuneScore(first.n,last.n)}%</b></p>`:''}</div>`}
+function wireChains(root,chains){
+  root.querySelectorAll('.play').forEach(b=>b.onclick=()=>{mark(root,b.closest('.step'));playTune(chains[b.dataset.k][b.dataset.j].n,null).then(()=>mark(root,null))});
+  root.querySelectorAll('[data-all]').forEach(b=>b.onclick=async()=>{const k=+b.dataset.all,tok=Symbol();root._tok=tok;
+    for(let j=0;j<chains[k].length;j++){if(root._tok!==tok||!root.isConnected)return;mark(root,root.querySelector(`.chain[data-k="${k}"] .step[data-s="${j}"]`));await playTune(chains[k][j].n,null);await new Promise(r=>setTimeout(r,350))}
+    mark(root,null)})}
+function mark(root,el){root.querySelectorAll('.step.now').forEach(s=>s.classList.remove('now'));if(el)el.classList.add('now')}
+
+/* ---------- home ---------- */
+function home(){stopTune();
+  app.innerHTML=`<h1 class="title">Erk-Phone</h1><svg class="flour" viewBox="0 0 300 26" aria-hidden="true"><path d="M6 16 C 50 2, 90 26, 140 14 S 210 2, 240 14 C 260 22, 280 18, 294 8 M240 14 c 8 -10, 22 -6, 18 4 c -3 6, -11 4, -9 -2"/></svg>`;
+  cello=makeCello(null);app.appendChild(cello.el);   // free to play on the home page
+  const r=document.createElement('div');r.className='row';r.innerHTML=`<button class="btn big" id="mPass" type="button">Pass the device</button><button class="btn big wood" id="mOn" type="button">Play online</button>`;app.appendChild(r);
+  document.getElementById('mPass').onclick=()=>{audio();passSetup()};
+  document.getElementById('mOn').onclick=()=>{audio();Lobby.open()};
+}
+
+/* ---------- pass the device ---------- */
+let pass=null;
+const savedNames=()=>{try{const v=JSON.parse(localStorage.getItem('erk-names'));return Array.isArray(v)&&v.length>=2?v:null}catch{return null}};
+function passSetup(){stopTune();cello=null;let names=savedNames()||['',''];
+  app.innerHTML=`<h2>Players</h2><div class="card"><div class="names" id="nl"></div>
+    <div class="row"><button class="btn ghost" id="add" type="button">+ Add</button><button class="btn" id="go" type="button">Start</button></div><p class="status" id="nm"></p></div>
+    <button class="link" id="back" type="button">back</button>`;
+  const nl=document.getElementById('nl');
+  function draw(){nl.innerHTML=names.map((n,i)=>`<div><em>${i+1}</em><input maxlength="14" placeholder="Player ${i+1}" value="${esc(n)}" data-i="${i}" aria-label="Player ${i+1} name">${names.length>2?`<button class="x" type="button" data-x="${i}" aria-label="Remove">&times;</button>`:''}</div>`).join('');
+    nl.querySelectorAll('input').forEach(i=>i.oninput=()=>names[i.dataset.i]=i.value);
+    nl.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{names.splice(b.dataset.x,1);draw()});
+    document.getElementById('add').disabled=names.length>=8}
+  draw();
+  document.getElementById('add').onclick=()=>{names.push('');draw();nl.querySelector('div:last-child input').focus()};
+  document.getElementById('back').onclick=home;
+  document.getElementById('go').onclick=()=>{const list=names.map((n,i)=>n.trim().slice(0,14)||'Player '+(i+1));
+    if(new Set(list).size<list.length){document.getElementById('nm').textContent='Names must be different';return}
+    try{localStorage.setItem('erk-names',JSON.stringify(list))}catch{}
+    pass={names:list,chain:[]};handOver()};
+}
+// the curtain between turns, so the next player can't see what came before
+function handOver(){stopTune();cello=null;const k=pass.chain.length,who=pass.names[k];
+  app.innerHTML=`<p class="muted">${k?'Pass to':'First up'}</p><div class="who">${esc(who)}</div>
+    <button class="btn" id="ready" type="button">Ready</button><button class="link" id="quit" type="button">quit</button>`;
+  document.getElementById('ready').onclick=()=>passTurn();
+  document.getElementById('quit').onclick=()=>{if(confirm('Quit this game?'))home()};
+}
+function passTurn(){const k=pass.chain.length,who=pass.names[k],src=k?pass.chain[k-1].n:null;
+  turnView({title:src?'Copy it':'Make a tune',source:src,end:0,
+    send(n){pass.chain.push({by:who,n,pts:src?tuneScore(src,n):0});setTimeout(()=>pass.chain.length<pass.names.length?handOver():passEnd(),700)}})}
+function passEnd(){stopTune();cello=null;const c=pass.chain;
+  app.innerHTML=`<h2>The journey</h2><div class="card" id="rv">${chainHTML(c,0)}</div>
+    <div class="row"><button class="btn" id="again" type="button">Again</button><button class="btn ghost" id="who" type="button">Players</button><button class="btn ghost" id="home" type="button">Home</button></div>`;
+  wireChains(document.getElementById('rv'),[c]);
+  document.getElementById('again').onclick=()=>{pass={names:pass.names.slice(1).concat(pass.names[0]),chain:[]};handOver()};   // the next person starts
+  document.getElementById('who').onclick=passSetup;document.getElementById('home').onclick=home;
+}
+
+/* ---------- online (rooms come from lobby.js; the worker routes the tunes) ---------- */
+let onKey='',onTurn=null,onAuto=0;
+function onlineTurn(s,act){
+  if(s.phase==='over')return onlineEnd(s,act);
+  if(s.phase!=='play')return;
+  const me=s.players[s.you],key=s.code+':'+s.seed+':'+s.round,left=s.players.filter(p=>p.online&&!p.done).length;
+  if(s.slot==null||s.slot<0){onKey=key;cello=null;app.innerHTML=`<h2>Next game soon</h2>`;return}
+  if(me&&me.done){if(onTurn&&onTurn.sent&&onKey===key){const m=app.querySelector('.status');if(m)m.textContent=left?`Sent! Waiting for ${left}…`:'Sent!'}
+    else{onKey=key;onTurn=null;cello=null;app.innerHTML=`<h2>Sent!</h2><p class="muted">Waiting for ${left}… <span class="clock" data-end="${s.end}"></span></p>`}return}
+  if(onKey===key&&onTurn)return;   // still on this round: keep what they've played so far
+  onKey=key;const first=s.round===1;
+  onTurn=turnView({title:first?'Make a tune':'Copy it',source:first?null:s.inbox,end:s.end,send(n){act.tune(s.round,n)}});
+  // out of time: send what they have (the room passes the tune on unchanged for anyone who sends nothing)
+  clearTimeout(onAuto);onAuto=setTimeout(()=>{if(onTurn&&!onTurn.sent&&onTurn.notes.length&&onKey===key)onTurn.send()},Math.max(0,s.end-Date.now()-800));
+}
+function onlineEnd(s,act){stopTune();cello=null;onKey='';onTurn=null;clearTimeout(onAuto);
+  const chains=s.chains||[],ranked=s.players.map((p,i)=>({...p,i})).filter(p=>p.score||p.online).sort((a,b)=>b.score-a.score);
+  app.innerHTML=`<h2>The journeys</h2>
+    <div class="card"><ul class="ranks">${ranked.map((p,k)=>`<li class="${p.i===s.you?'me':''}"><span>${['🥇','🥈','🥉'][k]||k+1+'.'} ${esc(p.name)}</span><b>${p.score}</b></li>`).join('')}</ul></div>
+    <div class="card" id="rv">${chains.map((c,k)=>chainHTML(c,k)).join('')}</div>
+    <div class="row">${act.again?'<button class="btn" id="again" type="button">Again</button>':''}<button class="btn ghost" id="leave" type="button">Leave</button></div>`;
+  wireChains(document.getElementById('rv'),chains);
+  if(act.again)document.getElementById('again').onclick=act.again;
+  document.getElementById('leave').onclick=act.leave;
+}
+
+Lobby.setup({game:'phone',turn:onlineTurn,home,play(){},stop(){}});
+if(!Lobby.active)home();
+</script><script>
+// Open this page inside an about:blank tab (the address bar shows about:blank).
+(()=>{const b=document.getElementById('blank');if(!b)return;
+if(window.top!==window){b.remove();return}
+b.onclick=()=>{const w=window.open('about:blank','_blank');
+  if(!w){b.textContent='Pop-up blocked: allow pop-ups and try again';return}
+  const d=w.document;d.title=document.title;
+  const ic=document.querySelector('link[rel=icon]');if(ic){const l=d.createElement('link');l.rel='icon';l.href=ic.href;d.head.appendChild(l)}
+  d.body.style.cssText='margin:0;background:#fffdf8';
+  const f=d.createElement('iframe');f.src=location.href.split('#')[0];f.allow='clipboard-write; fullscreen';
+  f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0';d.body.appendChild(f)}})();
+</script></body></html>

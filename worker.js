@@ -455,7 +455,26 @@ const GAMES = {                // seconds per round, rounds, most points a round
   geo: { secs: 75, rounds: 5, max: 1000 },
   wordle: { secs: 150, rounds: 3, max: 1000 },
   spree: { secs: TURN_MS / 1000, rounds: 0, max: 0, turns: true },   // Fishing Spree: duel rules for up to 8
+  phone: { secs: 60, rounds: 0, max: 100, chain: true },   // Erk-Phone: telephone with tunes, one round per player
 };
+// ---- Erk-Phone ----
+// Everyone starts a tune in round 1. In each later round every player copies the newest tune of the next chain, so each
+// chain passes through every player once. A tune is up to 16 notes: [note 0-7, ms since the first note].
+const TUNE_MAX = 16, TUNE_MS = 20000;
+const tuneOk = n => Array.isArray(n) && n.length >= 1 && n.length <= TUNE_MAX && n.every((x, i) => Array.isArray(x) && x.length === 2 && Number.isInteger(x[0]) && x[0] >= 0 && x[0] <= 7
+  && Number.isFinite(x[1]) && x[1] >= 0 && x[1] <= TUNE_MS && (i === 0 || x[1] >= n[i - 1][1]));
+// how close a copy is to the tune it copied, 0-100: 70% the notes (edit distance), 30% the rhythm (gaps between notes)
+function tuneScore(a, b) {
+  if (!a?.length || !b?.length) return 0;
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1][0] === b[j - 1][0] ? 0 : 1));
+  const notes = 1 - d[a.length][b.length] / Math.max(a.length, b.length), k = Math.min(a.length, b.length) - 1;
+  let beat = k > 0 ? 0 : notes;
+  for (let i = 0; i < k; i++) { const x = Math.max(60, a[i + 1][1] - a[i][1]), y = Math.max(60, b[i + 1][1] - b[i][1]); beat += Math.min(x, y) / Math.max(x, y) / k }
+  return Math.round(100 * (0.7 * notes + 0.3 * beat * (k > 0 ? Math.min(a.length, b.length) / Math.max(a.length, b.length) : 1)));
+}
+const randomTune = () => { let t = 0; return Array.from({ length: 5 }, (_, i) => [Math.random() * 8 | 0, i ? t += 300 + (Math.random() * 3 | 0) * 150 : 0]) };
 // Fishing Spree: the turn clock stops while the AI judge decides, for up to JUDGE_MS a time and JUDGE_HOLDS times a turn (so junk
 // answers can't stall forever). After a "no" there are at least RETRY_MS left to try something else.
 const JUDGE_MS = 10000, JUDGE_HOLDS = 3, RETRY_MS = 4000;
@@ -508,16 +527,23 @@ export class PartyRoom {
   broadcast(s, except) {
     const on = this.online(except), host = this.host(s, on), now = Date.now();
     const base = {
-      t: 'state', code: s.code, game: s.game, pub: s.pub, phase: s.phase, round: s.round, rounds: GAMES[s.game].rounds, seed: s.seed, host,
+      t: 'state', code: s.code, game: s.game, pub: s.pub, phase: s.phase, round: s.round, rounds: s.rounds || GAMES[s.game].rounds, seed: s.seed, host,
       left: s.deadline ? Math.max(0, s.deadline - now) : 0, auto: s.autoAt ? Math.max(0, s.autoAt - now) : 0,
       // what the others answered stays hidden until the round is over
       players: s.players.map(p => ({ name: p.name, score: p.score, online: on.has(p.id), done: !!p.res, res: s.phase === 'play' ? null : p.res, lives: p.lives, out: p.out })),
     };
     if (GAMES[s.game].turns) Object.assign(base, { turn: s.turn, used: s.used, last: s.last, winner: s.winner, held: s.held || 0 });
+    // Erk-Phone: the whole chains only once the game is over; until then each player gets just the tune they must copy
+    if (GAMES[s.game].chain && s.phase === 'over' && s.chains) base.chains = s.chains.map(c => c.map(e => ({ by: s.players[e.by]?.name || '?', n: e.n, pts: e.pts, skip: !!e.skip })));
     for (const w of this.state.getWebSockets()) {
       const id = this.idOf(w); if (!id || w === except) continue;
-      const you = s.players.findIndex(p => p.id === id);
-      try { w.send(JSON.stringify({ ...base, you })) } catch {}
+      const you = s.players.findIndex(p => p.id === id), extra = {};
+      if (GAMES[s.game].chain && s.phase === 'play' && s.order) {
+        const slot = s.order.indexOf(you);
+        extra.slot = slot;
+        if (slot >= 0 && s.round > 1) extra.inbox = s.chains[this.chainOf(s, slot)][s.round - 2].n;
+      }
+      try { w.send(JSON.stringify({ ...base, you, ...extra })) } catch {}
     }
   }
   async list(s, except) {
@@ -542,6 +568,22 @@ export class PartyRoom {
       s.used = []; s.last = null; s.winner = -1; s.moves = 0; s.held = 0; s.heldAt = -1; s.deadline += ROUND_GAP_MS;
       const on = this.online(); s.turn = s.players.findIndex(p => on.has(p.id));
     }
+    if (GAMES[s.game].chain) {
+      const on = this.online();
+      s.order = s.players.map((p, i) => i).filter(i => on.has(s.players[i].id)).slice(0, MAX_PLAYERS);
+      s.rounds = s.order.length; s.chains = s.order.map(() => []);
+      s.players.forEach((p, i) => { if (!s.order.includes(i)) p.res = { pts: 0, label: '' } });   // not in this game: nothing to wait for
+    }
+  }
+  chainOf(s, slot) { return (slot + s.round - 1) % s.order.length }
+  // Erk-Phone: everyone has sent this round's tune, or time ran out. A missing tune passes the last one on unchanged.
+  step(s) {
+    s.order.forEach((pi, slot) => {
+      const c = s.chains[this.chainOf(s, slot)];
+      if (!c[s.round - 1]) c[s.round - 1] = { by: pi, n: s.round > 1 ? c[s.round - 2].n : randomTune(), pts: 0, skip: true };
+    });
+    if (s.round < s.rounds) { s.round++; s.players.forEach((p, i) => { p.res = s.order.includes(i) ? null : { pts: 0, label: '' } }); s.deadline = Date.now() + GAMES[s.game].secs * 1000 }
+    else { s.phase = 'over'; s.deadline = 0 }
   }
   // Fishing Spree: hand the turn to the next player still in the water; the last one left wins
   pass(s, on) {
@@ -568,7 +610,7 @@ export class PartyRoom {
   }
   // public rooms start by themselves, so nobody is stuck waiting for an idle host
   countdown(s, n) { s.autoAt = s.pub && s.phase === 'lobby' && n >= 2 ? s.autoAt || Date.now() + AUTOSTART_MS : 0; }
-  everyoneDone(s, on) { const here = s.players.filter(p => on.has(p.id)); return here.length > 0 && here.every(p => p.res); }
+  everyoneDone(s, on) { const here = s.players.filter((p, i) => on.has(p.id) && (!s.order || !GAMES[s.game].chain || s.order.includes(i))); return here.length > 0 && here.every(p => p.res); }
 
   // has the AI judge approved this answer? c is the category and q is what the player typed. Players whose own list
   // doesn't have the answer yet only show it if so.
@@ -623,7 +665,15 @@ export class PartyRoom {
     if (m.t === 'start' && isHost && s.phase === 'lobby' && on.size >= 2) { this.begin(s); return this.commit(s) }
     if (m.t === 'again' && isHost && s.phase === 'over') {
       s.phase = 'lobby'; s.round = 0; s.deadline = 0; s.players = s.players.filter(x => on.has(x.id));
-      s.players.forEach(x => { x.score = 0; x.res = null }); this.countdown(s, on.size); return this.commit(s);
+      s.players.forEach(x => { x.score = 0; x.res = null }); s.order = null; s.chains = null; s.rounds = 0; this.countdown(s, on.size); return this.commit(s);
+    }
+    if (m.t === 'tune' && GAMES[s.game].chain && s.phase === 'play' && m.r === s.round && !p.res && s.order.includes(idx) && tuneOk(m.n)) {
+      const slot = s.order.indexOf(idx), c = s.chains[this.chainOf(s, slot)];
+      const n = m.n.map(([a, t]) => [a, Math.round(t - m.n[0][1])]), pts = s.round > 1 ? tuneScore(c[s.round - 2].n, n) : 0;
+      c[s.round - 1] = { by: idx, n, pts };
+      p.res = { pts, label: '' }; p.score += pts;
+      if (this.everyoneDone(s, on)) this.step(s);
+      return this.commit(s);
     }
     if (m.t === 'ans' && GAMES[s.game].turns && s.phase === 'play' && s.turn === idx && Date.now() < s.deadline + TURN_GRACE_MS) {
       const name = label(m.name), key = sq(name);
@@ -658,7 +708,7 @@ export class PartyRoom {
     const on = this.online();
     if (!on.size) return this.shut(s);
     if (s.autoAt && now >= s.autoAt && s.phase === 'lobby') { s.autoAt = 0; if (on.size >= 2) this.begin(s) }
-    else if (s.phase === 'play' && now >= s.deadline + this.grace(s)) GAMES[s.game].turns ? this.hooked(s, on) : this.reveal(s);
+    else if (s.phase === 'play' && now >= s.deadline + this.grace(s)) GAMES[s.game].turns ? this.hooked(s, on) : GAMES[s.game].chain ? this.step(s) : this.reveal(s);
     else if (s.phase === 'reveal' && now >= s.deadline) {
       if (s.round < GAMES[s.game].rounds) this.next(s); else { s.phase = 'over'; s.deadline = 0 }
     } else { await this.arm(s); return this.list(s) }    // just the beat
@@ -676,7 +726,7 @@ export class PartyRoom {
     if (on.has(id)) return;
     if (s.phase === 'lobby') s.players = s.players.filter(p => p.id !== id);
     this.countdown(s, on.size);
-    if (s.phase === 'play' && !GAMES[s.game].turns && this.everyoneDone(s, on)) this.reveal(s);
+    if (s.phase === 'play' && !GAMES[s.game].turns && this.everyoneDone(s, on)) GAMES[s.game].chain ? this.step(s) : this.reveal(s);
     return this.commit(s, ws);
   }
   async webSocketError(ws) { return this.webSocketClose(ws) }

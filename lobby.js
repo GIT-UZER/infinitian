@@ -6,7 +6,7 @@
 // Infinitian's lobby game is Fishing Spree: it passes turn(state, actions), and modes lists older games it can still join by link.
 const Lobby = (() => {
   const API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://localhost:8787' : 'https://deepcut-answers.logankao99.workers.dev';
-  const GAMES = { dive: ['Infinitian', 'index.html', '7 questions, rarest answers win'], spree: ['Fishing Spree', 'index.html', 'take turns naming answers with no repeats. Too slow and the hook gets you'], geo: ['Geo Dive', 'geo.html', '5 places, closest pins win'], wordle: ['Infinite Wordle', 'wordle.html', '3 words, fewest guesses win'] };
+  const GAMES = { dive: ['Infinitian', 'index.html', '7 questions, rarest answers win'], spree: ['Fishing Spree', 'index.html', 'take turns naming answers with no repeats. Too slow and the hook gets you'], geo: ['Geo Dive', 'geo.html', '5 places, closest pins win'], wordle: ['Infinite Wordle', 'wordle.html', '3 words, fewest guesses win'], phone: ['Erk-Phone', 'erk-phone.html', 'pass tunes around and copy them from memory'] };
   const MEDAL = ['🥇', '🥈', '🥉'];
   let cfg, ws, st = null, code = '', leaving = false, tries = 0, note = '', poll, shown = '', ends = 0, autoEnds = 0, lastPhase = '', wantPub = true, solo = false;   // solo: off playing a run while the party fills up
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -179,6 +179,13 @@ body.inparty #pstrip{display:flex}body.inparty #app{padding-top:58px}
       if ($$('ps')) $$('ps').onclick = () => send({ t: 'start' });
       $$('pk').onclick = () => navigator.clipboard.writeText(url(s.code)).then(() => $$('pk').textContent = 'COPIED!', () => $$('pk').textContent = s.code);
       $$('px').onclick = leave; return;
+    }
+    if (s.game === 'phone') {   // Erk-Phone draws its own rounds and ending
+      box.innerHTML = ''; shown = key; mode('');
+      strip.innerHTML = `<span>ROOM <b>${esc(s.code)}</b> · ROUND <b>${s.round}/${s.rounds}</b></span><span><button type="button">leave</button></span>`;
+      strip.querySelector('button').onclick = () => { if (confirm('Leave this game?')) leave() };
+      cfg.turn({ ...s, end: ends }, { tune: (r, n) => send({ t: 'tune', r, n }), again: isHost ? () => send({ t: 'again' }) : null, leave });
+      return;
     }
     if (s.game === 'spree') {   // plays out entirely in the fishing scene, ending included
       box.innerHTML = ''; shown = key;
