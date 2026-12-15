@@ -8,7 +8,7 @@ const Lobby = (() => {
   const API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://localhost:8787' : 'https://deepcut-answers.logankao99.workers.dev';
   const GAMES = { dive: ['Infinitian', 'index.html', '7 questions, rarest answers win'], spree: ['Fishing Spree', 'index.html', 'take turns naming answers with no repeats. Too slow and the hook gets you'], geo: ['Geo Dive', 'geo.html', '5 places, closest pins win'], wordle: ['Infinite Wordle', 'wordle.html', '3 words, fewest guesses win'], phone: ['Erk-Phone', 'erk-phone.html', 'pass tunes around and copy them from memory'] };
   const MEDAL = ['🥇', '🥈', '🥉'];
-  let cfg, ws, st = null, code = '', leaving = false, tries = 0, note = '', poll, shown = '', ends = 0, autoEnds = 0, lastPhase = '', wantPub = true, solo = false;   // solo: off playing a run while the party fills up
+  let cfg, ws, st = null, code = '', leaving = false, tries = 0, note = '', poll, shown = '', ends = 0, autoEnds = 0, lastPhase = '', wantPub = true, solo = false, tipNo = null;   // solo: off playing a run while the party fills up
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } };
   const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} };
@@ -151,10 +151,10 @@ body.inparty #pstrip{display:flex}body.inparty #app{padding-top:58px}
   const tipOff = () => document.getElementById('ptip')?.remove();
   function tip() {
     if (document.getElementById('ptip') || !cfg.solo) return;
-    try { if (localStorage.getItem('dc-waittip')) return; localStorage.setItem('dc-waittip', '1') } catch { return }   // only ever shown once
+    if (tipNo === st.seed) return;   // shown every time you're out, unless you said no thanks this game
     const t = document.createElement('div'); t.id = 'ptip'; t.setAttribute('role', 'status');
     t.innerHTML = `<p>Waiting for the next game? <b>Play a round of Infinitian</b> while you wait. You'll be pulled back in when it starts.</p><div><button type="button">PLAY A ROUND</button><button type="button">no thanks</button></div>`;
-    const [go, no] = t.querySelectorAll('button'); go.onclick = playSolo; no.onclick = tipOff; document.body.append(t);
+    const [go, no] = t.querySelectorAll('button'); go.onclick = playSolo; no.onclick = () => { tipNo = st.seed; tipOff() }; document.body.append(t);
   }
   function playSolo() { if (!benched()) return; tipOff(); solo = true; render(); cfg.solo() }
   function unsolo() { if (!solo) return; solo = false; cfg.home() }
