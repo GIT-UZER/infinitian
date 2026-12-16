@@ -36,6 +36,9 @@ header p{margin:6px auto 0;max-width:560px;color:var(--soft);font-size:1.05rem;l
 .game p{margin:0;color:#cfeee6;line-height:1.45;font-size:.98rem}
 .tags{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:auto;padding-top:6px}
 .tag{font-size:.75rem;padding:3px 9px;border-radius:999px;background:#ffffff14;border:1.5px solid #ffffff22;color:#cfeee6}
+.sec{grid-column:1/-1;margin:14px 0 -4px;font-size:1.3rem;letter-spacing:3px;color:var(--gold);text-shadow:3px 3px 0 #0009;text-align:left}
+.sec:first-child{margin-top:0}
+.tag.fav{background:#ffc85726;border-color:#ffc85788;color:var(--gold)}
 .tag.new{background:var(--gold);color:#2a1a00;border-color:var(--gold);font-weight:700}
 .tag.live{background:#7ee08122;border-color:#7ee08166;color:#b8f5bb}
 .tag.live i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#7ee081;margin-right:5px;box-shadow:0 0 6px #7ee081;animation:pulse 1.4s ease-in-out infinite}
@@ -55,10 +58,16 @@ footer a{color:var(--soft)}
 <header><img class="octo" id="inky" alt="Inky the octopus"><h1>INFINI<span>TIAN</span></h1><p>Games with Inky the octopus. Every one is free, works on your phone, and most can be played with friends.</p></header>
 <div class="grid">
 
+<h2 class="sec">★ FAN FAVORITES</h2>
 <a class="game hero" href="infinitian.html" style="--c:#ffc857">
 <canvas class="art" data-art="infinitian" aria-hidden="true"></canvas>
 <div class="txt"><h2>INFINITIAN</h2><p>Name the rarest answer you can think of. The rarer it is, the deeper Inky sinks. Play the daily dive or keep going forever.</p>
 <div class="tags"><span class="tag">Daily dive</span><span class="tag">Solo</span><span class="tag">Multiplayer</span></div></div></a>
+
+<a class="game" href="plot.html" style="--c:#ffc857">
+<canvas class="art" data-art="plot" aria-hidden="true"></canvas>
+<h2>DRAW THE PLOT</h2><p>Draw how often a topic was looked up since 2016, then see the real line.</p>
+<div class="tags"><span class="tag new">NEW</span><span class="tag">Solo</span><span class="tag">Multiplayer</span></div></a>
 
 <a class="game" href="infinitian.html#spree" style="--c:#ffb347">
 <canvas class="art" data-art="spree" aria-hidden="true"></canvas>
@@ -70,11 +79,7 @@ footer a{color:var(--soft)}
 <h2>DEEP GOLF</h2><p>Your answer's rarity is how far Inky hits the ball. Six underwater courses.</p>
 <div class="tags"><span class="tag">3D</span><span class="tag">Solo</span><span class="tag">Multiplayer</span><span class="tag live" data-k="golf" hidden><i></i><b></b> playing</span></div></a>
 
-<a class="game" href="plot.html" style="--c:#ffc857">
-<canvas class="art" data-art="plot" aria-hidden="true"></canvas>
-<h2>DRAW THE PLOT</h2><p>Draw how often a topic was looked up since 2016, then see the real line.</p>
-<div class="tags"><span class="tag new">NEW</span><span class="tag">Solo</span><span class="tag">Multiplayer</span></div></a>
-
+<h2 class="sec">MORE GAMES</h2>
 <a class="game" href="geo.html" style="--c:#7fd8ff">
 <canvas class="art" data-art="geo" aria-hidden="true"></canvas>
 <h2>GEO DIVE</h2><p>Inky surfaces somewhere on Earth. Read the clues and drop your pin.</p>

@@ -3,7 +3,7 @@
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4125872061932966" crossorigin="anonymous"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Erk-Phone</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Quicksand:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Quicksand:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{--paper:#fffdf8;--white:#ffffff;--bark:#5a3820;--wood:#8b5a2b;--wood2:#b8773a;--leaf:#3f8f4f;--leaf2:#7bbf6a;--mist:#eef6ea;--line:#e6dccd;--ink:#4a3222;--soft:#8a7462}
 *{box-sizing:border-box}
@@ -106,6 +106,37 @@ html body #party small{color:var(--soft)}html body #party #pmsg{color:var(--leaf
 html body #pstrip{top:12px;left:66px;right:12px;height:44px;border-radius:999px;background:#fff;border:1px solid var(--line);color:var(--ink);box-shadow:0 4px 14px rgba(90,56,32,.08)}
 html body #pstrip b{color:var(--wood)}html body #pstrip button{color:var(--soft)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.vine .stem{stroke-dashoffset:0}.vine .lf,.vine .tend{opacity:1}}
+
+/* ---- Infinitian look: pixel font, sea backdrop, teal panels, gold buttons ---- */
+:root{--paper:#06171c;--white:#0b2a30ee;--bark:#ffc857;--wood:#e2aa6a;--wood2:#ffc857;--leaf:#4fd6b8;--leaf2:#7fe8c8;--mist:#4fd6b822;--line:#4fd6b8;--ink:#eafff8;--soft:#9fcfc4}
+html,body{font-family:'Pixelify Sans',ui-monospace,monospace;letter-spacing:1.5px;word-spacing:3px}
+.vine,.flour{display:none}
+.title{font-family:'Pixelify Sans',monospace;font-weight:700;font-size:clamp(3rem,13vw,5.5rem);color:var(--ink);text-shadow:5px 5px 0 #0009;letter-spacing:4px}
+.title span{color:var(--bark)}
+h2,.who,.chain h3,#side h3{font-family:'Pixelify Sans',monospace;font-weight:700;color:var(--bark);text-shadow:3px 3px 0 #0008}
+h2{font-size:clamp(1.6rem,6vw,2.3rem)}.who{font-size:clamp(2rem,8vw,3rem)}.chain h3{font-size:1.4rem}
+.card{background:var(--white);border:3px solid var(--line);border-radius:0;box-shadow:6px 6px 0 #0008}
+.btn{border-radius:0;border:3px solid var(--bark);background:var(--bark);color:#2a1a00;box-shadow:0 5px 0 #8a6414;transition:none}
+.btn:hover:not(:disabled){background:#ffd77a;transform:none}
+.btn:active:not(:disabled){transform:translateY(4px);box-shadow:0 1px 0 #8a6414}
+.btn.wood{background:transparent;color:var(--bark);box-shadow:0 5px 0 #8a641455}.btn.wood:hover:not(:disabled){background:#ffc85722}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line);box-shadow:0 5px 0 #0006}.btn.ghost:hover:not(:disabled){background:#4fd6b822;box-shadow:0 5px 0 #0006}
+.btn.big{font-family:'Pixelify Sans',monospace;font-weight:700;font-size:1.3rem;padding:12px 26px}
+.names input{background:#06171c;border:3px solid var(--line);border-radius:0;color:var(--ink)}.names input:focus{border-color:var(--bark)}
+#cello{filter:drop-shadow(8px 10px 0 #0007)}
+.step{border-radius:0}.step .play{border-radius:0;background:var(--bark);color:#2a1a00}
+.tune i{border-radius:0}.ranks li.me{border-radius:0}
+#burger{border-radius:0;background:var(--white);border:2px solid var(--line);color:var(--ink);box-shadow:none;width:42px;height:38px;top:8px;left:8px}
+#side{background:#0b2a30;border-right:3px solid var(--line);box-shadow:6px 0 0 #0008}
+#side a{color:var(--ink);border:2px solid #2c5960;border-radius:0;margin-bottom:6px}#side a:hover,#side a:focus{border-color:var(--bark);background:transparent}
+#side a[aria-current]{border-color:var(--line);background:#4fd6b822}#side .blankbtn{border:2px dashed #2c5960;border-radius:0}
+html body #party{font-family:'Pixelify Sans',monospace}html body #party.full{background:#06171cf2}
+html body #party .pb{background:#0b2a30;border:3px solid var(--line);border-radius:0;box-shadow:6px 6px 0 #0008}
+html body #party h2{font-family:'Pixelify Sans',monospace;font-weight:700;font-size:2rem}
+html body #party button{border-radius:0;background:var(--bark);color:#2a1a00}html body #party button.alt{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
+html body #party input{background:#06171c;border:3px solid var(--line);border-radius:0}html body #party .code{color:var(--bark);font-family:'Pixelify Sans',monospace}
+html body #party li.me{border-radius:0}
+html body #pstrip{border-radius:0;background:#0b2a30;border:2px solid var(--line);top:8px;left:58px;right:8px;height:38px;box-shadow:none}
 </style><script data-goatcounter="https://logdegret.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script></head><body>
 <svg class="vine l" aria-hidden="true"></svg><svg class="vine r" aria-hidden="true"></svg>
 <button id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="side">&#9776;</button>
@@ -252,7 +283,7 @@ function mark(root,el){root.querySelectorAll('.step.now').forEach(s=>s.classList
 
 /* ---------- home ---------- */
 function home(){stopTune();
-  app.innerHTML=`<h1 class="title">Erk-Phone</h1><svg class="flour" viewBox="0 0 300 26" aria-hidden="true"><path d="M6 16 C 50 2, 90 26, 140 14 S 210 2, 240 14 C 260 22, 280 18, 294 8 M240 14 c 8 -10, 22 -6, 18 4 c -3 6, -11 4, -9 -2"/></svg>`;
+  app.innerHTML=`<h1 class="title">ERK-<span>PHONE</span></h1><svg class="flour" viewBox="0 0 300 26" aria-hidden="true"><path d="M6 16 C 50 2, 90 26, 140 14 S 210 2, 240 14 C 260 22, 280 18, 294 8 M240 14 c 8 -10, 22 -6, 18 4 c -3 6, -11 4, -9 -2"/></svg>`;
   cello=makeCello(null);app.appendChild(cello.el);   // free to play on the home page
   const r=document.createElement('div');r.className='row';r.innerHTML=`<button class="btn big" id="mPass" type="button">Pass the device</button><button class="btn big wood" id="mOn" type="button">Play online</button>`;app.appendChild(r);
   document.getElementById('mPass').onclick=()=>{audio();passSetup()};
@@ -336,4 +367,4 @@ b.onclick=()=>{const w=window.open('about:blank','_blank');
   d.body.style.cssText='margin:0;background:#fffdf8';
   const f=d.createElement('iframe');f.src=location.href.split('#')[0];f.allow='clipboard-write; fullscreen';
   f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0';d.body.appendChild(f)}})();
-</script></body></html>
+</script><script src="scene.js?v=1" data-scene="erk"></script></body></html>
