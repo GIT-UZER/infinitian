@@ -23,15 +23,15 @@ h1{margin:6px 0 4px;font-size:clamp(2.4rem,9vw,4.2rem);line-height:1;letter-spac
 h1 span{color:var(--gold)}
 header p{margin:6px auto 0;max-width:560px;color:var(--soft);font-size:1.05rem;line-height:1.5}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
-.game{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;padding:22px 18px 18px;text-align:center;text-decoration:none;color:var(--text);
+.game{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;padding:16px 16px 18px;text-align:center;text-decoration:none;color:var(--text);
   background:linear-gradient(160deg,#0f3a42ee,#0a252cee);border:3px solid #4fd6b866;border-radius:22px;box-shadow:0 10px 0 #0007,0 18px 40px #0006;
   transition:transform .25s cubic-bezier(.2,.9,.3,1.3),border-color .2s,box-shadow .25s;overflow:hidden;isolation:isolate}
 .game:before{content:'';position:absolute;inset:-40% -60%;z-index:-1;background:linear-gradient(105deg,transparent 40%,#ffffff1c 50%,transparent 60%);transform:translateX(-60%);transition:transform .7s}
 .game:hover,.game:focus-visible{transform:translateY(-8px) rotate(-.6deg);border-color:var(--c,var(--line));box-shadow:0 16px 0 #0007,0 26px 50px #0008,0 0 0 4px color-mix(in srgb,var(--c,#4fd6b8) 25%,transparent);outline:none}
 .game:hover:before,.game:focus-visible:before{transform:translateX(60%)}
 .game:active{transform:translateY(-2px)}
-.icon{width:128px;height:128px;filter:drop-shadow(0 10px 12px #0009);transition:transform .35s cubic-bezier(.2,.9,.3,1.4)}
-.game:hover .icon,.game:focus-visible .icon{transform:scale(1.08) rotate(-3deg)}
+.art{display:block;width:100%;aspect-ratio:64/40;image-rendering:pixelated;border-radius:14px;border:3px solid #04121699;box-shadow:0 6px 0 #0006,inset 0 0 0 1px #fff2;background:#0a2f37;transition:transform .35s cubic-bezier(.2,.9,.3,1.4)}
+.game:hover .art,.game:focus-visible .art{transform:scale(1.03)}
 .game h2{margin:2px 0 0;font-size:1.5rem;letter-spacing:2px;color:var(--c,var(--gold));text-shadow:3px 3px 0 #0008}
 .game p{margin:0;color:#cfeee6;line-height:1.45;font-size:.98rem}
 .tags{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:auto;padding-top:6px}
@@ -41,14 +41,14 @@ header p{margin:6px auto 0;max-width:560px;color:var(--soft);font-size:1.05rem;l
 .tag.live i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#7ee081;margin-right:5px;box-shadow:0 0 6px #7ee081;animation:pulse 1.4s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.35}}
 .game.hero{grid-column:1/-1;flex-direction:row;text-align:left;gap:24px;padding:24px 28px}
-.game.hero .icon{width:168px;height:168px;flex:none}
+.game.hero .art{width:min(46%,384px);aspect-ratio:96/48;flex:none}
 .game.hero h2{font-size:2.2rem}
 .game.hero .tags{justify-content:flex-start}
 .game.hero .txt{display:flex;flex-direction:column;gap:8px;min-width:0}
-@media (max-width:620px){.game.hero{flex-direction:column;text-align:center}.game.hero .tags{justify-content:center}.game.hero .icon{width:136px;height:136px}}
+@media (max-width:620px){.game.hero{flex-direction:column;text-align:center}.game.hero .tags{justify-content:center}.game.hero .art{width:100%}}
 footer{margin-top:30px;text-align:center;color:var(--soft);font-size:.85rem;line-height:1.6}
 footer a{color:var(--soft)}
-@media (prefers-reduced-motion:reduce){.ray,.bub,header .octo,.tag.live i{animation:none}.bub{display:none}.game,.icon,.game:before{transition:none}}
+@media (prefers-reduced-motion:reduce){.ray,.bub,header .octo,.tag.live i{animation:none}.bub{display:none}.game,.art,.game:before{transition:none}}
 </style><script data-goatcounter="https://logdegret.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script></head><body>
 <div id="sea" aria-hidden="true"></div>
 <main>
@@ -56,135 +56,37 @@ footer a{color:var(--soft)}
 <div class="grid">
 
 <a class="game hero" href="infinitian.html" style="--c:#ffc857">
-<svg class="icon" viewBox="0 0 100 100" aria-hidden="true"><defs>
-<linearGradient id="i1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3fd0c8"/><stop offset=".45" stop-color="#0f5d78"/><stop offset="1" stop-color="#061a34"/></linearGradient>
-<radialGradient id="i1o" cx=".38" cy=".32" r=".7"><stop offset="0" stop-color="#ff8f8f"/><stop offset=".55" stop-color="#e5383b"/><stop offset="1" stop-color="#9c1d22"/></radialGradient>
-<linearGradient id="i1g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-<clipPath id="i1c"><rect x="4" y="4" width="92" height="92" rx="22"/></clipPath></defs>
-<rect x="4" y="4" width="92" height="92" rx="22" fill="url(#i1)"/>
-<g clip-path="url(#i1c)"><path d="M30 4 18 96h10L40 4zM62 4l-6 92h8L72 4z" fill="#bff7ee" opacity=".13"/>
-<g fill="none" stroke="#7fd8ff" stroke-width="1.4" opacity=".5"><path d="M10 74h80M10 84h80" stroke-dasharray="3 4"/></g>
-<circle cx="74" cy="22" r="3" fill="#cffff4" opacity=".7"/><circle cx="80" cy="31" r="2" fill="#cffff4" opacity=".6"/><circle cx="71" cy="36" r="1.4" fill="#cffff4" opacity=".5"/>
-<g transform="translate(50 50)"><path d="M-18 4c-4 12-12 14-15 22M-9 8c-2 12-6 16-6 24M0 9c0 12 2 16 1 24M9 8c2 12 6 16 7 24M18 4c4 12 11 15 14 22" stroke="#c42b30" stroke-width="7" stroke-linecap="round" fill="none"/>
-<path d="M-18 4c-4 12-12 14-15 22M-9 8c-2 12-6 16-6 24M0 9c0 12 2 16 1 24M9 8c2 12 6 16 7 24M18 4c4 12 11 15 14 22" stroke="#e5383b" stroke-width="4.5" stroke-linecap="round" fill="none"/>
-<ellipse cx="0" cy="-6" rx="23" ry="20" fill="url(#i1o)"/><ellipse cx="-8" cy="-16" rx="9" ry="5" fill="#fff" opacity=".35"/>
-<circle cx="-8" cy="-4" r="5.5" fill="#fff"/><circle cx="8" cy="-4" r="5.5" fill="#fff"/><circle cx="-7" cy="-3" r="3" fill="#17122b"/><circle cx="9" cy="-3" r="3" fill="#17122b"/><circle cx="-6" cy="-4.5" r="1" fill="#fff"/><circle cx="10" cy="-4.5" r="1" fill="#fff"/>
-<path d="M-5 6q5 4 10 0" stroke="#6e0d1a" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="-15" cy="4" r="3" fill="#ff7b7b" opacity=".7"/><circle cx="15" cy="4" r="3" fill="#ff7b7b" opacity=".7"/></g>
-<text x="12" y="92" font-family="monospace" font-weight="700" font-size="10" fill="#ffc857" opacity=".9">∞ m</text></g>
-<rect x="4" y="4" width="92" height="46" rx="22" fill="url(#i1g)" opacity=".5"/><rect x="5.5" y="5.5" width="89" height="89" rx="20.5" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="1.5"/></svg>
+<canvas class="art" data-art="infinitian" aria-hidden="true"></canvas>
 <div class="txt"><h2>INFINITIAN</h2><p>Name the rarest answer you can think of. The rarer it is, the deeper Inky sinks. Play the daily dive or keep going forever.</p>
 <div class="tags"><span class="tag">Daily dive</span><span class="tag">Solo</span><span class="tag">Multiplayer</span></div></div></a>
 
 <a class="game" href="infinitian.html#spree" style="--c:#ffb347">
-<svg class="icon" viewBox="0 0 100 100" aria-hidden="true"><defs>
-<linearGradient id="f1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9a6a"/><stop offset=".38" stop-color="#ffcf7a"/><stop offset=".4" stop-color="#2a8fb0"/><stop offset="1" stop-color="#0a2f55"/></linearGradient>
-<linearGradient id="f1w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8773a"/><stop offset="1" stop-color="#6d4223"/></linearGradient>
-<linearGradient id="f1g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-<clipPath id="f1c"><rect x="4" y="4" width="92" height="92" rx="22"/></clipPath></defs>
-<rect x="4" y="4" width="92" height="92" rx="22" fill="url(#f1)"/>
-<g clip-path="url(#f1c)"><circle cx="72" cy="30" r="10" fill="#fff3c4" opacity=".9"/>
-<path d="M4 40q8-3 16 0t16 0 16 0 16 0 16 0 16 0" stroke="#bff7ff" stroke-width="2" fill="none" opacity=".7"/>
-<path d="M20 34h44l-7 9H27z" fill="url(#f1w)" stroke="#3d2412" stroke-width="1.5"/><path d="M40 34V14l13 16z" fill="#fff" stroke="#3d2412" stroke-width="1.2"/>
-<path d="M61 33 82 12" stroke="#3d2412" stroke-width="2" stroke-linecap="round"/><path d="M82 12V70" stroke="#e8f6ff" stroke-width=".9" stroke-dasharray="2 1.5"/>
-<path d="M82 70v5a4 4 0 0 1-8 0" stroke="#d9dde2" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-<g transform="translate(36 72)"><path d="M14 0 22-6v12z" fill="#ffc857"/><ellipse cx="0" cy="0" rx="16" ry="9" fill="#ffc857"/><ellipse cx="-3" cy="-3" rx="9" ry="3" fill="#fff" opacity=".4"/><circle cx="-9" cy="-1" r="2.2" fill="#17122b"/><path d="M-2-8q4 8 0 16" stroke="#e0a030" stroke-width="1.5" fill="none"/></g>
-<circle cx="20" cy="60" r="2.5" fill="none" stroke="#cffff4" stroke-width="1"/><circle cx="24" cy="52" r="1.6" fill="none" stroke="#cffff4" stroke-width="1"/></g>
-<rect x="4" y="4" width="92" height="46" rx="22" fill="url(#f1g)" opacity=".45"/><rect x="5.5" y="5.5" width="89" height="89" rx="20.5" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="1.5"/></svg>
+<canvas class="art" data-art="spree" aria-hidden="true"></canvas>
 <h2>FISHING SPREE</h2><p>Take turns naming answers with no repeats. Too slow and the hook gets you.</p>
 <div class="tags"><span class="tag">Up to 8 players</span><span class="tag live" data-k="n" hidden><i></i><b></b> playing</span></div></a>
 
 <a class="game" href="infinitian.html#golf" style="--c:#7ee081">
-<svg class="icon" viewBox="0 0 100 100" aria-hidden="true"><defs>
-<linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b7a8c"/><stop offset=".55" stop-color="#0f4c5e"/><stop offset=".56" stop-color="#3fbf7f"/><stop offset="1" stop-color="#1d7a4c"/></linearGradient>
-<radialGradient id="g1b" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#fff"/><stop offset=".7" stop-color="#dfe8ee"/><stop offset="1" stop-color="#9fb2c0"/></radialGradient>
-<linearGradient id="g1g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-<clipPath id="g1c"><rect x="4" y="4" width="92" height="92" rx="22"/></clipPath></defs>
-<rect x="4" y="4" width="92" height="92" rx="22" fill="url(#g1)"/>
-<g clip-path="url(#g1c)"><path d="M44 4 34 60h10L54 4z" fill="#bff7ee" opacity=".16"/>
-<ellipse cx="62" cy="64" rx="22" ry="6" fill="#7fe8a8" opacity=".55"/><ellipse cx="62" cy="64" rx="6" ry="2.2" fill="#0a3324"/>
-<path d="M62 64V18" stroke="#eafff8" stroke-width="2.2"/><path d="M62 18h22l-6 7 6 7H62z" fill="#ffc857" stroke="#c98d12" stroke-width="1"/>
-<path d="M14 92c4-12 6-18 4-30M22 94c2-10 6-16 10-24" stroke="#58c98a" stroke-width="3" fill="none" stroke-linecap="round"/>
-<circle cx="34" cy="76" r="11" fill="url(#g1b)"/><g fill="#9fb2c0" opacity=".7"><circle cx="31" cy="73" r="1.1"/><circle cx="35" cy="71" r="1.1"/><circle cx="38" cy="75" r="1.1"/><circle cx="33" cy="78" r="1.1"/><circle cx="37" cy="80" r="1.1"/><circle cx="29" cy="78" r="1.1"/></g>
-<circle cx="78" cy="44" r="2.4" fill="none" stroke="#cffff4" stroke-width="1"/><circle cx="84" cy="36" r="1.5" fill="none" stroke="#cffff4" stroke-width="1"/></g>
-<rect x="4" y="4" width="92" height="46" rx="22" fill="url(#g1g)" opacity=".45"/><rect x="5.5" y="5.5" width="89" height="89" rx="20.5" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="1.5"/></svg>
+<canvas class="art" data-art="golf" aria-hidden="true"></canvas>
 <h2>DEEP GOLF</h2><p>Your answer's rarity is how far Inky hits the ball. Six underwater courses.</p>
 <div class="tags"><span class="tag">3D</span><span class="tag">Solo</span><span class="tag">Multiplayer</span><span class="tag live" data-k="golf" hidden><i></i><b></b> playing</span></div></a>
 
 <a class="game" href="plot.html" style="--c:#ffc857">
-<svg class="icon" viewBox="0 0 100 100" aria-hidden="true"><defs>
-<linearGradient id="p1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2b3a8f"/><stop offset="1" stop-color="#121a44"/></linearGradient>
-<linearGradient id="p1a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc857" stop-opacity=".55"/><stop offset="1" stop-color="#ffc857" stop-opacity="0"/></linearGradient>
-<linearGradient id="p1p" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff7ac3"/><stop offset="1" stop-color="#c58bff"/></linearGradient>
-<linearGradient id="p1g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-<clipPath id="p1c"><rect x="4" y="4" width="92" height="92" rx="22"/></clipPath></defs>
-<rect x="4" y="4" width="92" height="92" rx="22" fill="url(#p1)"/>
-<g clip-path="url(#p1c)"><g stroke="#8f9cff" stroke-opacity=".22" stroke-width="1"><path d="M14 30h74M14 46h74M14 62h74M30 18v62M46 18v62M62 18v62M78 18v62"/></g>
-<path d="M14 80V18M14 80h74" stroke="#cfd6ff" stroke-width="2" stroke-linecap="round"/>
-<path d="M14 72 24 70 32 66 40 69 48 52 54 24 60 58 68 62 76 56 86 60V80H14z" fill="url(#p1a)"/>
-<path d="M14 72 24 70 32 66 40 69 48 52 54 24 60 58 68 62 76 56 86 60" fill="none" stroke="#ffc857" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M54 14l2 4 4 .6-3 2.8.8 4.2-3.8-2-3.8 2 .8-4.2-3-2.8 4-.6z" fill="#fff3c4"/>
-<path d="M18 66 26 64 34 58 42 62" fill="none" stroke="#7fd8ff" stroke-width="2.2" stroke-dasharray="3 2.5" stroke-linecap="round"/>
-<g transform="translate(66 76) rotate(-40)"><rect x="-4" y="-26" width="8" height="24" rx="1.5" fill="url(#p1p)"/><rect x="-4" y="-30" width="8" height="5" rx="1.5" fill="#ffb3c8"/><path d="M-4-2h8L0 7z" fill="#f3d2a2"/><path d="M-1.4 4.6h2.8L0 7z" fill="#17122b"/></g></g>
-<rect x="4" y="4" width="92" height="46" rx="22" fill="url(#p1g)" opacity=".4"/><rect x="5.5" y="5.5" width="89" height="89" rx="20.5" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="1.5"/></svg>
+<canvas class="art" data-art="plot" aria-hidden="true"></canvas>
 <h2>DRAW THE PLOT</h2><p>Draw how often a topic was looked up since 2016, then see the real line.</p>
 <div class="tags"><span class="tag new">NEW</span><span class="tag">Solo</span><span class="tag">Multiplayer</span></div></a>
 
 <a class="game" href="geo.html" style="--c:#7fd8ff">
-<svg class="icon" viewBox="0 0 100 100" aria-hidden="true"><defs>
-<linearGradient id="o1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0d3b6e"/><stop offset="1" stop-color="#061a34"/></linearGradient>
-<radialGradient id="o1e" cx=".36" cy=".32" r=".75"><stop offset="0" stop-color="#7fd8ff"/><stop offset=".6" stop-color="#2a7fc0"/><stop offset="1" stop-color="#0f3d78"/></radialGradient>
-<radialGradient id="o1p" cx=".35" cy=".3" r=".7"><stop offset="0" stop-color="#ff8f8f"/><stop offset="1" stop-color="#b8242a"/></radialGradient>
-<linearGradient id="o1g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-<clipPath id="o1c"><circle cx="48" cy="54" r="32"/></clipPath></defs>
-<rect x="4" y="4" width="92" height="92" rx="22" fill="url(#o1)"/>
-<g fill="#fff" opacity=".7"><circle cx="16" cy="18" r="1"/><circle cx="84" cy="80" r="1.2"/><circle cx="86" cy="22" r=".9"/><circle cx="14" cy="84" r=".8"/></g>
-<circle cx="48" cy="54" r="34" fill="#7fd8ff" opacity=".15"/><circle cx="48" cy="54" r="32" fill="url(#o1e)"/>
-<g clip-path="url(#o1c)" fill="#5fd08a"><path d="M24 34c6-4 14-2 16 4s-4 8-2 14-8 10-12 6-8-6-6-12 0-8 4-12z"/><path d="M52 30c8-2 18 2 22 8s0 8-6 8-8 4-12 2-8-6-6-10 0-6 2-8z"/><path d="M54 58c6 0 10 4 10 10s-6 12-10 10-4-8-6-12 0-8 6-8z"/></g>
-<g clip-path="url(#o1c)" fill="none" stroke="#cfefff" stroke-opacity=".35" stroke-width="1"><ellipse cx="48" cy="54" rx="14" ry="32"/><path d="M16 54h64M20 38h56M20 70h56"/></g>
-<ellipse cx="38" cy="38" rx="12" ry="7" fill="#fff" opacity=".22" transform="rotate(-25 38 38)"/>
-<g transform="translate(64 40)"><path d="M0 18C-3 10-10 6-10-2a10 10 0 0 1 20 0c0 8-7 12-10 20z" fill="url(#o1p)" stroke="#7a1418" stroke-width="1"/><circle cx="0" cy="-2" r="4" fill="#fff"/><ellipse cx="-4" cy="-6" rx="3" ry="2" fill="#fff" opacity=".45"/></g>
-<rect x="4" y="4" width="92" height="46" rx="22" fill="url(#o1g)" opacity=".35"/><rect x="5.5" y="5.5" width="89" height="89" rx="20.5" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="1.5"/></svg>
+<canvas class="art" data-art="geo" aria-hidden="true"></canvas>
 <h2>GEO DIVE</h2><p>Inky surfaces somewhere on Earth. Read the clues and drop your pin.</p>
 <div class="tags"><span class="tag">Solo</span><span class="tag">Multiplayer</span></div></a>
 
 <a class="game" href="wordle.html" style="--c:#7ee081">
-<svg class="icon" viewBox="0 0 100 100" aria-hidden="true"><defs>
-<linearGradient id="w1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1f2a30"/><stop offset="1" stop-color="#0b1216"/></linearGradient>
-<linearGradient id="w1a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ef08f"/><stop offset="1" stop-color="#3fa34a"/></linearGradient>
-<linearGradient id="w1b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#e0a52a"/></linearGradient>
-<linearGradient id="w1c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7d8a92"/><stop offset="1" stop-color="#4a555c"/></linearGradient>
-<linearGradient id="w1g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
-<rect x="4" y="4" width="92" height="92" rx="22" fill="url(#w1)"/>
-<g font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="15" text-anchor="middle" fill="#fff">
-<rect x="14" y="16" width="22" height="22" rx="5" fill="url(#w1a)"/><text x="25" y="32.5">I</text>
-<rect x="39" y="16" width="22" height="22" rx="5" fill="url(#w1c)"/><text x="50" y="32.5">N</text>
-<rect x="64" y="16" width="22" height="22" rx="5" fill="url(#w1b)"/><text x="75" y="32.5">K</text>
-<rect x="14" y="41" width="22" height="22" rx="5" fill="url(#w1b)"/><text x="25" y="57.5">K</text>
-<rect x="39" y="41" width="22" height="22" rx="5" fill="url(#w1a)"/><text x="50" y="57.5">N</text>
-<rect x="64" y="41" width="22" height="22" rx="5" fill="url(#w1a)"/><text x="75" y="57.5">Y</text>
-<rect x="14" y="66" width="22" height="22" rx="5" fill="url(#w1a)"/><text x="25" y="82.5">I</text>
-<rect x="39" y="66" width="22" height="22" rx="5" fill="url(#w1a)"/><text x="50" y="82.5">N</text>
-<rect x="64" y="66" width="22" height="22" rx="5" fill="url(#w1a)"/><text x="75" y="82.5">K</text></g>
-<g fill="#fff" opacity=".25"><rect x="16" y="18" width="18" height="6" rx="3"/><rect x="41" y="18" width="18" height="6" rx="3"/><rect x="66" y="18" width="18" height="6" rx="3"/><rect x="16" y="43" width="18" height="6" rx="3"/><rect x="41" y="43" width="18" height="6" rx="3"/><rect x="66" y="43" width="18" height="6" rx="3"/><rect x="16" y="68" width="18" height="6" rx="3"/><rect x="41" y="68" width="18" height="6" rx="3"/><rect x="66" y="68" width="18" height="6" rx="3"/></g>
-<rect x="4" y="4" width="92" height="46" rx="22" fill="url(#w1g)" opacity=".3"/><rect x="5.5" y="5.5" width="89" height="89" rx="20.5" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="1.5"/></svg>
+<canvas class="art" data-art="wordle" aria-hidden="true"></canvas>
 <h2>INFINITE WORDLE</h2><p>Guess the word in six tries, then the next one, as long as you like.</p>
 <div class="tags"><span class="tag">Solo</span><span class="tag">Multiplayer</span></div></a>
 
 <a class="game" href="erk-phone.html" style="--c:#e2aa6a">
-<svg class="icon" viewBox="0 0 100 100" aria-hidden="true"><defs>
-<linearGradient id="e1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6e6"/><stop offset="1" stop-color="#eedcc0"/></linearGradient>
-<radialGradient id="e1w" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#d98c44"/><stop offset=".6" stop-color="#a35a24"/><stop offset="1" stop-color="#5a3018"/></radialGradient>
-<linearGradient id="e1g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
-<rect x="4" y="4" width="92" height="92" rx="22" fill="url(#e1)"/>
-<path d="M10 90c10-20 4-40 16-56" stroke="#3f8f4f" stroke-width="2" fill="none"/><ellipse cx="18" cy="58" rx="5" ry="2.6" fill="#7bbf6a" transform="rotate(-40 18 58)"/><ellipse cx="22" cy="44" rx="5" ry="2.6" fill="#3f8f4f" transform="rotate(30 22 44)"/>
-<g transform="translate(52 54) rotate(18)">
-<path d="M0-40V-26" stroke="#3a2214" stroke-width="3.5" stroke-linecap="round"/><path d="M-2-44h4v4h-4z" fill="#3a2214"/>
-<path d="M-13-24c-6 0-9 5-7 10 2 4 0 7-4 10-6 5-6 16 0 22 6 6 16 8 24 8s18-2 24-8c6-6 6-17 0-22-4-3-6-6-4-10 2-5-1-10-7-10-5 0-6 4-13 4s-8-4-13-4z" fill="url(#e1w)" stroke="#3a2214" stroke-width="1.6"/>
-<path d="M-7-6c-3 3 3 6 0 10s3 6 0 9M7-6c3 3-3 6 0 10s-3 6 0 9" stroke="#2a160b" stroke-width="1.6" fill="none" stroke-linecap="round"/>
-<path d="M0-26V28" stroke="#f3e4c8" stroke-width=".8"/><path d="M-6 12h12" stroke="#2a160b" stroke-width="3" stroke-linecap="round"/>
-<ellipse cx="-12" cy="-12" rx="5" ry="3" fill="#fff" opacity=".3"/></g>
-<g fill="#5a3820"><circle cx="78" cy="30" r="3.6"/><path d="M80.8 30V14l6 2v4l-4.4-1.4" /><circle cx="70" cy="18" r="2.6"/><path d="M72 18V7" stroke="#5a3820" stroke-width="1.6"/></g>
-<rect x="4" y="4" width="92" height="46" rx="22" fill="url(#e1g)" opacity=".4"/><rect x="5.5" y="5.5" width="89" height="89" rx="20.5" fill="none" stroke="#8b5a2b" stroke-opacity=".35" stroke-width="1.5"/></svg>
+<canvas class="art" data-art="erk" aria-hidden="true"></canvas>
 <h2>ERK-PHONE</h2><p>Telephone with tunes on a cello. Copy what you heard, pass it on, and laugh at the end.</p>
 <div class="tags"><span class="tag">Pass the device</span><span class="tag">Online</span></div></a>
 
@@ -200,11 +102,110 @@ const OPAL={o:'#e5383b',l:'#ff8f8f',w:'#fff',k:'#17122b',m:'#6e0d1a',c:'#ff7b7b'
 function inky(f){const c=document.createElement('canvas');c.width=c.height=14;const g=c.getContext('2d');
   const face=HEAD.map(x=>x.replace(/[^.l]/g,'o').split(''));
   for(const [x,y,rows] of HAPPY)rows.forEach((row,j)=>[...row].forEach((ch,i)=>{if(ch!=='.')face[y+j][x+i]=ch}));
-  [face.map(r=>r.join('')),ARMS[f]].forEach((rows,k)=>rows.forEach((row,j)=>[...row].forEach((ch,i)=>{if(OPAL[ch]){g.fillStyle=OPAL[ch];g.fillRect(i,j+k*10,1,1)}})));return c.toDataURL()}
-const fr=[inky(0),inky(1)],img=document.getElementById('inky');img.src=fr[0];
+  [face.map(r=>r.join('')),ARMS[f]].forEach((rows,k)=>rows.forEach((row,j)=>[...row].forEach((ch,i)=>{if(OPAL[ch]){g.fillStyle=OPAL[ch];g.fillRect(i,j+k*10,1,1)}})));return c}
+const INKY=[inky(0),inky(1)],fr=INKY.map(c=>c.toDataURL()),img=document.getElementById('inky');img.src=fr[0];
 const l=document.createElement('link');l.rel='icon';l.href=fr[0];document.head.appendChild(l);
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 if(!calm){let f=0;setInterval(()=>img.src=fr[f^=1],420)}
+// pixel-art scenes for each game, drawn at 4x so they stay crisp
+const Z=4;
+function kit(g,W,H){
+  const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)},P=(x,y,c)=>R(x,y,1,1,c);
+  const D=[[0,.5],[.75,.25]];
+  const bands=(y0,y1,cols)=>{const n=cols.length-1;for(let y=y0;y<y1;y++){const v=(y-y0)/Math.max(1,y1-y0-1)*n,i=Math.floor(v),f=v-i;for(let x=0;x<W;x++)P(x,y,cols[Math.min(n,i+(f>D[y&1][x&1]?1:0))])}};
+  const E=(cx,cy,rx,ry,c)=>{for(let y=-ry;y<=ry;y++){const h=Math.round(rx*Math.sqrt(Math.max(0,1-(y/ry)**2)));R(cx-h,cy+y,2*h+1,1,c)}};
+  const S=(rows,pal,x,y)=>rows.forEach((r,j)=>[...r].forEach((ch,i)=>{if(pal[ch])P(x+i,y+j,pal[ch])}));
+  const ray=(x,sl,w,a)=>{for(let y=0;y<H;y++)R(x+y*sl,y,w,1,`rgba(200,255,245,${a*(1-y/H)})`)};
+  const inky=(x,y,t)=>g.drawImage(INKY[Math.floor(t*2.4)%2],Math.round(x),Math.round(y));
+  const weed=(x,h,t,y0=H)=>{for(let k=0;k<h;k++)P(x+Math.round(Math.sin(k*.55+t*2+x)*1.2),y0-1-k,k&2?'#3fbf7f':'#2f9e6a')};
+  const fish=(x,y,c)=>S(['.ccc.c','ckcccc','.ccc.c'],{c,k:'#17122b'},x,y);
+  const bub=(x,y)=>{P(x,y,'#dffcf6');P(x+1,y,'#dffcf699');P(x,y+1,'#dffcf699')};
+  return{R,P,bands,E,S,ray,inky,weed,fish,bub,W,H};
+}
+const SEA=['#6fe8d6','#45c8c4','#2aa3b4','#1d7f9a','#155f80','#0f4566','#0a3152','#07213a'];
+const SCENES={
+infinitian:{W:96,H:48,bg(k){const{R,bands,E,ray}=k;bands(0,48,SEA);ray(8,.5,4,.14);ray(36,.5,7,.1);ray(70,.5,3,.13);
+  E(14,48,11,3,'#0f3242');E(82,49,16,4,'#0f3242');E(52,48,7,2,'#0c2a38');R(4,3,1,42,'#bff7ee44');for(let y=3;y<=45;y+=4)R(4,y,(y-3)%12?2:4,1,'#bff7ee88')},
+  fg(k,t){const{R,S,inky,weed,fish,bub}=k;[[18,12],[22,8],[26,10],[72,15],[78,9],[88,12]].forEach(([x,h])=>weed(x,h,t,46));
+    fish(100-(t*9)%124,10,'#ffc857');fish(100-(t*6+60)%124,33,'#ff9ec4');fish(100-(t*7+20)%124,40,'#9ff2ff');
+    const y=16+Math.round(Math.sin(t*1.4)*2);inky(41,y,t);
+    S(['k..','kk.','kkk','kk.','k..'],{k:'#ffc857'},6,y+5);for(let x=11;x<38;x+=3)R(x,y+7,2,1,'#ffc85766');
+    for(let i=0;i<6;i++){const p=(t*.45+i/6)%1;bub(44+(i%3)*3+Math.round(Math.sin(t*3+i)),y-1-p*(y-1))}
+    for(let i=0;i<4;i++){const p=(t*.3+i/4)%1;bub(62+i*7,46-p*46)}}},
+spree:{W:64,H:40,bg(k){const{R,bands,E}=k;bands(0,16,['#4b3a7e','#8a4f8f','#d06878','#f58a6a','#ffbf7a']);E(48,15,6,6,'#ffe2a0');E(48,15,4,4,'#fff4cf');
+  E(9,16,10,2,'#5a3f78');bands(16,40,['#45b4c8','#2a86a8','#1d6890','#134d74','#0c365a','#08263f']);R(0,16,64,1,'#9fe8f4');
+  R(43,18,10,1,'#ffe9a8aa');R(45,20,6,1,'#ffe9a877');R(46,22,4,1,'#ffe9a855');R(47,24,2,1,'#ffe9a833')},
+  fg(k,t){const{R,P,S,inky,weed,fish,bub}=k;const b=Math.round(Math.sin(t*2));
+    for(let i=0;i<7;i++){const x=(i*10+Math.floor(t*5))%64;R(x,17,2,1,'#d8fbff')}
+    R(13,12+b,22,1,'#b8773a');R(14,13+b,20,1,'#8a5528');R(15,14+b,18,1,'#6d4223');R(17,15+b,14,1,'#4e2f18');
+    R(23,2+b,1,10,'#3d2412');for(let j=0;j<9;j++){R(24,3+j+b,1+Math.floor(j*.8),1,'#fff6e6');P(24+Math.floor(j*.8),3+j+b,'#e2d2b8')}
+    let x0=31,y0=11+b;for(let j=0;j<=13;j++)P(x0+j,y0-Math.round(j*8/13),'#3d2412');
+    const hy=27+Math.round(Math.sin(t*1.3)*2);for(let y=4+b;y<hy;y++)P(44,y,'#e8f6ffaa');S(['..h','..h','h.h','.h.'],{h:'#e3e8ee'},42,hy);
+    weed(4,7,t);weed(8,5,t);weed(58,8,t);weed(61,5,t);
+    fish(70-(t*8)%80,33,'#ffc857');inky(25,22+Math.round(Math.sin(t*1.7)),t);
+    for(let i=0;i<3;i++){const p=(t*.4+i/3)%1;bub(30+i*3,36-p*18)}}},
+golf:{W:64,H:40,bg(k){const{R,P,bands,E,ray}=k;bands(0,40,['#6fe8d6','#45c8c4','#2aa3b4','#1d7f9a','#155f80']);ray(12,.4,4,.16);ray(40,.4,3,.12);
+  for(let y=28;y<40;y++){const h=Math.round(48*Math.sqrt(Math.max(0,1-((y-44)/16)**2)));for(let x=32-h;x<=32+h;x++)P(x,y,((x+(y>>1))>>2)&1?'#3aa865':'#2f9558')}
+  E(46,31,12,3,'#7fe8a0');E(46,30,10,1,'#9ff2b8');E(18,35,6,2,'#e8d49a');E(18,34,4,1,'#f6e6b8');E(46,31,2,1,'#0a3324');R(46,9,1,22,'#eafff8');
+  [[58,30],[60,28],[61,31]].forEach(([x,y])=>{R(x,y-4,1,4,'#ff7b9c');P(x-1,y-5,'#ff9eb8');P(x+1,y-5,'#ff9eb8')})},
+  fg(k,t){const{R,P,inky,bub}=k;
+    for(let c=0;c<9;c++){const w=Math.round(Math.sin(t*5-c*.7)*.7),h=Math.max(1,6-Math.floor(c*.65));R(47+c,9+Math.floor((6-h)/2)+w,1,h,c%2?'#ffc857':'#ffd77a');P(47+c,8+Math.floor((6-h)/2)+h+w,'#d99a2a')}
+    inky(3,15+Math.round(Math.sin(t*1.6)),t);for(let j=0;j<7;j++)P(15+Math.round(j*.6),23+j,'#b8c4cc');R(18,30,3,1,'#eef4f8');
+    const p=(t%3)/3;if(p<.8){const q=p/.8,bx=20+q*26,by=29-Math.sin(q*Math.PI)*15+q*1.5;R(bx,by,2,2,'#ffffff');P(bx+1,by+1,'#b8c8d2')}
+    else{const s=Math.floor(p*20)%2;P(44-s,27,'#fff6c0');P(48+s,27,'#fff6c0');P(46,25-s,'#fff6c0')}
+    for(let i=0;i<3;i++){const q=(t*.35+i/3)%1;bub(8+i*4,14-q*14)}}},
+plot:{W:64,H:40,bg(k){const{R,P,bands}=k;bands(0,40,['#2e3d94','#24307c','#1b2566','#141c50','#10163f']);
+  for(let x=14;x<62;x+=8)R(x,3,1,31,'#9aa6ff22');for(let y=10;y<34;y+=8)R(7,y,55,1,'#9aa6ff22');R(6,3,1,32,'#cfd6ff');R(6,34,56,1,'#cfd6ff');
+  for(let x=10;x<62;x+=5)R(x,35,1,2,'#cfd6ff88');
+  const G=[[7,30],[14,27],[22,25],[30,14],[38,19],[46,27],[54,22],[61,24]];for(let i=1;i<G.length;i++){const[a,b]=G[i-1],[c,d]=G[i];for(let x=a;x<c;x++)if(x%3<2)P(x,Math.round(b+(d-b)*(x-a)/(c-a)),'#7fd8ff')}},
+  fg(k,t){const{R,P,S}=k;const pts=[[7,30],[12,29],[18,28],[24,29],[29,22],[34,6],[38,21],[44,25],[50,22],[56,24],[61,23]];
+    const yAt=x=>{for(let i=1;i<pts.length;i++)if(x<=pts[i][0]){const[a,b]=pts[i-1],[c,d]=pts[i];return b+(d-b)*(x-a)/(c-a)}return pts.at(-1)[1]};
+    const xm=7+Math.min(1,(t%7)/4.5)*54;let prev=Math.round(yAt(7));
+    for(let x=7;x<=xm;x++){const y=Math.round(yAt(x));R(x,y+1,1,33-y,'#ffc85722');R(x,Math.min(y,prev),1,Math.abs(y-prev)+1,'#ffc857');R(x,Math.min(y,prev)+1,1,Math.abs(y-prev)+1,'#e0a030');prev=y}
+    if(xm>=34){const tw=Math.floor(t*4)%2;S(tw?['..s..','.sss.','sssss','.sss.','..s..']:['..s..','..s..','sssss','..s..','..s..'],{s:'#fff3c4'},32,0)}
+    if(xm<61){const x=Math.round(xm),y=Math.round(yAt(xm));P(x,y,'#17122b');P(x+1,y-1,'#f3d2a2');P(x+2,y-1,'#f3d2a2');P(x+1,y-2,'#f3d2a2');
+      for(let j=2;j<9;j++){P(x+j,y-j,'#ff7ac3');P(x+j+1,y-j,'#c0459a');P(x+j,y-j-1,'#ffb0de')}P(x+9,y-9,'#ffd0e0');P(x+10,y-9,'#e8a0b8');P(x+9,y-10,'#ffe0ea')}}},
+geo:{W:64,H:40,bg(k){const{P,bands}=k;bands(0,40,['#143f78','#0f3366','#0b2853','#081d3e','#05152e']);
+  [[4,5],[12,30],[58,6],[60,33],[52,14],[8,18],[44,3],[22,36]].forEach(([x,y])=>P(x,y,'#cfe6ff99'))},
+  fg(k,t){const{P,E,S,inky}=k;[[4,5],[58,6],[52,14],[22,36]].forEach(([x,y],i)=>{if((Math.floor(t*2)+i)%3==0){P(x-1,y,'#cfe6ff66');P(x+1,y,'#cfe6ff66');P(x,y-1,'#cfe6ff66');P(x,y+1,'#cfe6ff66')}});
+    const cx=28,cy=20,r=15;E(cx,cy,r+2,r+2,'#7fd8ff18');E(cx,cy,r+1,r+1,'#7fd8ff22');
+    const L=[[4,-7,5],[8,1,4],[6,9,3],[18,-9,4],[22,-2,5],[20,8,3],[31,-5,4],[35,4,5],[28,11,2],[13,4,2]];
+    for(let dy=-r;dy<=r;dy++){const w=Math.sqrt(r*r-dy*dy);for(let dx=-Math.floor(w);dx<=Math.floor(w);dx++){
+      const lon=Math.asin(Math.max(-1,Math.min(1,dx/(w+.3)))),mx=((lon*40/(2*Math.PI)+t*2.2)%40+40)%40;
+      let land=Math.abs(dy)>12;if(!land)for(const[lx,ly,lr]of L){let ddx=Math.abs(mx-lx);ddx=Math.min(ddx,40-ddx);if(ddx*ddx+(dy-ly)**2<=lr*lr){land=true;break}}
+      const lit=(-dx-dy)/r,ice=Math.abs(dy)>12;let c=ice?'#e8f6ff':land?'#5fd08a':'#2a7fc0';
+      if(lit>.7)c=ice?'#ffffff':land?'#9af0b4':'#5fb4ec';else if((dx+dy*.4)/r>.62)c=ice?'#b8d0e0':land?'#3a9a62':'#1a5a98';P(cx+dx,cy+dy,c)}}
+    const bo=Math.round(Math.abs(Math.sin(t*3))*3);P(34,14,'#0006');P(35,14,'#0006');
+    S(['.rrr.','rrwrr','rrrrr','.rrr.','..r..','..r..'],{r:'#e5383b',w:'#fff'},32,8-bo);P(33,9-bo,'#ff9a9a');
+    inky(47,20+Math.round(Math.sin(t*1.5)*2),t)}},
+wordle:{W:64,H:40,bg(k){k.bands(0,40,['#1f2c33','#162127','#10181d'])},
+  fg(k,t){const{R,S}=k;const F={C:['111','100','100','100','111'],O:['111','101','101','101','111'],R:['110','101','110','101','101'],A:['010','101','111','101','101'],L:['100','100','100','100','111'],E:['111','100','110','100','111'],N:['101','111','111','111','101']};
+    const W=['CORAL','CLEAN','OCEAN'],M=['yyxgx','yxggg','ggggg'],COL={g:['#58c45a','#8ae88a','#3a8f3e'],y:['#e0b13a','#ffd77a','#a87a1c'],x:['#5b666c','#7d8a92','#3f484d']};
+    const T=t%11;
+    for(let r=0;r<3;r++){const rs=.8+r*2.6;for(let c=0;c<5;c++){const x=5+c*11,y=2+r*12,ty=rs-1+c*.15,tf=rs+c*.3,ch=W[r][c];
+      const L=col=>S(F[ch].map(s=>s.replace(/1/g,'k')),{k:col},x+3,y+3);
+      if(T<ty){R(x,y,10,10,'#34414a');R(x+1,y+1,8,8,'#141d22')}
+      else if(T<tf){R(x,y,10,10,'#7d8a92');R(x+1,y+1,8,8,'#141d22');L('#eafff8')}
+      else if(T<tf+.24){const q=(T-tf)/.24,h=Math.max(1,Math.round(10*Math.abs(Math.cos(q*Math.PI)))),yy=y+Math.floor((10-h)/2),cc=q<.5?['#141d22','#7d8a92','#7d8a92']:COL[M[r][c]];R(x,yy,10,h,cc[0]);R(x,yy,10,1,cc[1]);R(x,yy+h-1,10,1,cc[2])}
+      else{const cc=COL[M[r][c]];R(x,y,10,10,cc[0]);R(x,y,10,1,cc[1]);R(x,y+9,10,1,cc[2]);L('#ffffff')}}}}},
+erk:{W:64,H:40,bg(k){const{R,P,bands,E,S}=k;bands(0,32,['#4a1f33','#3a1a2a','#2c1420']);
+  for(let y=0;y<32;y++){const h=3+y*.55;R(34-h,y,2*h,1,'rgba(255,226,160,.07)')}
+  bands(32,40,['#9a6634','#7a4a26','#5e381d']);R(0,35,64,1,'#4a2c16');R(0,38,64,1,'#4a2c16');E(34,33,15,2,'rgba(255,226,160,.2)');
+  for(let x=0;x<10;x++)for(let y=0;y<40-Math.max(0,x-6)*2;y++)P(x,y,(x>>1)&1?'#9c1d22':'#c42b30');
+  for(let x=54;x<64;x++)for(let y=0;y<40-Math.max(0,57-x)*2;y++)P(x,y,(x>>1)&1?'#9c1d22':'#c42b30');
+  R(0,0,64,3,'#8a161c');for(let x=0;x<64;x+=6)E(x+3,3,3,1,'#8a161c');R(0,0,64,1,'#ffc85755');
+  S(['.....k.....','....kk.....','.....k.....','.....k.....','.....k.....','.....k.....','...bbkbb...','..hbbkbbb..','.hhbbkbbbd.','.hbbbkbbbd.','..hbbkbbd..','...bbkbd...','..hfbkbfd..','.hbfbkbfbd.','hhbbbkbbbdd','hbbbbkbbbbd','hbbbbkbbbbd','hbbbbbbbbbd','.hbbbbbbbd.','..bbkkkbd..','...bbbbd...','.....k.....','.....k.....'],
+    {k:'#2a160b',b:'#b0662a',h:'#d98c44',d:'#7a4018',f:'#2a160b'},29,10)},
+  fg(k,t){const{P,S,inky}=k;const s=Math.round(Math.sin(t*3)*4);for(let j=0;j<=20;j++){const x=22+s+j,y=25-Math.round(j*4/20);P(x,y,'#e8d9b0');P(x,y-1,'#5a3018')}
+    inky(10,19+Math.round(Math.sin(t*1.6)),t);
+    for(let i=0;i<3;i++){const p=(t*.45+i/3)%1;k.g.globalAlpha=1-p;S(['..kk.','..k.k','..k..','kkk..','kkk..'],{k:i%2?'#ffc857':'#ffe9a8'},42+i*5+Math.round(Math.sin(t*2+i)*1.5),17-p*16);k.g.globalAlpha=1}}}
+};
+{const arts=[...document.querySelectorAll('canvas.art')],live=new Set(),calm2=calm;
+ for(const c of arts){const sc=SCENES[c.dataset.art];c.width=sc.W*Z;c.height=sc.H*Z;const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.scale(Z,Z);
+   const b=document.createElement('canvas');b.width=sc.W*Z;b.height=sc.H*Z;const bg=b.getContext('2d');bg.scale(Z,Z);sc.bg(kit(bg,sc.W,sc.H));
+   const kk=kit(g,sc.W,sc.H);kk.g=g;c._draw=t=>{g.drawImage(b,0,0,sc.W,sc.H);sc.fg(kk,t)};c._draw(3.2)}
+ if(!calm2){const io=new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting?live.add(e.target):live.delete(e.target)));arts.forEach(a=>io.observe(a));
+   const t0=performance.now();setInterval(()=>{if(document.hidden)return;const t=(performance.now()-t0)/1000+3.2;live.forEach(c=>c._draw(t))},125)}}
 // the sea behind: light rays and bubbles
 {const sea=document.getElementById('sea');
 for(let i=0;i<5;i++){const r=document.createElement('div');r.className='ray';r.style.left=(i*22-5)+'vw';r.style.animationDelay=(-i*2)+'s';sea.appendChild(r)}
