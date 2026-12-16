@@ -81,7 +81,7 @@ const Golf = (() => {
     el('gcard').innerHTML = `${buddy('happy', 'Grab a club! The rarer the answer, the further I hit it.', 5)}
       <h2>DEEP GOLF</h2><p>Every answer is a swing: its depth is how far the ball flies, in metres. Land within <b>${CUP} m</b> of the pin to sink it,
       or within <b>${GREEN} m</b> to reach the green, where any answer putts it in. Too far and the next swing comes back. Nine holes, lowest score wins.</p>${legend()}
-      <div class="row modes"><button id="gtee">PLAY SOLO</button><button id="gfr" class="alt2">WITH FRIENDS</button></div><p><small>${best !== undefined ? 'Best round: ' + toPar(best) + ' · ' : ''}Rounds: ${store.get('dc-golf', {}).n || 0}<br>${freeToday() ? 'Your free round of the day is ready.' : 'Free round used today: the next one is a short ad.'}</small></p>`;
+      <div class="row modes"><button id="gtee">PLAY SOLO</button><button id="gfr" class="alt2">WITH FRIENDS</button></div><p><small>${best !== undefined ? 'Best round: ' + toPar(best) + ' · ' : ''}Rounds: ${store.get('dc-golf', {}).n || 0}${!ADS ? '' : freeToday() ? '<br>Your free round of the day is ready.' : '<br>Free round used today: the next one is a short ad.'}</small></p>`;
     el('gtee').onclick = () => { SFX.click(); play() };
     el('gfr').onclick = () => { SFX.click(); Lobby.open('golf') };
     el('gtee').focus();
@@ -115,12 +115,14 @@ const Golf = (() => {
 
   // One free round a day; after that a short rewarded ad (AdSense H5 games ads) starts the next one.
   // When no ad can be shown (not approved yet, an ad blocker, none to fill) the round just starts, so nobody gets locked out.
+  // ADS is off for now: every round is free and no ad is ever asked for. Set it to true once AdSense (with H5 games ads) is approved.
+  const ADS = false;
   window.adsbygoogle = window.adsbygoogle || [];
   const adBreak = o => window.adsbygoogle.push(o);
-  try { adBreak({ preloadAdBreaks: 'on', sound: 'on' }) } catch {}
-  const freeToday = () => store.get('dc-golf-free', '') !== dailyKey();
+  if (ADS) try { adBreak({ preloadAdBreaks: 'on', sound: 'on' }) } catch {}
+  const freeToday = () => !ADS || store.get('dc-golf-free', '') !== dailyKey();
   function play() {
-    if (freeToday()) { store.set('dc-golf-free', dailyKey()); return newRound() }
+    if (freeToday()) { if (ADS) store.set('dc-golf-free', dailyKey()); return newRound() }
     el('gtop').innerHTML = '';
     el('gcard').innerHTML = `${buddy('happy', "Another round? Watch a short ad and it's on me.", 4)}
       <p>Your free round of the day is used up. It comes back tomorrow.</p>
