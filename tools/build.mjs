@@ -1,7 +1,7 @@
 // Turns raw lists into the files the game loads, one per question: big/<question number>.json = ["name=other spelling", ...], best known first.
 // Usage: node tools/build.mjs RAW_DIR   (RAW_DIR has "<question>.json" files holding [[name, fame, [aliases]], ...])
 import fs from 'node:fs';
-const dir = process.argv[2], page = fs.readFileSync('index.html', 'utf8').split('\n');
+const dir = process.argv[2], page = fs.readFileSync('infinitian.html', 'utf8').split('\n');
 const at = page.findIndex(l => l.startsWith('const DATA=')), bigAt = page.findIndex(l => l.startsWith('const BIG='));
 const DATA = Function('return ' + page[at].slice(11).split('}, ROUNDS')[0] + '}')(), cats = Object.keys(DATA), MAX = 1200;
 const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/&/g, 'and').replace(/['’.]/g, '').replace(/-/g, ' ').replace(/\s+/g, ' ').trim().replace(/^the /, '');
@@ -11,7 +11,7 @@ const good = s => s.length >= 2 && s.length <= 40 && OK.test(s) && /\p{L}{2}/u.t
 // everyday short forms: "Ford Motor Company" -> "Ford", "Boston, Massachusetts" -> "Boston"
 const tail = /\s+(inc|ltd|limited|llc|plc|corp|corporation|co|company|group|holdings?|s\.?p\.?a|s\.?a|ag|gmbh|se|nv|motors?|motor company|motor corporation|automobiles?|automobile company|automotive|vehicles|cars|motorcycles)\.?$/i;
 const tidy = s => s.replace(/\s*\(.*?\)/g, '').split(',')[0].replace(/ (pdo|pgi|aop|dop)$/i, '').trim();
-// "Comté cheese" can be typed as "comté"; same word list as match() in index.html
+// "Comté cheese" can be typed as "comté"; same word list as match() in infinitian.html
 const KIND = /^(lake|mount|mt|river|fc|ac|as|ss|sc|cf|afc)\s+|\s+(national park and preserve|national park|shepherd dog|pepper|cheese|bread|shark|cloud|dance|pasta|ocean|sea|desert|river|lake|mountain|island|islands|city|cake|pie|tea|coffee|soda|candy|cereal|sandwich|language|soup|sauce|shoe|whale|dolphin|airlines?|airways|day|f\.?c\.?|dog|cat|horse)$/i;
 const PEOPLE = /painter|composer|philosopher|scientist|explorer|soccer player/;
 const REMOVE = { 'A rapper': ['George Floyd'],
@@ -53,7 +53,7 @@ cats.forEach((cat, i) => {
   fs.writeFileSync(`big/${i}.json`, JSON.stringify(out)); have.push(i);
   console.log(String(DATA[cat].length).padStart(4), '+', String(out.length).padStart(4), cat);
 });
-if (bigAt < 0) throw 'index.html has no "const BIG=" line';
+if (bigAt < 0) throw 'infinitian.html has no "const BIG=" line';
 page[bigAt] = `const BIG=new Set(${JSON.stringify(have.sort((a, b) => a - b))});`;
-fs.writeFileSync('index.html', page.join('\n'));
+fs.writeFileSync('infinitian.html', page.join('\n'));
 console.log(have.length, 'questions');

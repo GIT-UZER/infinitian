@@ -5,7 +5,7 @@ import fs from 'node:fs';
 const [out, ...only] = process.argv.slice(2), KEY = process.env.GEMINI_API_KEY, LIMIT = +(process.env.MAX_USD || 1), GOAL = 1000, BATCH = 120;
 if (!KEY || !out) { console.log('Needs GEMINI_API_KEY and an output folder.'); process.exit(1) }
 const URL_ = (process.env.GEMINI_URL || 'https://generativelanguage.googleapis.com/v1beta/openai') + '/chat/completions', MODEL = 'gemini-2.5-flash-lite';
-const line = fs.readFileSync('index.html', 'utf8').split('\n').find(l => l.startsWith('const DATA='));
+const line = fs.readFileSync('infinitian.html', 'utf8').split('\n').find(l => l.startsWith('const DATA='));
 const DATA = Function('return ' + line.slice(11).split('}, ROUNDS')[0] + '}')();
 // these have a fixed set of answers, so there is nothing to add
 const FIXED = /^(A US state|A country|A Greek letter|A NATO|A constellation|An? (NFL|NBA|MLB|NHL) team|A Canadian|A Shakespeare|A US president|A chemical|A landlocked|A Summer Olympics|A planet|A US state capital|A European capital|A capital city|A Pixar|A Chinese zodiac|A king or queen|A Roman emperor|A moon|A Taylor Swift|A Beatles|A Studio Ghibli|A US national park)/;

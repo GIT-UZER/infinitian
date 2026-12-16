@@ -1,9 +1,9 @@
 // Adds questions that open in every mode right away (no Daily Dive date): node tools/add.mjs tools/new-YYYY-MM-DD.txt
-// Same file format as tools/daily.mjs (question | answers, most obvious first). They go on the end of DATA in index.html
+// Same file format as tools/daily.mjs (question | answers, most obvious first). They go on the end of DATA in infinitian.html
 // and CATEGORIES in worker.js. Then push the site and deploy the worker.
 import fs from 'node:fs';
 const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/&/g, 'and').replace(/['’.]/g, '').replace(/-/g, ' ').replace(/\s+/g, ' ').trim().replace(/^the /, '');
-const lines = fs.readFileSync('index.html', 'utf8').split('\n'), at = lines.findIndex(l => l.startsWith('const DATA='));
+const lines = fs.readFileSync('infinitian.html', 'utf8').split('\n'), at = lines.findIndex(l => l.startsWith('const DATA='));
 const cut = lines[at].indexOf('}, ROUNDS'), D = Function('return ' + lines[at].slice(11, cut + 1))();
 const qs = fs.readFileSync(process.argv[2], 'utf8').split('\n').filter(l => l.trim() && l[0] !== '#');
 let total = 0;
@@ -17,7 +17,7 @@ for (const l of qs) {
   D[q] = out; total += out.length;
 }
 lines[at] = 'const DATA=' + JSON.stringify(D) + lines[at].slice(cut + 1);
-fs.writeFileSync('index.html', lines.join('\n'));
+fs.writeFileSync('infinitian.html', lines.join('\n'));
 const w = fs.readFileSync('worker.js', 'utf8').split('\n'), c = w.findIndex(l => l.startsWith('const CATEGORIES ='));
 w[c] = 'const CATEGORIES = ' + JSON.stringify(Object.keys(D)).replace(/","/g, '", "') + w[c].slice(w[c].lastIndexOf(']') + 1);
 fs.writeFileSync('worker.js', w.join('\n'));

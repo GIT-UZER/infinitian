@@ -3,7 +3,7 @@
 // Usage: node tools/answers.mjs
 import fs from 'node:fs';
 const API = 'https://deepcut-answers.logankao99.workers.dev';
-const line = fs.readFileSync('index.html', 'utf8').split('\n').find(l => l.startsWith('const DATA='));
+const line = fs.readFileSync('infinitian.html', 'utf8').split('\n').find(l => l.startsWith('const DATA='));
 const cats = Object.keys(Function('return ' + line.slice(11).split('}, ROUNDS')[0] + '}')());
 const r = await fetch(API + '/answers.json?fresh=' + Date.now(), { signal: AbortSignal.timeout(30000) });
 if (!r.ok) throw new Error('server said ' + r.status);

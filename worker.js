@@ -88,7 +88,7 @@ export default {
 const LIVE = `Be generous, like a fun party game host: accept answers that are loose, broad or a bit of a stretch but still defensible
 (for example "steak" for a breakfast food). Fictional answers that fit are fine. Read every category broadly: niche picks, small or local ones, parts, sub-types and close relatives all count
 (for example a company that only makes car parts counts as a car brand). Reject only answers that are clearly wrong, nonsense, or have nothing to do with the category.`;
-// questions whose list already has every right answer, so the AI is never asked about them (same list as in index.html)
+// questions whose list already has every right answer, so the AI is never asked about them (same list as in infinitian.html)
 const NO_JUDGE = new Set(["A US state","A country in Africa","A country in Europe","A country in Asia","A country in South America","A US state capital","A chemical element","A Greek letter","A Canadian province or territory","A US president (last name)","A landlocked country","A Summer Olympics host city","A Winter Olympics host city","A planet or dwarf planet","A European capital city","A country in North America or the Caribbean","A country in Oceania","A Chinese zodiac animal","A capital city in Africa","A capital city in Asia","A country with the letter L in its name"]);
 async function check(req, env, cors) {
   const out = (body, status = 200) => new Response(body ? JSON.stringify(body) : null, { status, headers: { ...cors, 'content-type': 'application/json' } });
@@ -194,7 +194,7 @@ const siteGet = async path => { const r = await fetch(SITE + path, { cf: { cache
 let tables = null;
 async function lists() {
   if (tables && Date.now() - tables.at < 600e3) return tables;
-  const html = await (await siteGet('index.html')).text();
+  const html = await (await siteGet('infinitian.html')).text();   // Infinitian's page (index.html is the games homepage now)
   const line = html.split('\n').find(l => l.startsWith('const DATA='));
   const data = JSON.parse(line.slice(11).split('}, ROUNDS')[0] + '}');
   const big = new Set(JSON.parse(html.match(/const BIG=new Set\((\[[^\]]*\])\)/)[1]));
