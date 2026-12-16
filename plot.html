@@ -53,6 +53,7 @@ body.menu #side{transform:none}body.menu #scrim{display:block}
 #side a:hover,#side a[aria-current]{border-color:var(--line);background:#4fd6b822}
 #side #close{align-self:flex-end;width:36px;height:36px;padding:0;background:none;border:0;box-shadow:none;color:var(--text);font-size:1.6rem}
 .blankbtn{margin-top:auto;font-size:.85rem;padding:8px;background:none;color:#9fcfc4;border:2px solid #4fd6b855;box-shadow:none}
+.kind{display:inline-block;margin:2px 0 6px;padding:2px 10px;border:2px solid var(--gold);color:var(--gold);font-size:.85rem}
 </style><script data-goatcounter="https://logdegret.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script></head><body>
 <button id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="side">&#9776;</button>
 <div id="scrim"></div>
@@ -97,7 +98,7 @@ const tone=(f,d,o={})=>{try{ac=ac||new AudioContext();const t=ac.currentTime+(o.
 
 // ---------- the data: plot.json, made by tools/plot-data.mjs ----------
 let DATA=null;
-const load=()=>DATA?Promise.resolve(DATA):fetch('plot.json?v=12161').then(r=>r.json()).then(d=>{
+const load=()=>DATA?Promise.resolve(DATA):fetch('plot.json?v=12164').then(r=>r.json()).then(d=>{
   const [y,m]=d.from.split('-').map(Number);
   d.month=i=>{const k=(m-1)+i;return['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][k%12]+' '+(y+Math.floor(k/12))};
   d.y0=y;d.m0=m;d.n=d.topics[0].v.length;return DATA=d});
@@ -106,6 +107,7 @@ const ROUNDS=5,SECS=45;
 // ---------- scoring ----------
 // shape: how well the lines rise and fall together (correlation); close: how near the drawn line is, judged
 // against simply drawing a flat line at the typical level; peak: how near your highest month is to the real busiest month.
+// All three are forgiving, and the total is curved up (a half-right line scores about 600, not 500).
 function fillIn(g){
   const n=g.length,idx=[];g.forEach((v,i)=>{if(v!=null)idx.push(i)});
   if(!idx.length)return null;
@@ -123,10 +125,10 @@ function score(guess,real){
   const shape=dg>0&&dr>0?Math.max(0,num/Math.sqrt(dg*dr)):0;
   const med=real.slice().sort((a,b)=>a-b)[n>>1],base=mean(real.map(x=>Math.abs(x-med)));
   const mae=mean(g.map((x,i)=>Math.abs(x-real[i])));
-  const close=Math.max(0,1-mae/(2*base+6));
+  const close=Math.max(0,1-mae/(3*base+14));
   const rp=real.indexOf(100),gp=g.indexOf(Math.max(...g));
-  const peak=Math.max(0,1-Math.abs(gp-rp)/24);
-  return{pts:Math.round(1000*(.45*shape+.35*close+.2*peak)),shape,close,peak,g,gp};
+  const peak=Math.max(0,1-Math.abs(gp-rp)/36);
+  return{pts:Math.round(1000*Math.min(1,.45*shape+.35*close+.2*peak)**.75),shape,close,peak,g,gp};
 }
 
 // ---------- the chart ----------
@@ -196,7 +198,7 @@ async function start(){
 function ask(){
   topic=run[round];guess=new Array(DATA.n).fill(null);done=false;lastI=-1;
   app.innerHTML=`${hud()}
-  <div class="panel">${buddy('think',`How often was this looked up?`,4)}<h2>${esc(topic.name)}</h2><small>Monthly Wikipedia page views, ${DATA.month(0)} to ${DATA.month(DATA.n-1)}</small></div>
+  <div class="panel">${buddy('think',`How often was this looked up?`,4)}<h2>${esc(topic.name)}</h2>${topic.kind?`<div class="kind">Hint: ${esc(topic.kind)}</div>`:''}<small>Monthly Wikipedia page views, ${DATA.month(0)} to ${DATA.month(DATA.n-1)}</small></div>
   <div id="chartwrap"><canvas id="chart" aria-label="Chart: drag across it to draw your line"></canvas><div class="hint">Drag across the chart to draw your line</div></div>
   <div class="row" id="btns"><button id="clear" class="alt">CLEAR</button><button id="done" disabled>THAT'S MY PLOT</button></div><div class="panel" id="result" hidden></div>`;
   setupChart();
