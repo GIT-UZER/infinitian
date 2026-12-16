@@ -22,11 +22,11 @@ const Golf = (() => {
     { name: 'SHIPWRECK BAY', water: '#123a5c', fog: [18, 180], sky: '#8fc4e8', gnd: '#151a22', hemi: 1.2, sun: .9, shafts: .1, bub: '#cfe8f4',
       sand: ['#8f8a7a', '#5a5650'], fair: ['#2c7a6a', '#256b5c'], rough: '#355a50', green: '#58c9a8', rock: '#4a5560', rocks: 50,
       coral: ['#ff7bac', '#c58bff'], corals: 24, kelp: '#3f7a4c', kelps: 30, kelpH: [5, 12], fish: 8, wreck: true },
-    { name: 'THE ABYSS', water: '#04071a', fog: [12, 150], sky: '#4a4aa0', gnd: '#05050c', hemi: .8, sun: .15, shafts: 0, bub: '#7fd8ff',
-      sand: ['#232038', '#17142a'], fair: ['#1d3f52', '#18364a'], rough: '#1a2a3a', green: '#2a6a7a', rock: '#252438', rocks: 50,
+    { name: 'THE ABYSS', water: '#0b1238', fog: [30, 200], sky: '#8f9cff', gnd: '#1a1a3a', hemi: 1.7, sun: .7, shafts: .04, bub: '#7fd8ff',
+      sand: ['#3e3a66', '#2c2850'], fair: ['#2b6a86', '#255d78'], rough: '#2a4466', green: '#46b8c8', rock: '#3c3a5e', rocks: 40,
       coral: ['#5fe0d0', '#c58bff', '#ff7ac3'], corals: 40, glowCoral: true, kelp: '#1f3a4a', kelps: 10, kelpH: [4, 9], fish: 0, lights: true },
-    { name: 'VOLCANIC VENTS', water: '#2b1418', fog: [16, 170], sky: '#ff9a6a', gnd: '#1a0a08', hemi: 1.1, sun: .5, shafts: .05, bub: '#ffd8b0',
-      sand: ['#3b3433', '#2a2322'], fair: ['#4a5a3a', '#3f4f32'], rough: '#3a3a30', green: '#7aa860', rock: '#1e1a1a', rocks: 80,
+    { name: 'VOLCANIC VENTS', water: '#3d1c1e', fog: [24, 200], sky: '#ffb08a', gnd: '#2a1410', hemi: 1.6, sun: .9, shafts: .06, bub: '#ffd8b0',
+      sand: ['#5a4c48', '#463a37'], fair: ['#5c7046', '#52653e'], rough: '#4a4a3a', green: '#94c470', rock: '#2e2828', rocks: 60,
       coral: ['#ff9f43'], corals: 6, kelp: '#5a4a2a', kelps: 6, kelpH: [3, 6], fish: 4, lava: true },
     { name: 'FROZEN SHELF', water: '#3c7fa8', fog: [25, 220], sky: '#e8fbff', gnd: '#5a7a90', hemi: 1.8, sun: 1.2, shafts: .2, bub: '#ffffff',
       sand: ['#dfeff7', '#b8d4e4'], fair: ['#5ab0c0', '#4fa2b2'], rough: '#8ac4d4', green: '#9ff0f0', rock: '#a8d8ec', rocks: 40,
@@ -424,8 +424,8 @@ const Golf = (() => {
         const dot = new T.SphereGeometry(.28, 6, 4);
         for (let z = 6; z > -L - 30; z -= 7) for (const sx of [-10.5, 10.5]) { const m = add(new T.Mesh(dot, glow[0])); m.position.set(sx, .3, z) }
         for (let i = 0; i < 70; i++) {
-          const [x, , z] = spot(12, 60), m = add(new T.Mesh(new T.SphereGeometry(.2 + r() * .5, 6, 4), glow[i % 3]));
-          m.position.set(x, 2 + r() * 22, z); m.userData.float = r() * 6; bob.push(m);
+          const [x, , z] = spot(12, 60), m = add(new T.Mesh(new T.SphereGeometry(.15 + r() * .3, 6, 4), glow[i % 3]));
+          m.position.set(x, 7 + r() * 20, z); m.userData.float = r() * 6; bob.push(m);
         }
       }
       if (M.lava) {   // glowing cracks, and vents puffing up hot water
