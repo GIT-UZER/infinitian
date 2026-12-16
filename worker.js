@@ -461,6 +461,7 @@ const GAMES = {                // seconds per round, rounds, most points a round
   spree: { secs: TURN_MS / 1000, rounds: 0, max: 0, turns: true },   // Fishing Spree: duel rules for up to 8
   phone: { secs: 60, rounds: 0, max: 100, chain: true },   // Erk-Phone: telephone with tunes, one round per player
   golf: { secs: 150, rounds: 6, max: 5 },   // Deep Golf: one hole per round, scored in Stableford points (par = 2, birdie = 3...)
+  plot: { secs: 45, rounds: 5, max: 1000 },   // Draw the Plot: draw a topic's page views over the years, up to 1000 for a perfect line
 };
 // ---- Erk-Phone ----
 // Everyone starts a tune in round 1. In each later round every player copies the newest tune of the next chain, so each

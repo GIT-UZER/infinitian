@@ -6,7 +6,7 @@
 // Infinitian's lobby game is Fishing Spree: it passes turn(state, actions), and modes lists older games it can still join by link.
 const Lobby = (() => {
   const API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://localhost:8787' : 'https://deepcut-answers.logankao99.workers.dev';
-  const GAMES = { dive: ['Infinitian', 'index.html', '7 questions, rarest answers win'], spree: ['Fishing Spree', 'index.html', 'take turns naming answers with no repeats. Too slow and the hook gets you'], golf: ['Deep Golf', 'index.html', '6 holes, the same course for everyone, most Stableford points win'], geo: ['Geo Dive', 'geo.html', '5 places, closest pins win'], wordle: ['Infinite Wordle', 'wordle.html', '3 words, fewest guesses win'], phone: ['Erk-Phone', 'erk-phone.html', 'pass tunes around and copy them from memory'] };
+  const GAMES = { dive: ['Infinitian', 'infinitian.html', '7 questions, rarest answers win'], spree: ['Fishing Spree', 'infinitian.html', 'take turns naming answers with no repeats. Too slow and the hook gets you'], golf: ['Deep Golf', 'infinitian.html', '6 holes, the same course for everyone, most Stableford points win'], geo: ['Geo Dive', 'geo.html', '5 places, closest pins win'], wordle: ['Infinite Wordle', 'wordle.html', '3 words, fewest guesses win'], phone: ['Erk-Phone', 'erk-phone.html', 'pass tunes around and copy them from memory'], plot: ['Draw the Plot', 'plot.html', '5 topics, draw how often each was looked up, closest lines win'] };
   const MEDAL = ['🥇', '🥈', '🥉'];
   let cfg, ws, st = null, code = '', leaving = false, tries = 0, note = '', poll, shown = '', ends = 0, autoEnds = 0, lastPhase = '', wantPub = true, solo = false, tipNo = null, want = null;   // want: the game a page with several asked for (Infinitian: spree or golf)   // solo: off playing a run while the party fills up
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -91,7 +91,7 @@ body.inparty #pstrip{display:flex}body.inparty #app{padding-top:58px}
     if (cfg.modes) cfg.game = want && has(want) ? want : cfg.modes[0];
     st = null; code = ''; shown = 'menu'; mode('full');
     if (sea()) return spreeMenu();
-    box.innerHTML = `<div class="pb">${face('wow', cfg.game === 'golf' ? 'Who wants to play a round?' : 'Who wants to dive together?')}<h2>${cfg.game === 'golf' ? 'DEEP GOLF' : 'LOBBIES'}</h2>
+    box.innerHTML = `<div class="pb">${face('wow', cfg.game === 'golf' ? 'Who wants to play a round?' : cfg.game === 'plot' ? 'Who wants to draw with me?' : 'Who wants to dive together?')}<h2>${cfg.game === 'golf' ? 'DEEP GOLF' : 'LOBBIES'}</h2>
       <p><small>${GAMES[cfg.game][0]}: ${GAMES[cfg.game][2]}. Up to 8 players.</small></p>
       <p><input id="pn" maxlength="14" aria-label="Your nickname" placeholder="nickname" autocomplete="off" value="${esc(get('dc-nick', ''))}"></p>
       <p><small>Other players see your nickname, so don't use your real name.</small></p>
@@ -163,7 +163,7 @@ body.inparty #pstrip{display:flex}body.inparty #app{padding-top:58px}
 
   // ---- screens ----
   const ranked = () => st.players.map((p, i) => ({ ...p, i })).sort((a, b) => b.score - a.score);
-  const unit = () => cfg.game === 'wordle' || cfg.game === 'golf' ? ' pts' : ' m';
+  const unit = () => ['wordle', 'golf', 'plot'].includes(cfg.game) ? ' pts' : ' m';
   const rows = reveal => ranked().map((p, k) => `<li class="${p.i === st.you ? 'me' : ''} ${p.online ? '' : 'off'}"><span>${MEDAL[k] || k + 1 + '.'} ${esc(p.name)}${p.i === st.you ? ' (you)' : ''}${p.online ? '' : ' (left)'}${reveal ? `<small>${p.res && p.res.label ? esc(p.res.label) : 'no answer'}</small>` : ''}</span><b>${reveal ? `<small>+${p.res ? p.res.pts : 0}</small>` : ''}${p.score}${unit()}</b></li>`).join('');
   function render() {
     const s = st, isHost = s.host === s.you, was = lastPhase; lastPhase = s.phase;
@@ -223,7 +223,7 @@ body.inparty #pstrip{display:flex}body.inparty #app{padding-top:58px}
     }
     shown = key; mode('full');
     const top = ranked()[0], won = top && top.i === s.you;
-    box.innerHTML = `<div class="pb">${face(won ? 'star' : 'happy', won ? (s.game === 'golf' ? 'You win! Best golfer in the sea!' : 'You win! Deepest diver of all!') : esc(top ? top.name : '') + ' takes it. Rematch?')}<h2>${won ? 'YOU WIN!' : 'GAME OVER'}</h2><ul>${rows()}</ul>
+    box.innerHTML = `<div class="pb">${face(won ? 'star' : 'happy', won ? (s.game === 'golf' ? 'You win! Best golfer in the sea!' : s.game === 'plot' ? 'You win! You can read the internet!' : 'You win! Deepest diver of all!') : esc(top ? top.name : '') + ' takes it. Rematch?')}<h2>${won ? 'YOU WIN!' : 'GAME OVER'}</h2><ul>${rows()}</ul>
       ${isHost ? '<button id="pa">PLAY AGAIN</button>' : '<p><small>The host can start another game.</small></p>'}<button id="px" class="alt">LEAVE</button></div>`;
     if ($$('pa')) $$('pa').onclick = () => send({ t: 'again' });
     $$('px').onclick = leave;

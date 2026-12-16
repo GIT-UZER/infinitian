@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4125872061932966" crossorigin="anonymous"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Draw the Plot — Infinitian</title>
+<meta name="description" content="Draw how often a topic was looked up each month since 2016, then see the real line from Wikipedia's page views. Play alone or with friends at the same time.">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#06171c;--panel:#0b2a30ee;--line:#4fd6b8;--gold:#ffc857;--text:#eafff8;--you:#7fd8ff}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--ink);color:var(--text);font-family:'Pixelify Sans',ui-monospace,monospace;letter-spacing:1.5px;word-spacing:4px}
+input,textarea,button{letter-spacing:inherit;word-spacing:inherit}
+body{background:radial-gradient(ellipse at top,#0d3b42 0%,var(--ink) 70%) fixed}
+#app{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;padding:56px 10px 16px;gap:10px;text-align:center}
+h1{margin:0;font-size:clamp(1.8rem,7vw,2.6rem);line-height:1;text-shadow:4px 4px 0 #0009}h1 span{color:var(--gold)}
+h2{margin:4px 0;font-size:clamp(1.4rem,5.5vw,2rem);line-height:1.1;color:var(--gold);text-shadow:3px 3px 0 #0009}
+.panel{background:var(--panel);border:3px solid var(--line);box-shadow:6px 6px 0 #0008;padding:12px 16px;width:100%;max-width:900px;animation:drop .35s steps(6) both}
+@keyframes drop{from{opacity:0;transform:translateY(-20px)}}
+.hud{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.chip{background:var(--panel);border:3px solid var(--line);padding:3px 10px;min-width:84px;font-size:.8rem}
+.chip b{display:block;font-size:1.3rem;color:var(--gold)}
+button{font:inherit;font-weight:700;font-size:1.1rem;border-radius:0;border:3px solid var(--gold);background:var(--gold);color:#2a1a00;padding:10px 18px;cursor:pointer;box-shadow:0 5px 0 #8a6414}
+button:active{transform:translateY(4px);box-shadow:0 1px 0 #8a6414}
+button:disabled{opacity:.45;cursor:default;transform:none;box-shadow:0 5px 0 #8a6414}
+button.alt{background:transparent;color:var(--gold);box-shadow:0 5px 0 #8a641455}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+small{display:block;color:#9fcfc4}
+p{margin:8px 0;line-height:1.45}
+#chartwrap{position:relative;width:100%;max-width:900px;border:3px solid var(--line);box-shadow:6px 6px 0 #0008;background:#071f25;touch-action:none}
+#chart{display:block;width:100%;height:min(340px,46vh);cursor:crosshair}
+#chartwrap.done #chart{cursor:default}
+#chartwrap .hint{position:absolute;left:0;right:0;top:40%;font-size:1rem;color:#eafff8aa;pointer-events:none;text-shadow:1px 1px 0 #000}
+.key{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;font-size:.9rem;margin-top:4px}
+.key i{display:inline-block;width:18px;height:5px;vertical-align:middle;margin-right:6px}
+.big{font-size:2.6rem;font-weight:700;color:var(--c,var(--gold))}
+.res{list-style:none;padding:0;margin:8px 0;text-align:left}
+.res li{display:flex;justify-content:space-between;gap:10px;padding:5px 0 5px 8px;border-left:8px solid var(--c,var(--line));border-bottom:2px dashed #4fd6b833}
+.res li b{color:var(--gold);white-space:nowrap}
+.buddy{display:flex;align-items:center;justify-content:center;gap:12px;margin:2px 0}
+.say{position:relative;background:#eafff8;color:#06171c;padding:8px 12px;margin:0;max-width:340px;text-align:left;box-shadow:4px 4px 0 #0008}
+.say:before{content:'';position:absolute;left:-10px;top:50%;margin-top:-6px;border:6px solid transparent;border-right-color:#eafff8;border-left:0}
+.octo{width:calc(14px*var(--s,4));height:calc(14px*var(--s,4));image-rendering:pixelated}
+.bob{animation:bob 1.6s steps(4) infinite}@keyframes bob{50%{transform:translateY(-4px)}}
+@media (prefers-reduced-motion:reduce){.bob,.panel{animation:none}}
+footer{font-size:.75rem;color:#9fcfc4;max-width:640px}
+footer a{color:#9fcfc4}
+/* menu */
+#burger{position:fixed;top:8px;left:8px;z-index:20;width:42px;height:42px;padding:0;font-size:1.4rem;line-height:1}
+#scrim{position:fixed;inset:0;z-index:21;background:#0009;display:none}
+#side{position:fixed;top:0;left:0;bottom:0;z-index:22;width:240px;background:#0b2a30;border-right:3px solid var(--line);padding:14px;transform:translateX(-105%);transition:transform .2s steps(4);display:flex;flex-direction:column;gap:6px}
+body.menu #side{transform:none}body.menu #scrim{display:block}
+#side h3{margin:0 0 8px;display:flex;align-items:center;gap:8px;color:var(--gold)}
+#side a{color:var(--text);text-decoration:none;padding:8px;border:2px solid transparent}
+#side a:hover,#side a[aria-current]{border-color:var(--line);background:#4fd6b822}
+#side #close{align-self:flex-end;width:36px;height:36px;padding:0;background:none;border:0;box-shadow:none;color:var(--text);font-size:1.6rem}
+.blankbtn{margin-top:auto;font-size:.85rem;padding:8px;background:none;color:#9fcfc4;border:2px solid #4fd6b855;box-shadow:none}
+</style><script data-goatcounter="https://logdegret.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script></head><body>
+<button id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="side">&#9776;</button>
+<div id="scrim"></div>
+<nav id="side" aria-label="Games"><button type="button" id="close" aria-label="Close menu">&times;</button><h3><img id="menuocto" class="octo" alt="" style="--s:2">GAMES</h3>
+<a href="./">All games</a><a href="infinitian.html">Infinitian</a><a href="geo.html">Geo Dive</a><a href="wordle.html">Infinite Wordle</a><a href="erk-phone.html">Erk-Phone</a><a href="plot.html" aria-current="page">Draw the Plot</a><button type="button" id="blank" class="blankbtn">Open in about:blank</button></nav>
+<main id="app"></main>
+<script src="lobby.js?v=12163"></script>
+<script>
+const $=id=>document.getElementById(id),app=$('app');
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pick=a=>a[Math.random()*a.length|0];
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+
+// ---------- Inky, drawn in pixels ----------
+const HEAD=['....oooooo....','..oolloooooo..','.oollooooooooo','.oooooooooooo.','oowwooooowwooo','oowkooooowkooo','oowwooooowwooo','ooooommmooooo.','.oooooooooooo.','..oooooooooo..'];
+const ARMS=[['.oo.oo..oo.oo.','oo..oo..oo..oo','o...o....o...o','oo..oo..oo..oo'],['.oo.oo..oo.oo.','.oo.oo..oo.oo.','..o..o..o..o..','.oo.oo..oo.oo.']];
+const FACES={
+  idle:[[2,4,['ww','wk','ww']],[9,4,['ww','wk','ww']],[5,7,['mmm']]],
+  think:[[2,4,['wk','ww','ww']],[9,4,['wk','ww','ww']],[6,7,['mm']]],
+  happy:[[1,5,['.kk.','k..k']],[8,5,['.kk.','k..k']],[5,7,['m..m','.mm.']],[1,7,['cc']],[11,7,['cc']]],
+  wow:[[1,3,['www','wkw','www']],[9,3,['www','wkw','www']],[6,7,['mm','mm']]],
+  star:[[1,3,['.y.','yyy','.y.']],[9,3,['.y.','yyy','.y.']],[5,7,['m..m','.mm.']],[1,7,['cc']],[11,7,['cc']]],
+  sad:[[2,4,['ww','ww','wk']],[9,4,['ww','ww','wk']],[5,8,['.mm.','m..m']],[2,7,['t']]]
+};
+const OPAL={o:'#e5383b',l:'#ff8f8f',w:'#fff',k:'#17122b',m:'#6e0d1a',c:'#ff7b7b',t:'#7fd8ff',y:'#ffc857'};
+const faces={},faceOf=m=>faces[m]||(faces[m]=(()=>{const r=HEAD.map(x=>x.replace(/[^.l]/g,'o').split(''));
+  for(const [x,y,rows] of FACES[m]||FACES.idle)rows.forEach((row,j)=>[...row].forEach((c,i)=>{if(c!=='.')r[y+j][x+i]=c}));return r.map(a=>a.join(''))})());
+const octoURL={};
+function octoSrc(m,f){const key=m+f;if(octoURL[key])return octoURL[key];
+  const c=document.createElement('canvas');c.width=c.height=14;const g=c.getContext('2d');
+  const put=(rows,y)=>rows.forEach((row,j)=>[...row].forEach((ch,i)=>{if(OPAL[ch]){g.fillStyle=OPAL[ch];g.fillRect(i,y+j,1,1)}}));
+  put(faceOf(m),0);put(ARMS[f],10);return octoURL[key]=c.toDataURL()}
+let octoF=0;
+const octo=(m='idle',sz=5)=>`<img class="octo bob" data-m="${m}" src="${octoSrc(m,0)}" alt="" aria-hidden="true" style="--s:${sz}">`;
+const buddy=(m,line,sz=5)=>`<div class="buddy">${octo(m,sz)}${line?`<p class="say">${line}</p>`:''}</div>`;
+if(!still)setInterval(()=>{octoF^=1;document.querySelectorAll('img.octo').forEach(i=>i.src=octoSrc(i.dataset.m,octoF))},420);
+
+// ---------- sound ----------
+let ac=null;
+const tone=(f,d,o={})=>{try{ac=ac||new AudioContext();const t=ac.currentTime+(o.at||0),os=ac.createOscillator(),g=ac.createGain();os.type=o.type||'square';os.frequency.setValueAtTime(f,t);if(o.to)os.frequency.exponentialRampToValueAtTime(o.to,t+d);g.gain.setValueAtTime(o.vol||.06,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);os.connect(g).connect(ac.destination);os.start(t);os.stop(t+d)}catch{}};
+
+// ---------- the data: plot.json, made by tools/plot-data.mjs ----------
+let DATA=null;
+const load=()=>DATA?Promise.resolve(DATA):fetch('plot.json?v=12161').then(r=>r.json()).then(d=>{
+  const [y,m]=d.from.split('-').map(Number);
+  d.month=i=>{const k=(m-1)+i;return['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][k%12]+' '+(y+Math.floor(k/12))};
+  d.y0=y;d.m0=m;d.n=d.topics[0].v.length;return DATA=d});
+const ROUNDS=5,SECS=45;
+
+// ---------- scoring ----------
+// shape: how well the lines rise and fall together (correlation); close: how near the drawn line is, judged
+// against simply drawing a flat line at the typical level; peak: how near your highest month is to the real busiest month.
+function fillIn(g){
+  const n=g.length,idx=[];g.forEach((v,i)=>{if(v!=null)idx.push(i)});
+  if(!idx.length)return null;
+  const out=g.slice();
+  for(let i=0;i<idx[0];i++)out[i]=g[idx[0]];
+  for(let i=idx.at(-1)+1;i<n;i++)out[i]=g[idx.at(-1)];
+  for(let k=0;k+1<idx.length;k++){const a=idx[k],b=idx[k+1];for(let i=a+1;i<b;i++)out[i]=g[a]+(g[b]-g[a])*(i-a)/(b-a)}
+  return out;
+}
+function score(guess,real){
+  const g=fillIn(guess);if(!g)return{pts:0,shape:0,close:0,peak:0,g:null,gp:-1};
+  const n=real.length,mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
+  const mg=mean(g),mr=mean(real);let num=0,dg=0,dr=0;
+  for(let i=0;i<n;i++){num+=(g[i]-mg)*(real[i]-mr);dg+=(g[i]-mg)**2;dr+=(real[i]-mr)**2}
+  const shape=dg>0&&dr>0?Math.max(0,num/Math.sqrt(dg*dr)):0;
+  const med=real.slice().sort((a,b)=>a-b)[n>>1],base=mean(real.map(x=>Math.abs(x-med)));
+  const mae=mean(g.map((x,i)=>Math.abs(x-real[i])));
+  const close=Math.max(0,1-mae/(2*base+6));
+  const rp=real.indexOf(100),gp=g.indexOf(Math.max(...g));
+  const peak=Math.max(0,1-Math.abs(gp-rp)/24);
+  return{pts:Math.round(1000*(.45*shape+.35*close+.2*peak)),shape,close,peak,g,gp};
+}
+
+// ---------- the chart ----------
+const PAD={l:34,r:10,t:28,b:26};
+let cv,ctx,W,H,guess=[],topic=null,done=false,lastI=-1,anim=0;
+function size(){const r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);ctx.setTransform(d,0,0,d,0,0);W=r.width;H=r.height}
+const X=i=>PAD.l+(W-PAD.l-PAD.r)*i/(DATA.n-1),Y=v=>PAD.t+(H-PAD.t-PAD.b)*(1-v/100);
+function grid(){
+  ctx.clearRect(0,0,W,H);ctx.font='11px "Pixelify Sans",monospace';ctx.textBaseline='middle';
+  for(const v of [0,25,50,75,100]){ctx.fillStyle=v===100?'#ffc85755':'#4fd6b81f';ctx.fillRect(PAD.l,Math.round(Y(v)),W-PAD.l-PAD.r,1);ctx.fillStyle='#9fcfc4';ctx.textAlign='right';ctx.fillText(v,PAD.l-5,Y(v))}
+  ctx.textAlign='center';ctx.textBaseline='top';
+  const step=W<520?2:1;
+  for(let i=0;i<DATA.n;i++){const k=DATA.m0-1+i;if(k%12)continue;const yr=DATA.y0+k/12;ctx.fillStyle='#4fd6b833';ctx.fillRect(Math.round(X(i)),PAD.t,1,H-PAD.t-PAD.b);if((yr-DATA.y0)%step===0){ctx.fillStyle='#9fcfc4';ctx.fillText(W<520?"'"+String(yr).slice(2):yr,X(i),H-PAD.b+6)}}
+}
+function line(vals,color,w,upto=vals.length){
+  ctx.strokeStyle=color;ctx.lineWidth=w;ctx.lineJoin='round';ctx.lineCap='round';ctx.beginPath();let on=false;
+  for(let i=0;i<upto;i++){const v=vals[i];if(v==null){on=false;continue}const x=X(i),y=Y(v);on?ctx.lineTo(x,y):ctx.moveTo(x,y);on=true}
+  ctx.stroke();
+}
+function render(upto){
+  grid();
+  if(done&&topic){
+    const r=topic.v;
+    ctx.fillStyle='#ffc8571c';ctx.beginPath();ctx.moveTo(X(0),Y(0));for(let i=0;i<upto;i++)ctx.lineTo(X(i),Y(r[i]));ctx.lineTo(X(Math.max(0,upto-1)),Y(0));ctx.fill();
+    line(guess,'#7fd8ff99',3);line(r,'#ffc857',3,upto);
+    const p=r.indexOf(100);if(upto>p){const x=X(p),y=Y(100);ctx.fillStyle='#ffc857';[[-1,-5,3,11],[-5,-1,11,3],[-3,-3,7,7]].forEach(([a,b,w,h])=>ctx.fillRect(Math.round(x)+a,Math.round(y)+b,w,h));
+      ctx.font='12px "Pixelify Sans",monospace';ctx.textBaseline='bottom';ctx.textAlign=x>W*.75?'right':x<W*.25?'left':'center';ctx.fillText('busiest: '+DATA.month(p),x,y-7)}
+  }else line(guess,'#7fd8ff',4);
+}
+function at(e){const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+  const i=Math.round((x-PAD.l)/(W-PAD.l-PAD.r)*(DATA.n-1)),v=Math.round(100*(1-(y-PAD.t)/(H-PAD.t-PAD.b)));
+  return[Math.max(0,Math.min(DATA.n-1,i)),Math.max(0,Math.min(100,v))]}
+function paint(e){
+  if(done)return;const [i,v]=at(e);
+  if(lastI<0||lastI===i)guess[i]=v;
+  else{const a=lastI,va=guess[a]??v,s=Math.sign(i-a);for(let k=a+s;k!==i+s;k+=s)guess[k]=Math.round(va+(v-va)*(k-a)/(i-a))}
+  lastI=i;render();const h=document.querySelector('#chartwrap .hint');if(h)h.remove();$('done').disabled=false;
+}
+function setupChart(){
+  cv=$('chart');ctx=cv.getContext('2d');size();render();
+  cv.onpointerdown=e=>{if(done)return;cv.setPointerCapture(e.pointerId);lastI=-1;paint(e);tone(520,.04,{vol:.03})};
+  cv.onpointermove=e=>{if(e.buttons||e.pointerType==='touch')if(cv.hasPointerCapture(e.pointerId))paint(e)};
+  cv.onpointerup=cv.onpointercancel=()=>{lastI=-1};
+}
+addEventListener('resize',()=>{if(cv&&document.body.contains(cv)){size();render(done&&topic?topic.v.length:0)}});
+
+// ---------- a game ----------
+let run=[],round=0,total=0,results=[],party=null,partyTimer=0,clock=0;
+const hud=()=>`<div class="hud"><div class="chip">ROUND<b>${round+1}/${run.length}</b></div><div class="chip">SCORE<b id="sc">${total}</b></div>${party?`<div class="chip">TIME<b id="clock">${SECS}</b></div>`:''}</div>`;
+function home(){
+  party=null;clearTimeout(partyTimer);clearInterval(clock);topic=null;
+  const best=store.get('plot-best',0),n=store.get('plot-runs',0);
+  app.innerHTML=`<h1>DRAW THE <span>PLOT</span></h1>
+  ${buddy('happy',pick(["How often did people look it up? Draw it!","Every topic has a story. Can you draw it?","Spiky or steady? You draw, I'll check."]),6)}
+  <div class="panel"><p>I name a topic. You draw how often people looked it up on Wikipedia each month, from 2016 until now. The busiest month is the top of the chart (100).</p>
+  <p>Then the real line appears. Match its shape and its busiest month to score up to 1000 a round, ${ROUNDS} rounds a game.</p>
+  <div class="row"><button id="go">PLAY</button><button id="lob" class="alt">PLAY WITH FRIENDS</button></div>
+  <small style="margin-top:10px">${best?'Best game: '+best+' · ':''}Games: ${n}</small></div>
+  <footer>Data: monthly page views of English Wikipedia articles, from the Wikimedia Foundation's pageview statistics.</footer>`;
+  $('go').onclick=start;$('lob').onclick=()=>Lobby.open();
+}
+async function start(){
+  $('go').disabled=true;await load();if(party||Lobby.active)return;
+  const all=DATA.topics.slice();for(let i=all.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[all[i],all[j]]=[all[j],all[i]]}
+  run=all.slice(0,ROUNDS);round=0;total=0;results=[];ask();
+}
+function ask(){
+  topic=run[round];guess=new Array(DATA.n).fill(null);done=false;lastI=-1;
+  app.innerHTML=`${hud()}
+  <div class="panel">${buddy('think',`How often was this looked up?`,4)}<h2>${esc(topic.name)}</h2><small>Monthly Wikipedia page views, ${DATA.month(0)} to ${DATA.month(DATA.n-1)}</small></div>
+  <div id="chartwrap"><canvas id="chart" aria-label="Chart: drag across it to draw your line"></canvas><div class="hint">Drag across the chart to draw your line</div></div>
+  <div class="row" id="btns"><button id="clear" class="alt">CLEAR</button><button id="done" disabled>THAT'S MY PLOT</button></div><div class="panel" id="result" hidden></div>`;
+  setupChart();
+  $('clear').onclick=()=>{guess.fill(null);$('done').disabled=true;render()};
+  $('done').onclick=()=>submit();
+  scrollTo(0,0);
+}
+function submit(late){
+  if(done||!topic)return;done=true;clearTimeout(partyTimer);clearInterval(clock);
+  const s=score(guess,topic.v);total+=s.pts;results.push({name:topic.name,pts:s.pts});
+  if(party)party.submit(s.pts,`${topic.name}: ${s.pts}`);
+  reveal(s,late);
+}
+function reveal(s,late){
+  $('chartwrap').classList.add('done');$('btns').remove();if($('sc'))$('sc').textContent=total;
+  const good=s.pts>=700,ok=s.pts>=400,c=good?'#ffc857':ok?'#7ee081':'#ff9f43';
+  const peakNote=s.gp<0?'You drew nothing':`You said ${DATA.month(s.gp)}, really ${topic.peak?DATA.month(topic.v.indexOf(100)):''}`;
+  const panel=$('result');panel.hidden=false;
+  panel.innerHTML=`${buddy(good?'star':ok?'happy':s.gp<0?'sad':'wow',s.gp<0?(late?"Time's up!":'Nothing drawn this time.'):good?pick(['Spot on!','You read minds!','Nailed the plot!']):ok?pick(['Not bad at all!','Pretty close!']):pick(['The internet is weird.','Nobody saw that coming!']),4)}
+    <h2>${esc(topic.name)}</h2><div class="big" style="--c:${c}">${s.pts}</div>
+    <ul class="res"><li style="--c:#7fd8ff"><span>Shape</span><b>${Math.round(s.shape*100)}%</b></li><li style="--c:#7ee081"><span>Closeness</span><b>${Math.round(s.close*100)}%</b></li><li style="--c:#ffc857"><span>Busiest month: ${peakNote}</span><b>${Math.round(s.peak*100)}%</b></li></ul>
+    <small>Busiest month had ${topic.views.toLocaleString()} views</small>
+    <div class="key"><span><i style="background:#7fd8ff"></i>your plot</span><span><i style="background:#ffc857"></i>real page views</span></div>
+    ${party?'<p><small>Waiting for the others…</small></p>':`<div class="row"><button id="next">${round+1<run.length?'NEXT TOPIC':'SEE RESULTS'}</button></div>`}`;
+  if(!party){$('next').onclick=()=>{++round<run.length?ask():finish()};setTimeout(()=>$('next')?.focus({preventScroll:true}),300)}
+  setTimeout(()=>panel.scrollIntoView({behavior:still?'auto':'smooth',block:'nearest'}),still?0:1500);   // let the line draw first
+  if(good){tone(660,.1,{type:'triangle'});tone(880,.14,{type:'triangle',at:.1})}else tone(330,.15,{type:'triangle'});
+  const n=topic.v.length,t0=performance.now(),dur=still?0:1400;cancelAnimationFrame(anim);
+  const step=t=>{const k=dur?Math.min(1,(t-t0)/dur):1;render(Math.ceil(k*n));if(k<1)anim=requestAnimationFrame(step)};anim=requestAnimationFrame(step);
+}
+function finish(){
+  const best=store.get('plot-best',0),record=total>best;
+  store.set('plot-runs',store.get('plot-runs',0)+1);if(record)store.set('plot-best',total);
+  const share=`📈 Infinitian Draw the Plot: ${total}/${run.length*1000}\n`+results.map(r=>r.pts>=700?'🟩':r.pts>=400?'🟨':'🟥').join('')+'\n'+location.href.split(/[?#]/)[0];
+  app.innerHTML=`<h1>DRAW THE <span>PLOT</span></h1>
+  <div class="panel">${buddy(record?'star':'happy',record?'New best game!':total>=3000?'You really know the internet.':'One more game?',6)}
+  <div class="big">${total}</div><small>out of ${run.length*1000}${record?'':' · best '+best}</small>
+  <ul class="res">${results.map(r=>`<li style="--c:${r.pts>=700?'#ffc857':r.pts>=400?'#7ee081':'#ff9f43'}"><span>${esc(r.name)}</span><b>${r.pts}</b></li>`).join('')}</ul>
+  <div class="row"><button id="again">PLAY AGAIN</button><button id="lob" class="alt">PLAY WITH FRIENDS</button><button id="sh" class="alt">COPY RESULT</button></div></div>`;
+  $('again').onclick=start;$('lob').onclick=()=>Lobby.open();
+  const sh=$('sh');sh.onclick=()=>navigator.clipboard.writeText(share).then(()=>sh.textContent='COPIED!',()=>sh.textContent='COPY FAILED');
+}
+
+// ---------- playing with friends: everyone draws the same topics at the same time ----------
+async function partyPlay(o){
+  const until=Date.now()+o.left;
+  await load();
+  if(o.round===0||!party||!run.length){total=0;results=[];run=Lobby.draw(DATA.topics.slice().sort((a,b)=>a.name<b.name?-1:1),o.seed,o.rounds)}
+  party=o;round=o.round;clearTimeout(partyTimer);clearInterval(clock);
+  ask();
+  const tick=()=>{const c=$('clock');if(c)c.textContent=Math.max(0,Math.ceil((until-Date.now())/1000))};tick();clock=setInterval(tick,250);
+  partyTimer=setTimeout(()=>submit(true),Math.max(0,until-Date.now()));
+}
+function partyStop(){clearTimeout(partyTimer);clearInterval(clock);if(topic&&!done)submit(true)}
+
+// ---------- menu ----------
+{const B=document.body,bg=$('burger'),set=o=>{B.classList.toggle('menu',o);bg.setAttribute('aria-expanded',o)};
+bg.onclick=()=>set(true);$('scrim').onclick=$('close').onclick=()=>set(false);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&B.classList.contains('menu'))set(false)});
+const mi=$('menuocto');mi.dataset.m='happy';mi.src=octoSrc('happy',0);
+const l=document.createElement('link');l.rel='icon';l.href=octoSrc('happy',0);document.head.appendChild(l)}
+home();
+Lobby.setup({game:'plot',play:partyPlay,stop:partyStop,home});
+</script><script>
+// Open this page inside an about:blank tab (the address bar shows about:blank).
+(()=>{const b=document.getElementById('blank');if(!b)return;
+if(window.top!==window){b.remove();return}
+b.onclick=()=>{const w=window.open('about:blank','_blank');
+  if(!w){b.textContent='Pop-up blocked: allow pop-ups and try again';return}
+  const d=w.document;d.title=document.title;
+  const ic=document.querySelector('link[rel=icon]');if(ic){const l=d.createElement('link');l.rel='icon';l.href=ic.href;d.head.appendChild(l)}
+  d.body.style.cssText='margin:0;background:#06171c';
+  const f=d.createElement('iframe');f.src=location.href.split('#')[0];f.allow='clipboard-write; fullscreen';
+  f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0';d.body.appendChild(f)}})();
+</script></body></html>
