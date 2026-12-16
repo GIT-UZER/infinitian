@@ -13,7 +13,9 @@ const hits = new Map();        // best-effort per-player rate limit
 // paid: the service can bill you, so what it costs counts toward WEEKLY_BUDGET (OpenRouter's free models never bill).
 const PROVIDERS = [
   // Cloudflare's own AI, on this account: no key, and on the free Workers plan it stops at the daily allowance instead of billing
-  { id: 'WORKERS_AI', binding: true, model: '@cf/meta/llama-3.3-70b-instruct-fp8-fast' },
+  // Gemma 4 26B costs about a quarter of what Llama 3.3 70B did per answer, so the free 10,000 daily neurons last ~1,000 answers instead of ~250
+  { id: 'WORKERS_AI', binding: true, model: '@cf/google/gemma-4-26b-a4b-it' },
+  { id: 'WORKERS_AI_BIG', binding: true, model: '@cf/meta/llama-3.3-70b-instruct-fp8-fast' },
   { id: 'GEMINI', url: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-2.5-flash-lite', paid: true },
   { id: 'OPENROUTER', url: 'https://openrouter.ai/api/v1', model: 'openrouter/free' },
 ];
@@ -300,12 +302,15 @@ async function ask(env, items, extra = '', wait = 0) {
         const run = env.AI.run(model, { messages, max_tokens: 1500, temperature: 0 });
         const out = await (left < Infinity ? Promise.race([run, new Promise((_, no) => setTimeout(() => no(new Error('slow')), left))]) : run);
         console.log('judge via', p.id, 200);
-        const text = typeof out?.response === 'string' ? out.response : JSON.stringify(out?.response ?? '');
+        const text = typeof out?.response === 'string' ? out.response : out?.choices?.[0]?.message?.content ?? JSON.stringify(out?.response ?? '');
         try { return readList(text.replace(/<think>[\s\S]*?<\/think>/g, '')) } catch (e) { last = e; continue }   // a garbled reply: just ask the next one
       } catch (e) {
         // used up today's free allowance (or an outage): rest it for an hour and let the next service judge
         console.log('judge via', p.id, 'failed', String(e).slice(0, 120));
-        resting.set(p.id, Date.now() + 3600e3); last = e; continue;
+        // 4006 = the free daily allowance is used up for every model on the account: wait for it to reset at midnight UTC
+        if (/4006/.test(String(e))) { const n = new Date(); n.setUTCHours(24, 0, 0, 0); for (const q of PROVIDERS) if (q.binding) resting.set(q.id, +n) }
+        else resting.set(p.id, Date.now() + 3600e3);
+        last = e; continue;
       }
     }
     if (p.paid && (env.PAID_AI === 'off' || await overBudget(env))) continue;   // PAID_AI = "off" in wrangler.toml: free services only
