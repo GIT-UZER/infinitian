@@ -1,0 +1,9 @@
+{
+  "ai": { "name": "AI", "kind": "Technology" },
+  "benjamin netanyahu": { "name": "Benjamin Netanyahu", "kind": "Politician" },
+  "bonnie blue": { "name": "Bonnie Blue", "kind": "Internet personality" },
+  "chatgpt goes down": { "name": "“ChatGPT goes down”", "kind": "Website outage" },
+  "joe bart": { "name": "Joe Bart", "kind": "Search term" },
+  "jupiter 2011 incident": { "name": "Jupiter 2011 Incident", "kind": "Search term" },
+  "krillion": { "name": "Krillion", "kind": "Search term" }
+}

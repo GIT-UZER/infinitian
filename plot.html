@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4125872061932966" crossorigin="anonymous"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Draw the Plot — Infinitian</title>
-<meta name="description" content="Draw how often a topic was looked up each month since 2016, then see the real line from Wikipedia's page views. Play alone or with friends at the same time.">
+<meta name="description" content="See how often people searched for a topic, then finish the line: what happened next? Real Google Trends and Wikipedia data. Play alone or with friends at the same time.">
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{--ink:#06171c;--panel:#0b2a30ee;--line:#4fd6b8;--gold:#ffc857;--text:#eafff8;--you:#7fd8ff}
@@ -28,7 +28,7 @@ p{margin:8px 0;line-height:1.45}
 #chartwrap{position:relative;width:100%;max-width:900px;border:3px solid var(--line);box-shadow:6px 6px 0 #0008;background:#071f25;touch-action:none}
 #chart{display:block;width:100%;height:min(340px,46vh);cursor:crosshair}
 #chartwrap.done #chart{cursor:default}
-#chartwrap .hint{position:absolute;left:0;right:0;top:40%;font-size:1rem;color:#eafff8aa;pointer-events:none;text-shadow:1px 1px 0 #000}
+#chartwrap .hint{position:absolute;left:40%;right:0;top:45%;font-size:1rem;color:#eafff8aa;pointer-events:none;text-shadow:1px 1px 0 #000}
 .key{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;font-size:.9rem;margin-top:4px}
 .key i{display:inline-block;width:18px;height:5px;vertical-align:middle;margin-right:6px}
 .big{font-size:2.6rem;font-weight:700;color:var(--c,var(--gold))}
@@ -53,6 +53,12 @@ body.menu #side{transform:none}body.menu #scrim{display:block}
 #side a:hover,#side a[aria-current]{border-color:var(--line);background:#4fd6b822}
 #side #close{align-self:flex-end;width:36px;height:36px;padding:0;background:none;border:0;box-shadow:none;color:var(--text);font-size:1.6rem}
 .blankbtn{margin-top:auto;font-size:.85rem;padding:8px;background:none;color:#9fcfc4;border:2px solid #4fd6b855;box-shadow:none}
+#chartwrap .chead{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 10px 0;font-size:.8rem;color:#9fcfc4;text-align:left}
+#chartwrap .chead b{color:var(--text)}
+.progwrap{display:flex;align-items:center;gap:10px;font-size:.85rem;color:#9fcfc4}
+.progwrap>i{display:block;width:120px;height:8px;border:2px solid #4fd6b855;background:#071f25}
+#prog{display:block;height:100%;width:calc(var(--k,0)*100%);background:#7fd8ff}
+.progwrap.full span{color:var(--gold)}
 .kind{display:inline-block;margin:2px 0 6px;padding:2px 10px;border:2px solid var(--gold);color:var(--gold);font-size:.85rem}
 </style><script data-goatcounter="https://logdegret.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script></head><body>
 <button id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="side">&#9776;</button>
@@ -60,7 +66,7 @@ body.menu #side{transform:none}body.menu #scrim{display:block}
 <nav id="side" aria-label="Games"><button type="button" id="close" aria-label="Close menu">&times;</button><h3><img id="menuocto" class="octo" alt="" style="--s:2">GAMES</h3>
 <a href="./">All games</a><a href="infinitian.html">Infinitian</a><a href="geo.html">Geo Dive</a><a href="wordle.html">Infinite Wordle</a><a href="erk-phone.html">Erk-Phone</a><a href="plot.html" aria-current="page">Draw the Plot</a><button type="button" id="blank" class="blankbtn">Open in about:blank</button></nav>
 <main id="app"></main>
-<script src="lobby.js?v=12163"></script>
+<script src="lobby.js?v=12166"></script>
 <script>
 const $=id=>document.getElementById(id),app=$('app');
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -98,15 +104,33 @@ const tone=(f,d,o={})=>{try{ac=ac||new AudioContext();const t=ac.currentTime+(o.
 
 // ---------- the data: plot.json, made by tools/plot-data.mjs ----------
 let DATA=null;
-const load=()=>DATA?Promise.resolve(DATA):fetch('plot.json?v=12164').then(r=>r.json()).then(d=>{
-  const [y,m]=d.from.split('-').map(Number);
-  d.month=i=>{const k=(m-1)+i;return['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][k%12]+' '+(y+Math.floor(k/12))};
-  d.y0=y;d.m0=m;d.n=d.topics[0].v.length;return DATA=d});
-const ROUNDS=5,SECS=45;
+// Two kinds of rounds: Wikipedia page views (plot.json, monthly since 2016) and Google Trends searches
+// (plot-trends.json, made from CSVs downloaded by hand: see tools/plot-trends.mjs).
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const load=()=>DATA?Promise.resolve(DATA):Promise.all([fetch('plot.json?v=12164').then(r=>r.json()),fetch('plot-trends.json?v=12166').then(r=>r.json()).catch(()=>({topics:[]}))]).then(([w,g])=>{
+  for(const t of w.topics){t.src='wiki';t.step='month';t.start=w.from;
+    // players see 2016-2020 and draw the rest; a topic that was quiet then is shown until a year after it took off (always leaving 3 years to draw)
+    const f=t.v.findIndex(x=>x>=5);t.show=t.show??Math.min(t.v.length-36,Math.max(60,f+12))}
+  for(const t of g.topics)t.show=t.show??Math.round(t.v.length/2);
+  for(const t of [...w.topics,...g.topics])t.n=t.v.length;
+  return DATA={wiki:w.topics,trends:g.topics}});
+const ROUNDS=5,TRENDS=2,SECS=45;   // each game: 2 Google Trends rounds (when there are enough) and the rest from Wikipedia
+
+// ---------- dates ----------
+function dateAt(t,i){
+  if(t.step==='month'){const [y,m]=t.start.split('-').map(Number),k=m-1+i;return new Date(Date.UTC(y+Math.floor(k/12),k%12,1))}
+  const d=new Date(t.start+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+i*(t.step==='week'?7:1));return d}
+// short: "Mar 2021" for months, "Mar 4" for weeks and days; long adds the year: "Mar 4, 2026"
+const lab=(t,i,long)=>{const d=dateAt(t,i),M=MON[d.getUTCMonth()];return t.step==='month'?M+' '+d.getUTCFullYear():M+' '+d.getUTCDate()+(long?', '+d.getUTCFullYear():'')};
+const when=(t,i)=>(t.step==='week'?'the week of ':'')+lab(t,i,1);
+const unitWord=t=>({month:'month',week:'week',day:'day'})[t.step];
+const srcLine=t=>t.src==='trends'?`Google searches · ${t.geo==='United States'?'US':t.geo} · ${t.step==='day'?'daily':'weekly'}`:'Wikipedia page views · monthly';
+const range=t=>`${lab(t,0,1)} – ${lab(t,t.n-1,1)}`;
 
 // ---------- scoring ----------
+// Only the part you drew counts (from the dot to the end).
 // shape: how well the lines rise and fall together (correlation); close: how near the drawn line is, judged
-// against simply drawing a flat line at the typical level; peak: how near your highest month is to the real busiest month.
+// against simply drawing a flat line at the typical level; peak: how near your highest point is to the real one.
 // All three are forgiving, and the total is curved up (a half-right line scores about 600, not 500).
 function fillIn(g){
   const n=g.length,idx=[];g.forEach((v,i)=>{if(v!=null)idx.push(i)});
@@ -117,117 +141,152 @@ function fillIn(g){
   for(let k=0;k+1<idx.length;k++){const a=idx[k],b=idx[k+1];for(let i=a+1;i<b;i++)out[i]=g[a]+(g[b]-g[a])*(i-a)/(b-a)}
   return out;
 }
-function score(guess,real){
-  const g=fillIn(guess);if(!g)return{pts:0,shape:0,close:0,peak:0,g:null,gp:-1};
-  const n=real.length,mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
+const argmax=a=>a.indexOf(Math.max(...a));
+function score(guess,t){
+  const s=t.show,real=t.v.slice(s),rp=s+argmax(real);
+  if(guess.slice(s).every(v=>v==null))return{pts:0,shape:0,close:0,peak:0,gp:-1,rp};
+  const g=fillIn(guess).slice(s),n=real.length,mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
   const mg=mean(g),mr=mean(real);let num=0,dg=0,dr=0;
   for(let i=0;i<n;i++){num+=(g[i]-mg)*(real[i]-mr);dg+=(g[i]-mg)**2;dr+=(real[i]-mr)**2}
-  const shape=dg>0&&dr>0?Math.max(0,num/Math.sqrt(dg*dr)):0;
   const med=real.slice().sort((a,b)=>a-b)[n>>1],base=mean(real.map(x=>Math.abs(x-med)));
   const mae=mean(g.map((x,i)=>Math.abs(x-real[i])));
   const close=Math.max(0,1-mae/(3*base+14));
-  const rp=real.indexOf(100),gp=g.indexOf(Math.max(...g));
-  const peak=Math.max(0,1-Math.abs(gp-rp)/36);
-  return{pts:Math.round(1000*Math.min(1,.45*shape+.35*close+.2*peak)**.75),shape,close,peak,g,gp};
+  const shape=dr===0?close:dg>0?Math.max(0,num/Math.sqrt(dg*dr)):0;   // a flat real line: just be close to it
+  const gp=s+argmax(g);
+  const peak=dg>0?Math.max(0,1-Math.abs(gp-rp)/Math.max(3,n*.3)):0;   // a flat line has no peak
+  return{pts:Math.round(1000*Math.min(1,.45*shape+.35*close+.2*peak)**.75),shape,close,peak,gp,rp};
 }
 
 // ---------- the chart ----------
-const PAD={l:34,r:10,t:28,b:26};
-let cv,ctx,W,H,guess=[],topic=null,done=false,lastI=-1,anim=0;
+const PAD={l:34,r:12,t:30,b:26};
+let cv,ctx,W,H,guess=[],topic=null,done=false,lastI=-1,anim=0,pulse=0;
 function size(){const r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);ctx.setTransform(d,0,0,d,0,0);W=r.width;H=r.height}
-const X=i=>PAD.l+(W-PAD.l-PAD.r)*i/(DATA.n-1),Y=v=>PAD.t+(H-PAD.t-PAD.b)*(1-v/100);
+const X=i=>PAD.l+(W-PAD.l-PAD.r)*i/(topic.n-1),Y=v=>PAD.t+(H-PAD.t-PAD.b)*(1-v/100);
+function ticks(){   // which points get a date line, and their labels
+  const t=topic,narrow=W<520,out=[];
+  for(let i=0;i<t.n;i++){const d=dateAt(t,i),m=d.getUTCMonth(),y=d.getUTCFullYear();
+    if(t.step==='month'){if(m===0&&(!narrow||y%2===0))out.push([i,narrow?"'"+String(y).slice(2):String(y)])}
+    else if(t.step==='week'){if(d.getUTCDate()<=7&&(!narrow||m%2===0))out.push([i,m===0?"Jan '"+String(y).slice(2):MON[m]])}
+    else if(i%(narrow?7:4)===0)out.push([i,MON[m]+' '+d.getUTCDate()])}
+  return out}
 function grid(){
   ctx.clearRect(0,0,W,H);ctx.font='11px "Pixelify Sans",monospace';ctx.textBaseline='middle';
   for(const v of [0,25,50,75,100]){ctx.fillStyle=v===100?'#ffc85755':'#4fd6b81f';ctx.fillRect(PAD.l,Math.round(Y(v)),W-PAD.l-PAD.r,1);ctx.fillStyle='#9fcfc4';ctx.textAlign='right';ctx.fillText(v,PAD.l-5,Y(v))}
   ctx.textAlign='center';ctx.textBaseline='top';
-  const step=W<520?2:1;
-  for(let i=0;i<DATA.n;i++){const k=DATA.m0-1+i;if(k%12)continue;const yr=DATA.y0+k/12;ctx.fillStyle='#4fd6b833';ctx.fillRect(Math.round(X(i)),PAD.t,1,H-PAD.t-PAD.b);if((yr-DATA.y0)%step===0){ctx.fillStyle='#9fcfc4';ctx.fillText(W<520?"'"+String(yr).slice(2):yr,X(i),H-PAD.b+6)}}
+  for(const [i,txt] of ticks()){ctx.fillStyle='#4fd6b82a';ctx.fillRect(Math.round(X(i)),PAD.t,1,H-PAD.t-PAD.b);ctx.fillStyle='#9fcfc4';ctx.fillText(txt,Math.min(W-PAD.r-14,X(i)),H-PAD.b+6)}
 }
-function line(vals,color,w,upto=vals.length){
+function line(vals,color,w,from=0,upto=vals.length){
   ctx.strokeStyle=color;ctx.lineWidth=w;ctx.lineJoin='round';ctx.lineCap='round';ctx.beginPath();let on=false;
-  for(let i=0;i<upto;i++){const v=vals[i];if(v==null){on=false;continue}const x=X(i),y=Y(v);on?ctx.lineTo(x,y):ctx.moveTo(x,y);on=true}
+  for(let i=from;i<upto;i++){const v=vals[i];if(v==null){on=false;continue}const x=X(i),y=Y(v);on?ctx.lineTo(x,y):ctx.moveTo(x,y);on=true}
   ctx.stroke();
 }
+function area(vals,upto,color){ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(X(0),Y(0));for(let i=0;i<upto;i++)ctx.lineTo(X(i),Y(vals[i]));ctx.lineTo(X(upto-1),Y(0));ctx.fill()}
 function render(upto){
-  grid();
-  if(done&&topic){
-    const r=topic.v;
-    ctx.fillStyle='#ffc8571c';ctx.beginPath();ctx.moveTo(X(0),Y(0));for(let i=0;i<upto;i++)ctx.lineTo(X(i),Y(r[i]));ctx.lineTo(X(Math.max(0,upto-1)),Y(0));ctx.fill();
-    line(guess,'#7fd8ff99',3);line(r,'#ffc857',3,upto);
-    const p=r.indexOf(100);if(upto>p){const x=X(p),y=Y(100);ctx.fillStyle='#ffc857';[[-1,-5,3,11],[-5,-1,11,3],[-3,-3,7,7]].forEach(([a,b,w,h])=>ctx.fillRect(Math.round(x)+a,Math.round(y)+b,w,h));
-      ctx.font='12px "Pixelify Sans",monospace';ctx.textBaseline='bottom';ctx.textAlign=x>W*.75?'right':x<W*.25?'left':'center';ctx.fillText('busiest: '+DATA.month(p),x,y-7)}
-  }else line(guess,'#7fd8ff',4);
+  grid();const t=topic,r=t.v,s=t.show,x0=X(s-1);
+  if(!done){ctx.fillStyle='#7fd8ff10';ctx.fillRect(x0,PAD.t,W-PAD.r-x0,H-PAD.t-PAD.b)}
+  ctx.fillStyle='#eafff8aa';ctx.fillRect(Math.round(x0),PAD.t-6,1,H-PAD.t-PAD.b+6);
+  ctx.font='11px "Pixelify Sans",monospace';ctx.textBaseline='bottom';ctx.textAlign='left';ctx.fillStyle='#7fd8ff';
+  if(!done)ctx.fillText('YOUR TURN →',x0+6,PAD.t-6);
+  area(r,done?Math.max(s,upto):s,'#eafff812');
+  line(r,'#eafff8',3,0,s);
+  if(done){
+    line(guess,'#7fd8ff99',3,s-1);line(r,'#ffc857',3,s-1,upto);
+    const p=t.show+argmax(r.slice(t.show));
+    if(upto>p){const x=X(p),y=Y(r[p]);ctx.fillStyle='#ffc857';[[-1,-5,3,11],[-5,-1,11,3],[-3,-3,7,7]].forEach(([a,b,w,h])=>ctx.fillRect(Math.round(x)+a,Math.round(y)+b,w,h));
+      ctx.font='12px "Pixelify Sans",monospace';ctx.textBaseline='bottom';ctx.textAlign=x>W*.75?'right':x<W*.25?'left':'center';ctx.fillText('peak: '+lab(t,p),x,Math.max(14,y-7))}
+  }else{
+    line(guess,'#7fd8ff',4,s-1);
+    const x=X(s-1),y=Y(r[s-1]),k=still?0:(Math.sin(pulse/6)+1)/2;   // the dot you draw from
+    ctx.strokeStyle='#7fd8ff'+(still?'88':Math.round(40+k*100).toString(16));ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,9+k*3,0,7);ctx.stroke();
+    ctx.fillStyle='#7fd8ff';ctx.beginPath();ctx.arc(x,y,5,0,7);ctx.fill();
+  }
 }
 function at(e){const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
-  const i=Math.round((x-PAD.l)/(W-PAD.l-PAD.r)*(DATA.n-1)),v=Math.round(100*(1-(y-PAD.t)/(H-PAD.t-PAD.b)));
-  return[Math.max(0,Math.min(DATA.n-1,i)),Math.max(0,Math.min(100,v))]}
+  const i=Math.round((x-PAD.l)/(W-PAD.l-PAD.r)*(topic.n-1)),v=Math.round(100*(1-(y-PAD.t)/(H-PAD.t-PAD.b)));
+  return[Math.max(topic.show,Math.min(topic.n-1,i)),Math.max(0,Math.min(100,v))]}   // you can only draw after the dot
+function progress(){
+  const s=topic.show-1;let last=s;for(let i=topic.n-1;i>s;i--)if(guess[i]!=null){last=i;break}
+  const k=(last-s)/(topic.n-1-s),bar=$('prog');if(bar){bar.style.setProperty('--k',k);bar.parentElement.classList.toggle('full',k>=1)}
+  $('done').disabled=k<1;
+}
 function paint(e){
   if(done)return;const [i,v]=at(e);
-  if(lastI<0||lastI===i)guess[i]=v;
-  else{const a=lastI,va=guess[a]??v,s=Math.sign(i-a);for(let k=a+s;k!==i+s;k+=s)guess[k]=Math.round(va+(v-va)*(k-a)/(i-a))}
-  lastI=i;render();const h=document.querySelector('#chartwrap .hint');if(h)h.remove();$('done').disabled=false;
+  let a=lastI;
+  if(a<0){a=i-1;while(a>=0&&guess[a]==null)a--}   // a new stroke joins on to the line so far (at least the dot)
+  if(a<0||a===i)guess[i]=v;
+  else{const va=guess[a]??v,sg=Math.sign(i-a);for(let k=a+sg;k!==i+sg;k+=sg)guess[k]=Math.round(va+(v-va)*(k-a)/(i-a))}
+  lastI=i;render();const h=document.querySelector('#chartwrap .hint');if(h)h.remove();progress();
 }
 function setupChart(){
   cv=$('chart');ctx=cv.getContext('2d');size();render();
+  cancelAnimationFrame(anim);if(!still){const beat=()=>{if(done||!document.body.contains(cv))return;pulse++;render();anim=requestAnimationFrame(beat)};anim=requestAnimationFrame(beat)}
   cv.onpointerdown=e=>{if(done)return;cv.setPointerCapture(e.pointerId);lastI=-1;paint(e);tone(520,.04,{vol:.03})};
   cv.onpointermove=e=>{if(e.buttons||e.pointerType==='touch')if(cv.hasPointerCapture(e.pointerId))paint(e)};
   cv.onpointerup=cv.onpointercancel=()=>{lastI=-1};
 }
-addEventListener('resize',()=>{if(cv&&document.body.contains(cv)){size();render(done&&topic?topic.v.length:0)}});
+addEventListener('resize',()=>{if(cv&&document.body.contains(cv)){size();render(done?topic.n:0)}});
 
 // ---------- a game ----------
 let run=[],round=0,total=0,results=[],party=null,partyTimer=0,clock=0;
 const hud=()=>`<div class="hud"><div class="chip">ROUND<b>${round+1}/${run.length}</b></div><div class="chip">SCORE<b id="sc">${total}</b></div>${party?`<div class="chip">TIME<b id="clock">${SECS}</b></div>`:''}</div>`;
 function home(){
-  party=null;clearTimeout(partyTimer);clearInterval(clock);topic=null;
+  party=null;clearTimeout(partyTimer);clearInterval(clock);cancelAnimationFrame(anim);topic=null;
   const best=store.get('plot-best',0),n=store.get('plot-runs',0);
   app.innerHTML=`<h1>DRAW THE <span>PLOT</span></h1>
-  ${buddy('happy',pick(["How often did people look it up? Draw it!","Every topic has a story. Can you draw it?","Spiky or steady? You draw, I'll check."]),6)}
-  <div class="panel"><p>I name a topic. You draw how often people looked it up on Wikipedia each month, from 2016 until now. The busiest month is the top of the chart (100).</p>
-  <p>Then the real line appears. Match its shape and its busiest month to score up to 1000 a round, ${ROUNDS} rounds a game.</p>
+  ${buddy('happy',pick(["What happened next? Finish the line!","Spiky or steady? You draw, I'll check.","Every topic has a story. Can you finish it?"]),6)}
+  <div class="panel"><p>I show you how often people searched for something, or looked it up on Wikipedia, up to a point. You drag from the dot to <b>finish the line</b>: what happened next?</p>
+  <p>Then the real line appears. Match its shape and its peak to score up to 1000 a round, ${ROUNDS} rounds a game. The dates are on every chart.</p>
   <div class="row"><button id="go">PLAY</button><button id="lob" class="alt">PLAY WITH FRIENDS</button></div>
   <small style="margin-top:10px">${best?'Best game: '+best+' · ':''}Games: ${n}</small></div>
-  <footer>Data: monthly page views of English Wikipedia articles, from the Wikimedia Foundation's pageview statistics.</footer>`;
+  <footer>Data: Google Trends search interest (100 = the busiest point on the chart), and monthly page views of English Wikipedia articles from the Wikimedia Foundation's pageview statistics.</footer>`;
   $('go').onclick=start;$('lob').onclick=()=>Lobby.open();
 }
+function pickRounds(shuffle){   // shuffle(list,n) gives n random items
+  const k=Math.min(TRENDS,DATA.trends.length);
+  return shuffle([...shuffle(DATA.trends,k),...shuffle(DATA.wiki,ROUNDS-k)],ROUNDS);
+}
+const byName=a=>a.slice().sort((x,y)=>x.name<y.name?-1:1);
 async function start(){
   $('go').disabled=true;await load();if(party||Lobby.active)return;
-  const all=DATA.topics.slice();for(let i=all.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[all[i],all[j]]=[all[j],all[i]]}
-  run=all.slice(0,ROUNDS);round=0;total=0;results=[];ask();
+  run=pickRounds((list,n)=>{const a=list.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,n)});
+  round=0;total=0;results=[];ask();
 }
 function ask(){
-  topic=run[round];guess=new Array(DATA.n).fill(null);done=false;lastI=-1;
+  topic=run[round];guess=new Array(topic.n).fill(null);guess[topic.show-1]=topic.v[topic.show-1];done=false;lastI=-1;
+  const t=topic;
   app.innerHTML=`${hud()}
-  <div class="panel">${buddy('think',`How often was this looked up?`,4)}<h2>${esc(topic.name)}</h2>${topic.kind?`<div class="kind">Hint: ${esc(topic.kind)}</div>`:''}<small>Monthly Wikipedia page views, ${DATA.month(0)} to ${DATA.month(DATA.n-1)}</small></div>
-  <div id="chartwrap"><canvas id="chart" aria-label="Chart: drag across it to draw your line"></canvas><div class="hint">Drag across the chart to draw your line</div></div>
+  <div class="panel">${buddy('think',`What happened next? Finish the line!`,4)}<h2>${esc(t.name)}</h2>${t.kind?`<div class="kind">Hint: ${esc(t.kind)}</div>`:''}
+  <small>${t.src==='trends'?`How often people in the ${t.geo==='United States'?'US':esc(t.geo)} Googled “${esc(t.term)}” each ${unitWord(t)}.`:`How often the Wikipedia article was read each month.`} You see up to ${when(t,t.show-1)}; draw the rest, to ${when(t,t.n-1)}.</small></div>
+  <div id="chartwrap"><div class="chead"><span>${srcLine(t)}</span><b>${range(t)}</b></div><canvas id="chart" aria-label="Chart: drag right from the dot to finish the line"></canvas><div class="hint">Drag right from the dot →</div></div>
+  <div class="progwrap"><span>Finish the line to submit</span><i><i id="prog"></i></i></div>
   <div class="row" id="btns"><button id="clear" class="alt">CLEAR</button><button id="done" disabled>THAT'S MY PLOT</button></div><div class="panel" id="result" hidden></div>`;
   setupChart();
-  $('clear').onclick=()=>{guess.fill(null);$('done').disabled=true;render()};
+  $('clear').onclick=()=>{guess.fill(null,topic.show);progress();render()};
   $('done').onclick=()=>submit();
   scrollTo(0,0);
 }
 function submit(late){
-  if(done||!topic)return;done=true;clearTimeout(partyTimer);clearInterval(clock);
-  const s=score(guess,topic.v);total+=s.pts;results.push({name:topic.name,pts:s.pts});
+  if(done||!topic)return;done=true;clearTimeout(partyTimer);clearInterval(clock);cancelAnimationFrame(anim);
+  const s=score(guess,topic);total+=s.pts;results.push({name:topic.name,pts:s.pts});
   if(party)party.submit(s.pts,`${topic.name}: ${s.pts}`);
   reveal(s,late);
 }
 function reveal(s,late){
-  $('chartwrap').classList.add('done');$('btns').remove();if($('sc'))$('sc').textContent=total;
-  const good=s.pts>=700,ok=s.pts>=400,c=good?'#ffc857':ok?'#7ee081':'#ff9f43';
-  const peakNote=s.gp<0?'You drew nothing':`You said ${DATA.month(s.gp)}, really ${topic.peak?DATA.month(topic.v.indexOf(100)):''}`;
+  const t=topic;$('chartwrap').classList.add('done');$('btns').remove();document.querySelector('.progwrap')?.remove();if($('sc'))$('sc').textContent=total;
+  const good=s.pts>=700,ok=s.pts>=400,c=good?'#ffc857':ok?'#7ee081':'#ff9f43',u=unitWord(t);
+  const peakNote=s.gp<0?'You drew nothing':`You said ${lab(t,s.gp,1)}, really ${lab(t,s.rp,1)}`;
   const panel=$('result');panel.hidden=false;
   panel.innerHTML=`${buddy(good?'star':ok?'happy':s.gp<0?'sad':'wow',s.gp<0?(late?"Time's up!":'Nothing drawn this time.'):good?pick(['Spot on!','You read minds!','Nailed the plot!']):ok?pick(['Not bad at all!','Pretty close!']):pick(['The internet is weird.','Nobody saw that coming!']),4)}
-    <h2>${esc(topic.name)}</h2><div class="big" style="--c:${c}">${s.pts}</div>
-    <ul class="res"><li style="--c:#7fd8ff"><span>Shape</span><b>${Math.round(s.shape*100)}%</b></li><li style="--c:#7ee081"><span>Closeness</span><b>${Math.round(s.close*100)}%</b></li><li style="--c:#ffc857"><span>Busiest month: ${peakNote}</span><b>${Math.round(s.peak*100)}%</b></li></ul>
-    <small>Busiest month had ${topic.views.toLocaleString()} views</small>
-    <div class="key"><span><i style="background:#7fd8ff"></i>your plot</span><span><i style="background:#ffc857"></i>real page views</span></div>
+    <h2>${esc(t.name)}</h2><div class="big" style="--c:${c}">${s.pts}</div>
+    <ul class="res"><li style="--c:#7fd8ff"><span>Shape</span><b>${Math.round(s.shape*100)}%</b></li><li style="--c:#7ee081"><span>Closeness</span><b>${Math.round(s.close*100)}%</b></li><li style="--c:#ffc857"><span>Peak ${u}: ${peakNote}</span><b>${Math.round(s.peak*100)}%</b></li></ul>
+    <small>${t.src==='trends'?`Google Trends, ${range(t)}: 100 is the busiest ${u} for “${esc(t.term)}” on this chart.`:`Wikipedia, ${range(t)}. Busiest month: ${t.views.toLocaleString()} views.`}</small>
+    <div class="key"><span><i style="background:#eafff8"></i>what you were shown</span><span><i style="background:#7fd8ff"></i>your plot</span><span><i style="background:#ffc857"></i>what really happened</span></div>
     ${party?'<p><small>Waiting for the others…</small></p>':`<div class="row"><button id="next">${round+1<run.length?'NEXT TOPIC':'SEE RESULTS'}</button></div>`}`;
   if(!party){$('next').onclick=()=>{++round<run.length?ask():finish()};setTimeout(()=>$('next')?.focus({preventScroll:true}),300)}
   setTimeout(()=>panel.scrollIntoView({behavior:still?'auto':'smooth',block:'nearest'}),still?0:1500);   // let the line draw first
   if(good){tone(660,.1,{type:'triangle'});tone(880,.14,{type:'triangle',at:.1})}else tone(330,.15,{type:'triangle'});
-  const n=topic.v.length,t0=performance.now(),dur=still?0:1400;cancelAnimationFrame(anim);
-  const step=t=>{const k=dur?Math.min(1,(t-t0)/dur):1;render(Math.ceil(k*n));if(k<1)anim=requestAnimationFrame(step)};anim=requestAnimationFrame(step);
+  const a=t.show,n=t.n,t0=performance.now(),dur=still?0:1400;cancelAnimationFrame(anim);
+  const step=x=>{const k=dur?Math.min(1,(x-t0)/dur):1;render(a+Math.ceil(k*(n-a)));if(k<1)anim=requestAnimationFrame(step)};anim=requestAnimationFrame(step);
 }
 function finish(){
   const best=store.get('plot-best',0),record=total>best;
@@ -246,7 +305,7 @@ function finish(){
 async function partyPlay(o){
   const until=Date.now()+o.left;
   await load();
-  if(o.round===0||!party||!run.length){total=0;results=[];run=Lobby.draw(DATA.topics.slice().sort((a,b)=>a.name<b.name?-1:1),o.seed,o.rounds)}
+  if(o.round===0||!party||!run.length){total=0;results=[];run=pickRounds((list,n)=>Lobby.draw(byName(list),o.seed,n)).slice(0,o.rounds)}
   party=o;round=o.round;clearTimeout(partyTimer);clearInterval(clock);
   ask();
   const tick=()=>{const c=$('clock');if(c)c.textContent=Math.max(0,Math.ceil((until-Date.now())/1000))};tick();clock=setInterval(tick,250);
