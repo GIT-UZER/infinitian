@@ -13,9 +13,10 @@ const hits = new Map();        // best-effort per-player rate limit
 // paid: the service can bill you, so what it costs counts toward WEEKLY_BUDGET (OpenRouter's free models never bill).
 const PROVIDERS = [
   // Cloudflare's own AI, on this account: no key, and on the free Workers plan it stops at the daily allowance instead of billing
-  // Gemma 4 26B costs about a quarter of what Llama 3.3 70B did per answer, so the free 10,000 daily neurons last ~1,000 answers instead of ~250
-  { id: 'WORKERS_AI', binding: true, model: '@cf/google/gemma-4-26b-a4b-it' },
-  { id: 'WORKERS_AI_BIG', binding: true, model: '@cf/meta/llama-3.3-70b-instruct-fp8-fast' },
+  // Both cheap on Cloudflare's free 10,000 daily neurons: Gemma 4 26B with its thinking turned off, then Llama 3.1 8B.
+  // (Llama 3.3 70B cost ~8x more per reply, and falling back to it on every odd Gemma reply used the allowance up by afternoon.)
+  { id: 'WORKERS_AI', binding: true, model: '@cf/google/gemma-4-26b-a4b-it', opts: { chat_template_kwargs: { enable_thinking: false } } },
+  { id: 'WORKERS_AI_BIG', binding: true, model: '@cf/meta/llama-3.1-8b-instruct-fp8-fast' },
   { id: 'GEMINI', url: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-2.5-flash-lite', paid: true },
   { id: 'OPENROUTER', url: 'https://openrouter.ai/api/v1', model: 'openrouter/free' },
 ];
@@ -299,7 +300,8 @@ async function ask(env, items, extra = '', wait = 0) {
     if (left < 1500) break;
     if (p.binding) {
       try {
-        const run = env.AI.run(model, { messages, max_tokens: 1500, temperature: 0 });
+        // a verdict is a few short lines, so a small cap keeps a rambling reply from eating the allowance
+        const run = env.AI.run(model, { messages, max_tokens: 400, temperature: 0, ...(p.opts || {}) });
         const out = await (left < Infinity ? Promise.race([run, new Promise((_, no) => setTimeout(() => no(new Error('slow')), left))]) : run);
         console.log('judge via', p.id, 200);
         const text = typeof out?.response === 'string' ? out.response : out?.choices?.[0]?.message?.content ?? JSON.stringify(out?.response ?? '');
