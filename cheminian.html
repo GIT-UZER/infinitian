@@ -740,7 +740,7 @@ async function judge(cat,text){
   if(k in judged)return judged[k];
   let res=null;
   try{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),9000);
-    const r=await fetch(JAPI+'/check',{method:'POST',signal:ac.signal,headers:{'content-type':'text/plain'},body:JSON.stringify({c:cat,a})});clearTimeout(t);
+    const r=await fetch(JAPI+'/check',{method:'POST',signal:ac.signal,headers:{'content-type':'text/plain'},body:JSON.stringify({c:cat,a,u:(()=>{try{return JSON.parse(localStorage.getItem('dc-oid'))}catch{return ''}})()})});clearTimeout(t);
     if(r.status!==200){judgeBusy=true;return null}
     else{const j=await r.json();
     if(j.valid&&typeof j.name==='string'&&Number.isFinite(j.p))res={name:title(j.name.replace(/[^\p{L}\p{N} '’.&-]/gu,'').slice(0,40)),pts:Math.min(100,Math.max(40,Math.round(j.p)))}}

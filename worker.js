@@ -142,14 +142,23 @@ const NO_JUDGE = new Set(["A US state","A country in Africa","A country in Europ
 async function check(req, env, cors) {
   const out = (body, status = 200) => new Response(body ? JSON.stringify(body) : null, { status, headers: { ...cors, 'content-type': 'application/json' } });
   if (env.ALLOWED_ORIGIN && req.headers.get('origin') !== env.ALLOWED_ORIGIN) return out(null, 403);
-  const voter = await sha((req.headers.get('cf-connecting-ip') || '?') + (env.SALT || ''));
-  const now = Date.now(), recent = (hits.get('c' + voter) || []).filter(t => now - t < 3600e3);
-  if (recent.length >= 40) return out(null, 429);
-  hits.set('c' + voter, [...recent, now]);
+  let c, a, u;
+  try { ({ c, a, u } = JSON.parse((await req.text()).slice(0, 300))); } catch { return out(null, 400); }
+  // limits per hour: each player (the random browser code the game sends), and a much higher one per internet address,
+  // because a whole school shares one address (40 per address used to block everyone at once)
+  const ip = await sha((req.headers.get('cf-connecting-ip') || '?') + (env.SALT || ''));
+  const player = typeof u === 'string' && /^[a-z0-9]{8,40}$/.test(u) ? 'u' + u : null;
+  const now = Date.now(), within = k => (hits.get(k) || []).filter(t => now - t < 3600e3);
+  const rIp = within('c' + ip), rMe = player ? within('c' + player) : [];
+  if (rIp.length >= CHECKS_PER_IP || rMe.length >= CHECKS_PER_PLAYER) {
+    // counted once per player (or address) per hour, so /judge-stats shows how often this happens
+    const k = 'L' + (player || ip);
+    if (!hits.has(k) || now - hits.get(k)[0] > 3600e3) { hits.set(k, [now]); book(env, { op: 'limited' }).catch(() => {}); }
+    return out(null, 429);
+  }
+  hits.set('c' + ip, [...rIp, now]); if (player) hits.set('c' + player, [...rMe, now]);
   if (hits.size > 5000) hits.clear();
 
-  let c, a;
-  try { ({ c, a } = JSON.parse((await req.text()).slice(0, 300))); } catch { return out(null, 400); }
   if (!CATEGORIES.includes(c) || typeof a !== 'string') return out(null, 400);
   if (NO_JUDGE.has(c)) return out({ valid: false });   // the list is already complete: don't spend AI on it
   a = a.trim().replace(/\s+/g, ' ');
@@ -174,7 +183,7 @@ async function check(req, env, cors) {
 // unknown answers are never the obvious ones, so a "yes" scores 45 to 100 by how obscure the judge thinks it is
 const verdictOf = v => v.valid && clean(v.name) ? { valid: true, name: v.name, p: Math.round(45 + Math.min(100, Math.max(0, Number(v.obscurity) || 50)) * .55) } : { valid: false, v: 2 };
 const saveMsg = (k, c, a, v, res) => ({ k, v: res, c, names: res.valid ? [res.name, ...(Array.isArray(v.aliases) ? v.aliases.filter(clean) : []), a] : [], p: res.p });
-const CATCHUP_BATCH = 10, CATCHUP_TRIES = 30;
+const CATCHUP_BATCH = 10, CATCHUP_TRIES = 30, CHECKS_PER_PLAYER = 60, CHECKS_PER_IP = 1500;
 
 // Every verdict and the shared list of approved answers live in one Durable Object. It saves each one as it comes,
 // with no daily cap that matters (KV allowed 1,000 writes a day, which the judge ran past), and one at a time, so two
@@ -193,6 +202,7 @@ export class AnswerBook {
     this.sql.exec('CREATE TABLE IF NOT EXISTS missed (k TEXT PRIMARY KEY, c TEXT, a TEXT, at INTEGER, tries INTEGER DEFAULT 0)');
     // per day (New York time): answers checked, approved, missed, and caught up later
     this.sql.exec('CREATE TABLE IF NOT EXISTS counts (day TEXT PRIMARY KEY, checked INTEGER DEFAULT 0, approved INTEGER DEFAULT 0, missed INTEGER DEFAULT 0, caught INTEGER DEFAULT 0)');
+    try { this.sql.exec('ALTER TABLE counts ADD COLUMN limited INTEGER DEFAULT 0') } catch {}   // players turned away by the hourly limit
   }
   count(field, n = 1) {
     this.sql.exec(`INSERT INTO counts (day, ${field}) VALUES (?, ?) ON CONFLICT(day) DO UPDATE SET ${field} = ${field} + ?`, nyDay(Date.now()), n, n);
@@ -266,10 +276,11 @@ export class AnswerBook {
       if (!(await this.state.storage.getAlarm())) await this.state.storage.setAlarm(Date.now() + 15 * 60e3);
       return Response.json(true);
     }
+    if (m.op === 'limited') { this.count('limited'); return Response.json(true) }
     if (m.op === 'stats') {
-      const r = this.sql.exec('SELECT checked, approved, missed, caught FROM counts WHERE day = ?', m.day).toArray()[0] || { checked: 0, approved: 0, missed: 0, caught: 0 };
+      const r = this.sql.exec('SELECT checked, approved, missed, caught, limited FROM counts WHERE day = ?', m.day).toArray()[0] || { checked: 0, approved: 0, missed: 0, caught: 0, limited: 0 };
       const waiting = this.sql.exec('SELECT COUNT(*) AS n FROM missed').one().n, next = await this.state.storage.getAlarm();
-      return Response.json({ day: m.day, checked: r.checked, approved: r.approved, missed: r.missed, caughtUp: r.caught, waiting, nextCatchUp: waiting && next ? new Date(next).toISOString() : null });
+      return Response.json({ day: m.day, checked: r.checked, approved: r.approved, missed: r.missed, caughtUp: r.caught, limited: r.limited || 0, waiting, nextCatchUp: waiting && next ? new Date(next).toISOString() : null });
     }
     if (m.op === 'get') {
       const row = this.sql.exec('SELECT v FROM verdict WHERE k = ?', m.k).toArray()[0];
