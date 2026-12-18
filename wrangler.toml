@@ -69,3 +69,12 @@ class_name = "AnswerBook"
 [[migrations]]
 tag = "v5"
 new_sqlite_classes = ["AnswerBook"]
+
+# Helper PCs that judge answers with their own model (tools/pc-judge.mjs); they log in with the HUB_TOKEN secret
+[[durable_objects.bindings]]
+name = "HUB"
+class_name = "JudgeHub"
+
+[[migrations]]
+tag = "v6"
+new_sqlite_classes = ["JudgeHub"]

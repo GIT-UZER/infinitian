@@ -105,7 +105,7 @@ body.menu #side{transform:none}body.menu #scrim{opacity:1;pointer-events:auto}
 .cols span{position:absolute;left:50%;top:var(--d);transform:translate(-50%,-50%);padding:2px;border:2px solid var(--c);background:var(--ink)}.cols b{position:absolute;left:0;right:0;top:calc(100% + 18px);font-size:.8rem;color:#9fcfc4}
 .crew li{align-items:center;opacity:.6}.crew{list-style:none;padding:0;margin:0}.crew b{width:5em;letter-spacing:.5px;flex:none}.crew span{flex:1;font-size:.95rem}.crew strong{color:var(--c)}.crew li.me{opacity:1;background:#4fd6b822;outline:2px solid var(--c)}
 </style><script data-goatcounter="https://logdegret.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script></head><body><button id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="side">&#9776;</button><div id="scrim"></div><nav id="side" aria-label="Games"><button type="button" id="close" aria-label="Close menu">&times;</button><h3><img id="menuocto" class="octo" alt="" style="--s:2">GAMES</h3><a href="./">All games</a><a href="infinitian.html" aria-current="page">Infinitian</a><a href="geo.html">Geo Dive</a><a href="wordle.html">Infinite Wordle</a><a href="erk-phone.html">Erk-Phone</a><a href="plot.html">Draw the Plot</a><button type="button" id="blank" class="blankbtn">Open in about:blank</button></nav><canvas id="sea" aria-hidden="true"></canvas><aside id="gauge" aria-hidden="true" hidden></aside><main id="app"></main><button id="mute" type="button"></button><div id="fx" aria-hidden="true"></div>
-<script src="lobby.js?v=12166"></script>
+<script src="lobby.js?v=12171"></script>
 <script src="golf.js?v=12155"></script><script src="spree.js?v=12151"></script>
 <script>
 const API='https://deepcut-answers.logankao99.workers.dev', /* <- paste your Worker URL here, e.g. https://deepcut-answers.yourname.workers.dev (empty = feature off) */
@@ -270,18 +270,14 @@ function golfIcon(){
   rows.forEach((r,y)=>[...r].forEach((k,x)=>{if(pal[k]){g.fillStyle=pal[k];g.fillRect(x,y,1,1)}}));
   return golfSrc=c.toDataURL();
 }
-// how many people are in Fishing Spree (n) and Deep Golf (golf): their tab checks in every minute; everyone else only reads the numbers
-const online={n:0,golf:0,id:(()=>{let i=store.get('dc-oid','');if(!/^[a-z0-9]{8,40}$/.test(i)){i=[...crypto.getRandomValues(new Uint8Array(8))].map(b=>b.toString(16).padStart(2,'0')).join('');store.set('dc-oid',i)}return i})()};
+// how many people are in Fishing Spree (n) and Deep Golf (golf). lobby.js checks in every minute (saying where we are, see onlineWhere)
+// and hands back the numbers; it also offers brand-new public parties
+const online={n:0,golf:0};
 const playing=k=>`<small class="online" data-k="${k}"${online[k]?'':' hidden'}><i></i>${online[k]} playing</small>`;
-async function pingOnline(){
-  if(!API||document.hidden)return;
-  const base=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?'http://localhost:8787':API;
-  const g=Lobby.spree?'spree':Golf.active||Lobby.golf?'golf':'';
-  try{const r=await fetch(base+'/online',{method:'POST',headers:{'content-type':'text/plain'},body:JSON.stringify(g?{id:online.id,g}:{})});
-    if(r.ok){const j=await r.json();for(const k of ['n','golf'])if(Number.isInteger(j[k]))online[k]=j[k];
-      document.querySelectorAll('.online[data-k]').forEach(e=>{const v=online[e.dataset.k];e.hidden=!v;e.innerHTML='<i></i>'+v+' playing'})}}catch{}
-}
-setTimeout(pingOnline,500);setInterval(pingOnline,60e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pingOnline()});
+const onlineWhere=()=>Lobby.spree?'spree':Golf.active||Lobby.golf?'golf':'dive';
+function showOnline(j){for(const k of ['n','golf'])if(Number.isInteger(j[k]))online[k]=j[k];
+  document.querySelectorAll('.online[data-k]').forEach(e=>{const v=online[e.dataset.k];e.hidden=!v;e.innerHTML='<i></i>'+v+' playing'})}
+const pingOnline=()=>Lobby.ping();
 const ST0={runs:[],tiers:TIERS.map(()=>0),none:0,rarest:null,duel:{w:0,l:0},dailies:[]};
 const stats=()=>{const x=Object.assign(structuredClone(ST0),store.get('dc-stats',{}));
   if(x.tiers.length!==TIERS.length){const t=TIERS.map(()=>0);x.tiers.forEach((c,i)=>{const j=TIERS.findIndex(T=>T[1]===OLD_TIERS[i]);if(j>=0)t[j]+=c});x.tiers=t}
@@ -467,7 +463,9 @@ function partyPlay(o){
 // worked out once per game, so the question can't change when midnight passes
 const picked={},seeded=(k,f)=>picked[k]||(picked[k]=f(openOn(dailyKey()).sort()));
 // Fishing Spree: an open-ended question a quarter of the time
-const duelCat=seed=>seeded('d'+seed,c=>{const r=rng('duel'+seed),o=c.filter(isOpen),p=r()<.25&&o.length?o:c.filter(x=>!isOpen(x));return p[r()*p.length|0]});
+// Fishing Spree is fast, so it never asks an open-ended question ("Something that beeps"): those have no full answer list, so nearly
+// every answer would go to the AI judge. Every client must pick the same way, since the question comes from the room's seed.
+const duelCat=seed=>seeded('d'+seed,c=>{const r=rng('duel'+seed),p=c.filter(x=>!isOpen(x));return p[r()*p.length|0]});
 function spreeTurn(s,act){
   Spree.turn(s,act);
   if(s.phase==='over'&&lastPhase==='play'){const won=s.winner===s.you;bump(x=>{x.duel[won?'w':'l']++});SFX.end(won);if(won)burst(90)}
@@ -768,7 +766,7 @@ if(API){
 }
 {const i=document.getElementById('menuocto');i.dataset.m='happy';i.src=octoSrc('happy',0);
   const l=document.createElement('link');l.rel='icon';l.href=octoSrc('happy',0);document.head.appendChild(l)}
-home();Lobby.setup({game:'spree',modes:['spree','dive','golf'],play:o=>o.game==='golf'?Golf.round(o):partyPlay(o),turn:spreeTurn,dup:Spree.dup,solo:()=>start(false),stop(){lastPhase='';Spree.stop();Golf.stop();if(live)finish(null);clearFx()},home});const want=location.hash.slice(1);if(want)history.replaceState(null,'',location.pathname+location.search);   // the games page links straight to #golf and #spree
+home();Lobby.setup({game:'spree',modes:['spree','dive','golf'],where:onlineWhere,online:showOnline,play:o=>o.game==='golf'?Golf.round(o):partyPlay(o),turn:spreeTurn,dup:Spree.dup,solo:()=>start(false),stop(){lastPhase='';Spree.stop();Golf.stop();if(live)finish(null);clearFx()},home});const want=location.hash.slice(1);if(want)history.replaceState(null,'',location.pathname+location.search);   // the games page links straight to #golf and #spree
 if(new URLSearchParams(location.search).get('room')&&'WebSocket' in window)Lobby.open();else if(!Lobby.active&&want==='golf')Golf.open();else if(!Lobby.active&&want==='spree'&&'WebSocket' in window)Lobby.open('spree');else{const k=kept();if(k&&!k.paused)resume(k)}requestAnimationFrame(draw);
 </script><script>
 {const B=document.body,bg=document.getElementById('burger'),set=o=>{B.classList.toggle('menu',o);bg.setAttribute('aria-expanded',o)};

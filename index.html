@@ -41,6 +41,7 @@ header p{margin:6px auto 0;max-width:560px;color:var(--soft);font-size:1.05rem;l
 .tag.fav{background:#ffc85726;border-color:#ffc85788;color:var(--gold)}
 .tag.new{background:var(--gold);color:#2a1a00;border-color:var(--gold);font-weight:700}
 .tag.live{background:#7ee08122;border-color:#7ee08166;color:#b8f5bb}
+#liveall{margin-top:12px;font-size:.85rem}#liveall:not([hidden]){display:inline-block}#liveall b{color:#eafff8}
 .tag.live i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#7ee081;margin-right:5px;box-shadow:0 0 6px #7ee081;animation:pulse 1.4s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.35}}
 .game.hero{grid-column:1/-1;flex-direction:row;text-align:left;gap:24px;padding:24px 28px}
@@ -55,7 +56,7 @@ footer a{color:var(--soft)}
 </style><script data-goatcounter="https://logdegret.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script></head><body>
 <div id="sea" aria-hidden="true"></div>
 <main>
-<header><img class="octo" id="inky" alt="Inky the octopus"><h1>INFINI<span>TIAN</span></h1><p>Games with Inky the octopus. Every one is free, works on your phone, and most can be played with friends.</p></header>
+<header><img class="octo" id="inky" alt="Inky the octopus"><h1>INFINI<span>TIAN</span></h1><p>Games with Inky the octopus. Every one is free, works on your phone, and most can be played with friends.</p><p class="tag live" id="liveall" hidden></p></header>
 <div class="grid">
 
 <h2 class="sec">★ FAN FAVORITES</h2>
@@ -215,8 +216,12 @@ erk:{W:64,H:40,bg(k){const{R,P,bands,E,S}=k;bands(0,32,['#4a1f33','#3a1a2a','#2c
 {const sea=document.getElementById('sea');
 for(let i=0;i<5;i++){const r=document.createElement('div');r.className='ray';r.style.left=(i*22-5)+'vw';r.style.animationDelay=(-i*2)+'s';sea.appendChild(r)}
 if(!calm)for(let i=0;i<22;i++){const b=document.createElement('div'),s=4+Math.random()*12;b.className='bub';b.style.cssText=`left:${Math.random()*100}vw;width:${s}px;height:${s}px;--dx:${(Math.random()-.5)*60}px;animation-duration:${9+Math.random()*12}s;animation-delay:${-Math.random()*20}s`;sea.appendChild(b)}}
-// how many people are in Fishing Spree and Deep Golf right now (this only reads the count; it doesn't add you)
-(async()=>{try{const r=await fetch('https://deepcut-answers.logankao99.workers.dev/online',{method:'POST',body:'{}'});const j=await r.json();
-  document.querySelectorAll('.tag.live').forEach(t=>{const n=j[t.dataset.k]|0;if(n>0){t.querySelector('b').textContent=n;t.hidden=false}})}catch{}})();
+// how many people are playing right now, in all games and in Fishing Spree and Deep Golf. Saying hello with this browser's
+// random code (dc-oid, the same one the games use) also counts today's visit; the homepage itself isn't counted as playing
+(async()=>{try{let id='';try{id=JSON.parse(localStorage.getItem('dc-oid'))||''}catch{}
+  if(!/^[a-z0-9]{8,40}$/.test(id)){id=[...crypto.getRandomValues(new Uint8Array(8))].map(b=>b.toString(16).padStart(2,'0')).join('');try{localStorage.setItem('dc-oid',JSON.stringify(id))}catch{}}
+  const r=await fetch('https://deepcut-answers.logankao99.workers.dev/online',{method:'POST',headers:{'content-type':'text/plain'},body:JSON.stringify({id,g:'home'})});const j=await r.json();
+  document.querySelectorAll('.tag.live').forEach(t=>{const n=j[t.dataset.k]|0;if(n>0){t.querySelector('b').textContent=n;t.hidden=false}});
+  const all=j.all|0,e=document.getElementById('liveall');if(all>0){e.innerHTML='<i></i><b>'+all+'</b> playing right now';e.hidden=false}}catch{}})();
 </script>
 </body></html>

@@ -6,12 +6,16 @@
 // POST /daily       <- a finished Daily Dive; replies with how today's scores are spread out
 // GET  /lobbies     -> the public rooms that are open right now
 // GET  /party/CODE  <- WebSocket: a lobby of up to 8 players
+// POST /online      <- an open tab checking in each minute; replies with how many are playing and any brand-new public parties
+// GET  /stats?from=14:45 -> how many people arrived today from that time on (New York time), and how many are playing now
 const CATEGORIES = ["A US state", "A country in Africa", "A country in Europe", "A country in Asia", "A country in South America", "A US state capital", "A chemical element", "A Greek letter", "A NATO phonetic alphabet word", "A constellation", "An NFL team (nickname)", "An NBA team (nickname)", "An MLB team (nickname)", "A Canadian province or territory", "A Shakespeare play", "A US president (last name)", "A bone in the human body", "A musical instrument", "A fruit", "A programming language", "A landlocked country", "A Summer Olympics host city", "A type of pepper", "A cheese", "A vegetable", "A dog breed", "A bird", "A shark", "A dinosaur", "A Greek god or goddess", "A planet or dwarf planet", "A gemstone", "A tree", "A herb or spice", "A pasta shape", "A car brand", "A currency", "A European capital city", "A US national park", "A board game", "A dance style", "A martial art", "A type of bread", "A type of cloud", "A country in North America or the Caribbean", "A Pixar movie", "A Disney animated movie", "A Marvel superhero", "A DC superhero", "A Harry Potter character", "A Star Wars character", "A Simpsons character", "A Pokemon", "A Mario character", "A video game console", "A video game franchise", "A Broadway musical", "A music genre", "A fast food chain", "A soft drink or beverage brand", "A candy", "A breakfast cereal", "A pizza topping", "A sandwich", "A cocktail", "A coffee drink", "A type of tea", "A breakfast food", "A dessert", "A Japanese dish", "A Mexican dish", "An Italian dish", "An Indian dish", "A Chinese dish", "A nut", "A flower", "A farm animal", "A wild cat", "An insect", "A reptile", "A sea creature", "A primate", "A river", "A famous mountain", "A desert", "An ocean or sea", "A lake", "A US city", "A famous landmark", "A tech company", "A social media app", "A color", "A shape", "A fabric", "A language", "A unit of measurement", "A rock or mineral", "A weather event", "A human organ", "A muscle in the human body", "A type of doctor", "A job", "A tool", "A kitchen item", "A piece of furniture", "A room in a house", "An item of clothing", "A type of shoe", "A type of boat or ship", "An aircraft", "A famous painter", "A classical composer", "A philosopher", "A Roman emperor", "A king or queen of England", "A Norse god", "An Egyptian god or goddess", "A Chinese zodiac animal", "A cat breed", "A horse breed", "A fish", "A snake", "A whale or dolphin", "A mythical creature", "A comic book villain", "A Minecraft mob", "A SpongeBob character", "An anime series", "A Lord of the Rings character", "A TV sitcom", "A cartoon show", "A horror movie", "A Studio Ghibli movie", "A Taylor Swift song", "A rock band", "A rapper", "A Beatles song", "A sport", "An NHL team (nickname)", "A soccer club", "A famous soccer player", "A famous scientist", "A famous explorer", "An ancient civilization", "A war", "A moon in our solar system", "A school subject", "A card game", "A fairy tale or nursery story", "A classic novel", "A capital city in Africa", "A capital city in Asia", "An island", "A volcano", "An airline", "A clothing brand", "A store or supermarket chain", "An ice cream flavor", "A soup", "A type of cake", "A sauce or condiment", "A mushroom", "A computer part or accessory", "A holiday", "A family member", "A feeling or emotion", "A body part", "A piece of jewelry", "A type of hat", "A meat", "A metal", "A vehicle", "A bird of prey", "A dairy product", "A religion", "A rodent", "A water sport", "A winter sport", "A makeup or beauty product", "A type of building", "A building material", "A book genre", "Something you take camping", "A gardening tool", "A kitchen appliance", "A royal or noble title", "A type of science", "A landform or natural feature", "A citrus fruit", "An art form", "Something you plug into a wall outlet that isn't a phone charger", "Something a teacher might take away from a student", "Something you'd find in a junk drawer", "An animal people keep as a pet that isn't a cat or dog", "Something you do while waiting in a long line", "Something that has buttons but isn't clothing", "Something you'd hear at a baseball game", "A job where you usually wear a uniform", "Something that comes in a pair", "Something you can find at a birthday party", "Something that melts", "Something with wheels that isn't a car", "A reason someone might be late to school", "A food you usually eat with your hands", "Something you need a ticket to get into", "An animal with stripes or spots", "Something that can float on water", "Something you would find at the beach", "Something people collect as a hobby", "Something that beeps", "Something that has a screen", "Something you'd find in a doctor's office", "Something people are afraid of", "A word that rhymes with cat", "Something you'd pack for a sleepover", "Something that has a lot of keys", "Something you do on a rainy day", "Something that can be folded", "Something kids beg their parents for", "Something that grows", "Something you'd see at a farm", "Something that goes up and down", "Something you do every morning", "Something that's sticky", "Something you'd find in a garage", "Something that has a shell", "Something that's hard to do with your eyes closed", "Something you can find in the sky", "A country with the letter L in its name", "A skincare brand", "A fruit with a part inside that people usually don’t eat (or eat separately from the flesh)", "Something people forget to bring on a trip", "An animal that comes out mostly at night", "Something that gets smaller the more you use it", "A food that is usually yellow", "Something you might see from a train window", "A job that didn't exist 100 years ago", "Something that has a handle", "Something you would find in a wizard's house", "Something that is hard to say quickly", "An animal that can live both on land and in water", "Something people line up for", "Something you can find in a pencil case", "A food that comes in a can", "Something that makes people cry", "Something you would put on top of ice cream", "Something that is always cold", "A reason to call the fire department", "Something with a tail that isn't an animal", "Something you would not want to find in your bed", "A thing you can catch that isn't a ball", "Something in a classroom that isn't furniture", "A sound that keeps people awake at night", "Something that has rings", "Something you would see in a cowboy movie", "A kind of line", "Something people do to fall asleep", "A game you can play without any equipment", "A word people use to say something is good", "Something you would find in a haunted house", "Something that is sold by weight", "Something a superhero might need", "A food that can be spicy", "Something that can fly but isn't a bird", "Something that has a password", "Something you could build a house out of", "Something you do at a campsite", "Something you can spread on toast", "An animal that builds its own home", "Something you might find between the couch cushions", "Something that needs water to work", "Something people do with snow", "Something that has teeth but isn't an animal", "Something that smells really bad", "Something a pirate would own", "A way to say goodbye", "Something you need to make a movie", "Something you would find in an elevator", "Something you can do with one hand", "A thing that gets better with age", "Something you would bring to a snowy mountain", "Something in the kitchen that can hurt you", "A place where you have to be quiet", "Something you would find in a toolbox", "Something you can't do underwater", "Something that people put in their hair", "A thing people do for good luck", "Something a dog would say if it could talk", "Something that has a lid", "An animal that people think is scary", "Something you would see at an airport", "Something that people hang on a wall", "Something you do with your friends that you wouldn't do with your parents", "A thing that comes in many flavors", "Something you would find in a spaceship", "Something a baby does", "Something people find in their pocket", "A bad place to fall asleep", "Something that can be long or short", "Something that has a button you shouldn't press", "A food people argue about", "Something Santa might need on Christmas Eve", "Something you would hang on a Christmas tree", "Something that happens in a Christmas movie", "A Christmas gift nobody wants", "Something you do when you're too excited to sleep", "Something warm and cozy", "Something that's only fun in winter", "Something you might hear on Christmas morning", "Something people eat at Christmas dinner", "Something you can make out of paper", "Something a snowman might say", "Something people do on a family holiday", "Something that has a bow on it", "A person you would want to be stuck in the snow with", "Something you return to a store", "A food made from leftovers", "Something you can do with an empty box", "A reason to wake up early", "Something that has numbers on it", "Something you can't buy in a store", "A word you would use to describe a cat", "Something you would find in an old castle", "A thing that makes a good first impression", "Something you can stack", "A sound a kitchen makes", "Something people say they will start in the new year", "A tiny thing that can ruin your day", "An animal you could easily outrun", "A Roman god or goddess", "A Formula 1 driver", "A famous tennis player", "A famous basketball player", "A type of apple", "A city in Japan", "A famous poet", "A famous inventor", "A mountain range", "A French dish", "A Thai dish", "A Korean dish", "A Spanish dish", "A Greek dish", "A Winter Olympics host city", "A country in Oceania", "A James Bond movie", "A Premier League club", "A Batman villain", "A Christmas song", "A Disney princess", "A Marvel movie", "A Star Wars movie", "A Best Picture winner", "A Christmas movie", "A superhero movie", "An animated movie", "A Tom Hanks movie", "A famous movie director", "A famous actor or actress", "A city in Canada", "A city in Australia", "A city in Italy", "A city in Germany", "A city in France", "A city in Spain", "A city in Mexico", "A city in Brazil", "A city in India", "A city in China", "A city in the UK"];
 const hits = new Map();        // best-effort per-player rate limit
 // AI services, tried in order; when one fails or is out of requests (or over budget) the next is tried.
 // Keys are secrets (`npx wrangler secret put GEMINI_API_KEY`); a model can be changed with a variable such as GEMINI_MODEL.
 // paid: the service can bill you, so what it costs counts toward WEEKLY_BUDGET (OpenRouter's free models never bill).
 const PROVIDERS = [
+  // a helper PC running its own model (tools/pc-judge.mjs). It dials in to /hub with HUB_TOKEN; skipped when none is connected
+  { id: 'HUB', hub: true },
   // Cloudflare's own AI, on this account: no key, and on the free Workers plan it stops at the daily allowance instead of billing
   // Both cheap on Cloudflare's free 10,000 daily neurons: Gemma 4 26B with its thinking turned off, then Llama 3.1 8B.
   // (Llama 3.3 70B cost ~8x more per reply, and falling back to it on every odd Gemma reply used the allowance up by afternoon.)
@@ -58,14 +62,33 @@ export default {
       await caches.default.put(url.href, new Response(body, { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=300' } })).catch(() => {});
       return new Response(body, { headers: { ...cors, 'content-type': 'application/json', 'cache-control': 'public, max-age=300' } });
     }
+    // a helper PC connects here to judge answers with its own model. It can only receive questions and send back verdicts
+    // how many helper PCs are connected right now (just a number)
+    if (req.method === 'GET' && url.pathname === '/hub/status') {
+      const r = await env.HUB.get(env.HUB.idFromName('hub')).fetch('https://hub/status');
+      return new Response(r.body, { headers: { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' } });
+    }
+    if (url.pathname === '/hub') {
+      if (!env.HUB_TOKEN || url.searchParams.get('key') !== env.HUB_TOKEN) return new Response('no', { status: 401 });
+      if (req.headers.get('upgrade') !== 'websocket') return new Response('expected websocket', { status: 426 });
+      return env.HUB.get(env.HUB.idFromName('hub')).fetch('https://hub/connect', req);
+    }
     if (req.method === 'POST' && url.pathname === '/check') return check(req, env, cors).catch(() => new Response(null, { status: 503, headers: cors }));
     if (req.method === 'POST' && url.pathname === '/daily') return daily(req, env, cors);
     if (req.method === 'POST' && url.pathname === '/online') {
       if (env.ALLOWED_ORIGIN && req.headers.get('origin') !== env.ALLOWED_ORIGIN) return new Response(null, { status: 403, headers: cors });
       let id = null, g = 'spree'; try { ({ id = null, g = 'spree' } = JSON.parse((await req.text()).slice(0, 200))) } catch {}
-      if (g !== 'spree' && g !== 'golf') g = 'spree';
+      if (!PLACES.includes(g)) g = 'spree';
       if (id != null && (typeof id !== 'string' || !/^[a-z0-9]{8,40}$/.test(id))) return new Response(null, { status: 400, headers: cors });   // no id: just read the count
       const r = await env.LOBBY.get(env.LOBBY.idFromName('index')).fetch('https://lobby/online', { method: 'POST', body: JSON.stringify({ id, g }) });
+      return new Response(r.body, { headers: { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' } });
+    }
+    // how many people arrived (any page) on a day, from a time on, plus who's playing now. Times are New York time.
+    // e.g. /stats?from=14:45 or /stats?day=2026-12-17&from=14:45. Counts only: no ids, names or addresses.
+    if (req.method === 'GET' && url.pathname === '/stats') {
+      const day = url.searchParams.get('day') || nyDay(Date.now()), from = url.searchParams.get('from') || '00:00';
+      if (!/^\d{4}-\d\d-\d\d$/.test(day) || !/^\d\d:\d\d$/.test(from)) return new Response('use ?day=YYYY-MM-DD&from=HH:MM', { status: 400, headers: cors });
+      const r = await env.LOBBY.get(env.LOBBY.idFromName('index')).fetch('https://lobby/stats', { method: 'POST', body: JSON.stringify({ day, from }) });
       return new Response(r.body, { headers: { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' } });
     }
     if (req.method === 'GET' && url.pathname === '/lobbies') {
@@ -112,7 +135,7 @@ async function check(req, env, cors) {
   // older answers were saved where a save could fail, so a known yes makes sure it's on the shared list
   if (old?.valid) await book(env, { op: 'add', c, names: [old.name, a], p: old.p }).catch(() => {});
   if (old && (old.valid || old.v === 2)) return out(old);   // a "no" from before the rules got broader is asked again
-  if (!PROVIDERS.some(p => env[p.id + '_API_KEY'])) return out(null, 503);
+  if (!PROVIDERS.some(p => p.hub ? env.HUB_TOKEN : p.binding ? env.AI : env[p.id + '_API_KEY'])) return out(null, 503);
 
   let v;
   try { v = (await ask(env, [{ id: 0, category: c, answer: a }], LIVE, 8000)).find(x => x && x.id === 0) } catch { return out(null, 503) }
@@ -295,9 +318,17 @@ async function ask(env, items, extra = '', wait = 0) {
   const messages = [{ role: 'system', content: extra ? SYSTEM + '\n' + extra : SYSTEM }, { role: 'user', content: JSON.stringify(items) }];
   let last = new Error('no AI provider has a key');
   for (const p of PROVIDERS) {
-    const key = p.binding ? env.AI : env[p.id + '_API_KEY'], left = end - Date.now(), model = env[p.id + '_MODEL'] || (p.id === 'OPENROUTER' && env.MODEL) || p.model;
+    const key = p.hub ? env.HUB_TOKEN : p.binding ? env.AI : env[p.id + '_API_KEY'], left = end - Date.now(), model = env[p.id + '_MODEL'] || (p.id === 'OPENROUTER' && env.MODEL) || p.model;
     if (!key || (resting.get(p.id) || 0) > Date.now()) continue;
     if (left < 1500) break;
+    if (p.hub) {
+      try {
+        const r = await env.HUB.get(env.HUB.idFromName('hub')).fetch('https://hub/ask', { method: 'POST', body: JSON.stringify({ messages }), signal: AbortSignal.timeout(Math.max(1500, Math.min(left - 2500, 5000))) });
+        if (!r.ok) { last = new Error('HUB ' + r.status); continue }   // no helper PC connected, or it was too slow: next one
+        console.log('judge via', p.id, 200);
+        try { return readList((await r.text()).replace(/<think>[\s\S]*?<\/think>/g, '')) } catch (e) { last = e; continue }
+      } catch (e) { last = e; continue }
+    }
     if (p.binding) {
       try {
         // a verdict is a few short lines, so a small cap keeps a rambling reply from eating the allowance
@@ -497,28 +528,69 @@ const publicName = s => { const n = cleanName(s); return n && !RUDE.test(sq(n)) 
 const label = s => String(s || '').replace(/[^\p{L}\p{N} _.,'’&()·-]/gu, '').slice(0, 48);
 
 // The list of open public rooms (a single instance named "index").
+// Where a tab can be when it checks in: a game page (Infinitian's own modes counted apart) or the homepage.
+const PLACES = ['spree', 'golf', 'dive', 'geo', 'wordle', 'phone', 'plot', 'home'];
+const NEW_PARTY_MS = 3 * 60e3;   // a public party this young is announced to everyone online
+
 export class LobbyIndex {
-  constructor(state) { this.state = state; this.seen = new Map(); }
-  async fetch(req) {
-    // people in Fishing Spree or Deep Golf: their tab checks in every minute while they're in it (other tabs only read the counts).
-    // Kept in memory only (no storage writes); if this object is restarted the count builds back up within a minute.
-    if (new URL(req.url).pathname === '/online') {
-      const { id, g } = await req.json(), now = Date.now();
-      if (id) this.seen.set(id, { t: now, g: g === 'golf' ? 'golf' : 'spree' });
-      let n = 0, golf = 0;
-      for (const [k, v] of this.seen) { if (now - v.t > 90e3) this.seen.delete(k); else if (v.g === 'golf') golf++; else n++ }
-      if (this.seen.size > 50000) this.seen.clear();
-      return Response.json({ n, golf });
+  constructor(state) {
+    this.state = state; this.seen = new Map(); this.sql = state.storage.sql;
+    this.day = ''; this.logged = new Set();   // ids already in today's join log, so a check-in only writes once a day per person
+    // one row per person per day (New York time): when they first showed up, and on which page
+    this.sql.exec('CREATE TABLE IF NOT EXISTS joins (day TEXT NOT NULL, id TEXT NOT NULL, t INTEGER NOT NULL, g TEXT NOT NULL, PRIMARY KEY (day, id))');
+  }
+  // the open public rooms, kept in memory too so the minute-by-minute check-ins don't read storage
+  async rooms() {
+    if (!this.open) this.open = (await this.state.storage.get('rooms')) || {};
+    const now = Date.now();
+    for (const c of Object.keys(this.open)) if (now - this.open[c].t > STALE_MS) delete this.open[c];
+    return this.open;
+  }
+  log(id, g, now) {
+    const day = nyDay(now);
+    if (day !== this.day) {
+      this.day = day; this.logged = new Set(this.sql.exec('SELECT id FROM joins WHERE day = ?', day).toArray().map(r => r.id));
+      this.sql.exec('DELETE FROM joins WHERE day < ?', nyDay(now - 45 * 86400e3));   // keep about six weeks
     }
-    const rooms = (await this.state.storage.get('rooms')) || {}, now = Date.now();
-    for (const c of Object.keys(rooms)) if (now - rooms[c].t > STALE_MS) delete rooms[c];
+    if (this.logged.has(id)) return;
+    this.logged.add(id);
+    this.sql.exec('INSERT OR IGNORE INTO joins (day, id, t, g) VALUES (?, ?, ?, ?)', day, id, now, g);
+  }
+  async fetch(req) {
+    const path = new URL(req.url).pathname, now = Date.now();
+    // every open tab checks in about once a minute while it's showing (hidden tabs don't), so "playing" is people here in the last 90 s.
+    // Who's playing is kept in memory only; if this object restarts the count builds back up within a minute.
+    if (path === '/online') {
+      const { id, g } = await req.json();
+      if (id) { this.seen.set(id, { t: now, g }); this.log(id, g, now) }
+      const by = {}; let all = 0;
+      for (const [k, v] of this.seen) { if (now - v.t > 90e3) this.seen.delete(k); else if (v.g !== 'home') { by[v.g] = (by[v.g] || 0) + 1; all++ } }
+      if (this.seen.size > 50000) this.seen.clear();
+      // public parties still waiting for players and started in the last few minutes: each tab offers to join them
+      const parties = Object.entries(await this.rooms()).filter(([, r]) => r.phase === 'lobby' && r.n < r.max && now - (r.born || 0) < NEW_PARTY_MS)
+        .map(([code, r]) => ({ code, game: r.game, host: r.host, n: r.n, max: r.max })).slice(0, 5);
+      return Response.json({ n: by.spree || 0, golf: by.golf || 0, all, parties });
+    }
+    if (path === '/stats') {
+      const { day, from } = await req.json();
+      const hm = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+      const hours = Array(24).fill(0), pages = {}; let today = 0, joined = 0;
+      for (const r of this.sql.exec('SELECT t, g FROM joins WHERE day = ?', day)) {
+        const at = hm.format(new Date(r.t)); today++; hours[+at.slice(0, 2)]++;
+        if (at >= from) { joined++; pages[r.g] = (pages[r.g] || 0) + 1 }
+      }
+      const by = {}; let all = 0;
+      for (const [, v] of this.seen) if (now - v.t <= 90e3 && v.g !== 'home') { by[v.g] = (by[v.g] || 0) + 1; all++ }
+      return Response.json({ day, from, joined, firstPage: pages, today, byHour: hours, playingNow: all, playingByGame: by, note: 'joined = people whose first visit that day was at or after "from" (New York time). Counting started when this was deployed.' });
+    }
+    const rooms = await this.rooms();
     if (req.method === 'POST') {
       const { code, info } = await req.json();
-      if (info) rooms[code] = { ...info, t: now }; else delete rooms[code];
+      if (info) rooms[code] = { ...info, t: now, born: rooms[code]?.born || now }; else delete rooms[code];
       await this.state.storage.put('rooms', rooms);
       return new Response('ok');
     }
-    return Response.json(Object.entries(rooms).map(([code, { t, ...r }]) => ({ code, ...r })).slice(0, 100));
+    return Response.json(Object.entries(rooms).map(([code, { t, born, ...r }]) => ({ code, ...r })).slice(0, 100));
   }
 }
 
@@ -744,4 +816,42 @@ export class PartyRoom {
     return this.commit(s, ws);
   }
   async webSocketError(ws) { return this.webSocketClose(ws) }
+}
+
+// ---------- Helper PCs: judge answers with a model running on someone's own computer ----------
+// The PC keeps one outgoing WebSocket open (tools/pc-judge.mjs); nothing on it is reachable from outside.
+// Each question goes to one connected PC; no reply within the time limit and the next AI service judges instead.
+export class JudgeHub {
+  constructor(state) {
+    this.state = state; this.wait = new Map(); this.n = 0;
+    state.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));   // keep-alives don't wake this up
+  }
+  async fetch(req) {
+    const path = new URL(req.url).pathname;
+    if (path === '/connect') {
+      if (this.state.getWebSockets().length >= 4) return new Response('too many helpers', { status: 429 });
+      const [client, server] = Object.values(new WebSocketPair());
+      this.state.acceptWebSocket(server);
+      return new Response(null, { status: 101, webSocket: client });
+    }
+    if (path === '/status') return Response.json({ helpers: this.state.getWebSockets().length });
+    if (path === '/ask') {
+      const socks = this.state.getWebSockets();
+      if (!socks.length) return new Response(null, { status: 503 });
+      const { messages } = await req.json(), id = ++this.n, ws = socks[id % socks.length];
+      const text = await new Promise(ok => {
+        const t = setTimeout(() => { this.wait.delete(id); ok(null) }, 6000);
+        this.wait.set(id, v => { clearTimeout(t); this.wait.delete(id); ok(v) });
+        try { ws.send(JSON.stringify({ id, messages })) } catch { this.wait.get(id)(null) }
+      });
+      return text == null ? new Response(null, { status: 504 }) : new Response(text);
+    }
+    return new Response('not found', { status: 404 });
+  }
+  webSocketMessage(ws, msg) {
+    let m; try { m = JSON.parse(msg) } catch { return }
+    if (m && typeof m.text === 'string' && m.text.length <= 8000) this.wait.get(m.id)?.(m.text);
+  }
+  webSocketClose(ws) { try { ws.close() } catch {} }
+  webSocketError(ws) { try { ws.close() } catch {} }
 }

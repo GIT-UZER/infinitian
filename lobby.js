@@ -52,10 +52,11 @@ body.inparty #pstrip{display:flex}body.inparty #app{padding-top:58px}
 #party.sea .in,#party.sea li{display:flex;gap:8px;align-items:center}#party.sea .in button,#party.sea li button{width:auto;margin:0;flex:none}
 #party.sea input{flex:1;width:100%;background:#3d2412;color:#ffe9c4;border:0;border-bottom:3px dashed #e2c08d}#party.sea input::placeholder{color:#d3b189}
 #party.sea #pb{width:auto;margin:0 auto;background:none;border:0;color:#fff;font-weight:400;text-shadow:1px 1px 0 #000;text-decoration:underline}
-#ptip{position:fixed;z-index:16;right:12px;bottom:52px;width:min(250px,calc(100vw - 24px));padding:12px 14px;background:#0b2a30;border:3px solid #ffc857;box-shadow:5px 5px 0 #0008;color:#eafff8;text-align:left;animation:tipin .5s steps(6) both}
-#ptip p{margin:0 0 10px;font-size:1rem}#ptip b{color:#ffc857}#ptip div{display:flex;gap:8px;align-items:center}
-#ptip button{font:inherit;font-weight:700;font-size:.95rem;border:3px solid #ffc857;background:#ffc857;color:#2a1a00;padding:6px 10px;cursor:pointer;border-radius:0;box-shadow:none}
-#ptip button+button{background:none;border:0;color:#9fcfc4;font-weight:400;text-decoration:underline}
+#ptip,#pinv{position:fixed;z-index:16;right:12px;bottom:52px;width:min(250px,calc(100vw - 24px));padding:12px 14px;background:#0b2a30;border:3px solid #ffc857;box-shadow:5px 5px 0 #0008;color:#eafff8;text-align:left;animation:tipin .5s steps(6) both}
+#pinv{z-index:17;bottom:auto;top:56px;border-color:#7ee081}
+#ptip p,#pinv p{margin:0 0 10px;font-size:1rem}#ptip b,#pinv b{color:#ffc857}#ptip div,#pinv div{display:flex;gap:8px;align-items:center}
+#ptip button,#pinv button{font:inherit;font-weight:700;font-size:.95rem;border:3px solid #ffc857;background:#ffc857;color:#2a1a00;padding:6px 10px;cursor:pointer;border-radius:0;box-shadow:none}
+#ptip button+button,#pinv button+button{background:none;border:0;color:#9fcfc4;font-weight:400;text-decoration:underline}
 @keyframes tipin{from{transform:translateX(calc(100% + 30px))}}
 #party.sea li{border-bottom:2px dashed #3d2412;border-left:0}#party.sea li.me{background:#3d241255}#party.sea .code{text-shadow:3px 3px 0 #3d2412}`;
   document.head.appendChild(css);
@@ -122,7 +123,7 @@ body.inparty #pstrip{display:flex}body.inparty #app{padding-top:58px}
 
   // ---- connection ----
   function join(c, create) {
-    saveNick(); clearInterval(poll); code = c; leaving = false; tries = 0; lastPhase = ''; shown = 'wait'; mode('full');
+    saveNick(); clearInterval(poll); code = c; offered.add(c); invOff(); leaving = false; tries = 0; lastPhase = ''; shown = 'wait'; mode('full');
     box.innerHTML = `<div class="pb"><h2>Connecting…</h2></div>`;
     connect(create);
   }
@@ -158,6 +159,39 @@ body.inparty #pstrip{display:flex}body.inparty #app{padding-top:58px}
   }
   function playSolo() { if (!benched()) return; tipOff(); solo = true; render(); cfg.solo() }
   function unsolo() { if (!solo) return; solo = false; cfg.home() }
+  // ---- checking in: an open game tab says hello about once a minute while it's showing (hidden tabs stay quiet).
+  // The server counts who's playing, notes each person's first visit of the day, and lists public parties started in
+  // the last few minutes, which we offer to join. dc-oid is a random code for this browser, nothing else.
+  const oid = (() => { let v = get('dc-oid', ''); if (!/^[a-z0-9]{8,40}$/.test(v)) { v = [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join(''); put('dc-oid', v) } return v })();
+  const offered = new Set((() => { try { return JSON.parse(sessionStorage.getItem('dc-offered')) || [] } catch { return [] } })());
+  let lastPing = 0;
+  async function ping(now) {
+    if (!cfg || document.hidden || (!now && Date.now() - lastPing < 20e3)) return;
+    lastPing = Date.now();
+    try {
+      const r = await fetch(API + '/online', { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ id: oid, g: (cfg.where && cfg.where()) || cfg.game }) });
+      if (!r.ok) return; const j = await r.json();
+      if (cfg.online) cfg.online(j);
+      invite(Array.isArray(j.parties) ? j.parties : []);
+    } catch {}
+  }
+  const invOff = () => document.getElementById('pinv')?.remove();
+  function invite(list) {
+    // not while you're in a party or looking at the party screens (you can see the open ones there)
+    if (st || box.className || document.getElementById('pinv')) return;
+    const p = list.find(x => x && GAMES[x.game] && /^[A-Z]{4}$/.test(x.code) && !offered.has(x.code)); if (!p) return;
+    offered.add(p.code); try { sessionStorage.setItem('dc-offered', JSON.stringify([...offered].slice(-50))) } catch {}
+    const t = document.createElement('div'); t.id = 'pinv'; t.setAttribute('role', 'status');
+    t.innerHTML = `<p><b>${esc(p.host || 'Diver')}</b> just started a public ${p.game === 'spree' ? 'Fishing Spree party' : esc(GAMES[p.game][0]) + ' lobby'} (${p.n | 0}/${p.max | 0}). Want to join?</p><div><button type="button">JOIN</button><button type="button">no thanks</button></div>`;
+    const [go, no] = t.querySelectorAll('button');
+    // the party's own link: it opens the right game and asks for a nickname first if there isn't one yet
+    go.onclick = () => { invOff(); location.href = url(p.code, p.game) };
+    no.onclick = invOff; document.body.append(t);
+    setTimeout(() => t.remove(), 45e3);
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) ping() });
+  setInterval(ping, 60e3);
+
   function back(why) { tipOff(); unsolo(); const playing = st && (st.phase === 'play' || st.game === 'spree'); drop(); if (playing) cfg.stop([], -1); note = why; menu() }
   function leave() { back('') }
 
@@ -230,7 +264,9 @@ body.inparty #pstrip{display:flex}body.inparty #app{padding-top:58px}
   }
 
   return {
-    setup(c) { cfg = c; const q = (new URLSearchParams(location.search).get('lobby') || '').toUpperCase(); if (/^[A-Z]{4}$/.test(q)) { menu(); if (get('dc-nick', '')) join(q); else { $$('pc').value = q; $$('pmsg').textContent = 'Pick a nickname, then press JOIN.'; $$('pn').focus() } } },
+    // check in now, for when a page has just switched games (cfg.where says which)
+    ping() { return ping(true) },
+    setup(c) { cfg = c; setTimeout(() => ping(true), 600); const q = (new URLSearchParams(location.search).get('lobby') || '').toUpperCase(); if (/^[A-Z]{4}$/.test(q)) { menu(); if (get('dc-nick', '')) join(q); else { $$('pc').value = q; $$('pmsg').textContent = 'Pick a nickname, then press JOIN.'; $$('pn').focus() } } },
     open(g) { if (g) want = g; if (solo && st) { unsolo(); render() } else menu() },
     get active() { return box.className.startsWith('full') },
     // in Fishing Spree: its menu is open, or they're in a party (waiting, playing or between games)
