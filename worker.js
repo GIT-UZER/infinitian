@@ -8,6 +8,8 @@
 // GET  /party/CODE  <- WebSocket: a lobby of up to 8 players
 // POST /online      <- an open tab checking in each minute; replies with how many are playing and any brand-new public parties
 // GET  /stats?from=14:45 -> how many people arrived today from that time on (New York time), and how many are playing now
+// POST /arch/quick  <- Arch Strike quick match: {id} -> {code}, a room with someone waiting in it, or a new one to wait in
+// GET  /arch/CODE   <- WebSocket: an Arch Strike match, two players; the room just passes messages between them
 // GET  /judge-stats      -> today's judge counts: answers checked, approved, missed (judge unavailable), caught up later, still waiting
 const CATEGORIES = ["A US state", "A country in Africa", "A country in Europe", "A country in Asia", "A country in South America", "A US state capital", "A chemical element", "A Greek letter", "A NATO phonetic alphabet word", "A constellation", "An NFL team (nickname)", "An NBA team (nickname)", "An MLB team (nickname)", "A Canadian province or territory", "A Shakespeare play", "A US president (last name)", "A bone in the human body", "A musical instrument", "A fruit", "A programming language", "A landlocked country", "A Summer Olympics host city", "A type of pepper", "A cheese", "A vegetable", "A dog breed", "A bird", "A shark", "A dinosaur", "A Greek god or goddess", "A planet or dwarf planet", "A gemstone", "A tree", "A herb or spice", "A pasta shape", "A car brand", "A currency", "A European capital city", "A US national park", "A board game", "A dance style", "A martial art", "A type of bread", "A type of cloud", "A country in North America or the Caribbean", "A Pixar movie", "A Disney animated movie", "A Marvel superhero", "A DC superhero", "A Harry Potter character", "A Star Wars character", "A Simpsons character", "A Pokemon", "A Mario character", "A video game console", "A video game franchise", "A Broadway musical", "A music genre", "A fast food chain", "A soft drink or beverage brand", "A candy", "A breakfast cereal", "A pizza topping", "A sandwich", "A cocktail", "A coffee drink", "A type of tea", "A breakfast food", "A dessert", "A Japanese dish", "A Mexican dish", "An Italian dish", "An Indian dish", "A Chinese dish", "A nut", "A flower", "A farm animal", "A wild cat", "An insect", "A reptile", "A sea creature", "A primate", "A river", "A famous mountain", "A desert", "An ocean or sea", "A lake", "A US city", "A famous landmark", "A tech company", "A social media app", "A color", "A shape", "A fabric", "A language", "A unit of measurement", "A rock or mineral", "A weather event", "A human organ", "A muscle in the human body", "A type of doctor", "A job", "A tool", "A kitchen item", "A piece of furniture", "A room in a house", "An item of clothing", "A type of shoe", "A type of boat or ship", "An aircraft", "A famous painter", "A classical composer", "A philosopher", "A Roman emperor", "A king or queen of England", "A Norse god", "An Egyptian god or goddess", "A Chinese zodiac animal", "A cat breed", "A horse breed", "A fish", "A snake", "A whale or dolphin", "A mythical creature", "A comic book villain", "A Minecraft mob", "A SpongeBob character", "An anime series", "A Lord of the Rings character", "A TV sitcom", "A cartoon show", "A horror movie", "A Studio Ghibli movie", "A Taylor Swift song", "A rock band", "A rapper", "A Beatles song", "A sport", "An NHL team (nickname)", "A soccer club", "A famous soccer player", "A famous scientist", "A famous explorer", "An ancient civilization", "A war", "A moon in our solar system", "A school subject", "A card game", "A fairy tale or nursery story", "A classic novel", "A capital city in Africa", "A capital city in Asia", "An island", "A volcano", "An airline", "A clothing brand", "A store or supermarket chain", "An ice cream flavor", "A soup", "A type of cake", "A sauce or condiment", "A mushroom", "A computer part or accessory", "A holiday", "A family member", "A feeling or emotion", "A body part", "A piece of jewelry", "A type of hat", "A meat", "A metal", "A vehicle", "A bird of prey", "A dairy product", "A religion", "A rodent", "A water sport", "A winter sport", "A makeup or beauty product", "A type of building", "A building material", "A book genre", "Something you take camping", "A gardening tool", "A kitchen appliance", "A royal or noble title", "A type of science", "A landform or natural feature", "A citrus fruit", "An art form", "Something you plug into a wall outlet that isn't a phone charger", "Something a teacher might take away from a student", "Something you'd find in a junk drawer", "An animal people keep as a pet that isn't a cat or dog", "Something you do while waiting in a long line", "Something that has buttons but isn't clothing", "Something you'd hear at a baseball game", "A job where you usually wear a uniform", "Something that comes in a pair", "Something you can find at a birthday party", "Something that melts", "Something with wheels that isn't a car", "A reason someone might be late to school", "A food you usually eat with your hands", "Something you need a ticket to get into", "An animal with stripes or spots", "Something that can float on water", "Something you would find at the beach", "Something people collect as a hobby", "Something that beeps", "Something that has a screen", "Something you'd find in a doctor's office", "Something people are afraid of", "A word that rhymes with cat", "Something you'd pack for a sleepover", "Something that has a lot of keys", "Something you do on a rainy day", "Something that can be folded", "Something kids beg their parents for", "Something that grows", "Something you'd see at a farm", "Something that goes up and down", "Something you do every morning", "Something that's sticky", "Something you'd find in a garage", "Something that has a shell", "Something that's hard to do with your eyes closed", "Something you can find in the sky", "A country with the letter L in its name", "A skincare brand", "A fruit with a part inside that people usually don’t eat (or eat separately from the flesh)", "Something people forget to bring on a trip", "An animal that comes out mostly at night", "Something that gets smaller the more you use it", "A food that is usually yellow", "Something you might see from a train window", "A job that didn't exist 100 years ago", "Something that has a handle", "Something you would find in a wizard's house", "Something that is hard to say quickly", "An animal that can live both on land and in water", "Something people line up for", "Something you can find in a pencil case", "A food that comes in a can", "Something that makes people cry", "Something you would put on top of ice cream", "Something that is always cold", "A reason to call the fire department", "Something with a tail that isn't an animal", "Something you would not want to find in your bed", "A thing you can catch that isn't a ball", "Something in a classroom that isn't furniture", "A sound that keeps people awake at night", "Something that has rings", "Something you would see in a cowboy movie", "A kind of line", "Something people do to fall asleep", "A game you can play without any equipment", "A word people use to say something is good", "Something you would find in a haunted house", "Something that is sold by weight", "Something a superhero might need", "A food that can be spicy", "Something that can fly but isn't a bird", "Something that has a password", "Something you could build a house out of", "Something you do at a campsite", "Something you can spread on toast", "An animal that builds its own home", "Something you might find between the couch cushions", "Something that needs water to work", "Something people do with snow", "Something that has teeth but isn't an animal", "Something that smells really bad", "Something a pirate would own", "A way to say goodbye", "Something you need to make a movie", "Something you would find in an elevator", "Something you can do with one hand", "A thing that gets better with age", "Something you would bring to a snowy mountain", "Something in the kitchen that can hurt you", "A place where you have to be quiet", "Something you would find in a toolbox", "Something you can't do underwater", "Something that people put in their hair", "A thing people do for good luck", "Something a dog would say if it could talk", "Something that has a lid", "An animal that people think is scary", "Something you would see at an airport", "Something that people hang on a wall", "Something you do with your friends that you wouldn't do with your parents", "A thing that comes in many flavors", "Something you would find in a spaceship", "Something a baby does", "Something people find in their pocket", "A bad place to fall asleep", "Something that can be long or short", "Something that has a button you shouldn't press", "A food people argue about", "Something Santa might need on Christmas Eve", "Something you would hang on a Christmas tree", "Something that happens in a Christmas movie", "A Christmas gift nobody wants", "Something you do when you're too excited to sleep", "Something warm and cozy", "Something that's only fun in winter", "Something you might hear on Christmas morning", "Something people eat at Christmas dinner", "Something you can make out of paper", "Something a snowman might say", "Something people do on a family holiday", "Something that has a bow on it", "A person you would want to be stuck in the snow with", "Something you return to a store", "A food made from leftovers", "Something you can do with an empty box", "A reason to wake up early", "Something that has numbers on it", "Something you can't buy in a store", "A word you would use to describe a cat", "Something you would find in an old castle", "A thing that makes a good first impression", "Something you can stack", "A sound a kitchen makes", "Something people say they will start in the new year", "A tiny thing that can ruin your day", "An animal you could easily outrun", "A Roman god or goddess", "A Formula 1 driver", "A famous tennis player", "A famous basketball player", "A type of apple", "A city in Japan", "A famous poet", "A famous inventor", "A mountain range", "A French dish", "A Thai dish", "A Korean dish", "A Spanish dish", "A Greek dish", "A Winter Olympics host city", "A country in Oceania", "A James Bond movie", "A Premier League club", "A Batman villain", "A Christmas song", "A Disney princess", "A Marvel movie", "A Star Wars movie", "A Best Picture winner", "A Christmas movie", "A superhero movie", "An animated movie", "A Tom Hanks movie", "A famous movie director", "A famous actor or actress", "A city in Canada", "A city in Australia", "A city in Italy", "A city in Germany", "A city in France", "A city in Spain", "A city in Mexico", "A city in Brazil", "A city in India", "A city in China", "A city in the UK"];
 const hits = new Map();        // best-effort per-player rate limit
@@ -101,6 +103,20 @@ export default {
     if (req.method === 'GET' && url.pathname === '/lobbies') {
       const r = await env.LOBBY.get(env.LOBBY.idFromName('index')).fetch('https://lobby/');
       return new Response(r.body, { headers: { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' } });
+    }
+    if (req.method === 'POST' && url.pathname === '/arch/quick') {
+      if (env.ALLOWED_ORIGIN && req.headers.get('origin') !== env.ALLOWED_ORIGIN) return new Response(null, { status: 403, headers: cors });
+      let b = {}; try { b = await req.json() } catch {}
+      const id = String(b.id || '').slice(0, 40), code = /^[A-Z]{4}$/.test(b.code) ? b.code : '';
+      if (!/^[a-z0-9]{8,40}$/.test(id)) return new Response('bad id', { status: 400, headers: cors });
+      const r = await env.LOBBY.get(env.LOBBY.idFromName('index')).fetch('https://lobby/arch-quick', { method: 'POST', body: JSON.stringify({ id, code, host: String(b.host || '').slice(0, 16), cancel: !!b.cancel }) });
+      return new Response(r.body, { headers: { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' } });
+    }
+    const a = url.pathname.match(/^\/arch\/([A-Z0-9]{4,5})$/);
+    if (a) {
+      if (req.headers.get('upgrade') !== 'websocket') return new Response('expected websocket', { status: 426, headers: cors });
+      if (env.ALLOWED_ORIGIN && req.headers.get('origin') !== env.ALLOWED_ORIGIN) return new Response('forbidden', { status: 403 });
+      return env.ARCH.get(env.ARCH.idFromName(a[1])).fetch(req);
     }
     const m = url.pathname.match(/^\/(duel|party)\/([A-Z]{4})$/);
     if (m) {
@@ -584,8 +600,9 @@ const label = s => String(s || '').replace(/[^\p{L}\p{N} _.,'’&()·-]/gu, '').
 
 // The list of open public rooms (a single instance named "index").
 // Where a tab can be when it checks in: a game page (Infinitian's own modes counted apart) or the homepage.
-const PLACES = ['spree', 'golf', 'dive', 'geo', 'wordle', 'phone', 'plot', 'home'];
+const PLACES = ['spree', 'golf', 'dive', 'geo', 'wordle', 'phone', 'plot', 'arch', 'home'];
 const NEW_PARTY_MS = 3 * 60e3;   // a public party this young is announced to everyone online
+const ARCH_WAIT_MS = 25e3;        // an Arch Strike quick-match wait lasts this long without a "still here"
 
 export class LobbyIndex {
   constructor(state) {
@@ -624,7 +641,24 @@ export class LobbyIndex {
       // public parties still waiting for players and started in the last few minutes: each tab offers to join them
       const parties = Object.entries(await this.rooms()).filter(([, r]) => r.phase === 'lobby' && r.n < r.max && now - (r.born || 0) < NEW_PARTY_MS)
         .map(([code, r]) => ({ code, game: r.game, host: r.host, n: r.n, max: r.max })).slice(0, 5);
+      // someone waiting for an Arch Strike quick match (not offered to the person waiting)
+      const w = this.archWait;
+      if (w && now - w.t < ARCH_WAIT_MS && now - w.born < NEW_PARTY_MS && w.id !== id) parties.unshift({ code: w.code, game: 'arch', host: w.host, n: 1, max: 2 });
       return Response.json({ n: by.spree || 0, golf: by.golf || 0, all, parties });
+    }
+    // Arch Strike quick match, in memory only: one person waits in a room and the next one who asks is sent there.
+    // The waiting tab asks again every 10 s with its code ("still here"); a wait not renewed for ARCH_WAIT_MS is dropped.
+    if (path === '/arch-quick') {
+      const { id, code, host, cancel } = await req.json(), w = this.archWait, fresh = w && now - w.t < ARCH_WAIT_MS;
+      if (cancel) { if (w && w.id === id) this.archWait = null; return Response.json({ ok: true }) }
+      if (code) {
+        if (fresh && w.code === code && w.id === id) { w.t = now; return Response.json({ code, waiting: true }) }
+        return Response.json({ code: '', gone: true });   // someone took the spot (or it timed out): the tab asks for a new match
+      }
+      if (fresh && w.id !== id) { this.archWait = null; return Response.json({ code: w.code }) }
+      const c = [...Array(4)].map(() => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.random() * 24 | 0]).join('');
+      this.archWait = { code: c, id, host: host || 'Tanker', t: now, born: now };
+      return Response.json({ code: c, waiting: true });
     }
     if (path === '/stats') {
       const { day, from } = await req.json();
@@ -647,6 +681,30 @@ export class LobbyIndex {
     }
     return Response.json(Object.entries(rooms).map(([code, { t, born, ...r }]) => ({ code, ...r })).slice(0, 100));
   }
+}
+
+// ---------- Arch Strike: a two-player tank duel. The game runs in the browsers; the room only passes messages between the two
+// (each player's tank and missiles about 12 times a second, explosions, hits). A third player is turned away.
+export class ArchRoom {
+  constructor(state) { this.state = state }
+  async fetch() {
+    const open = this.state.getWebSockets().filter(w => w.readyState === 1).length;
+    const pair = new WebSocketPair();
+    this.state.acceptWebSocket(pair[1]);
+    if (open >= 2) { pair[1].send('{"t":"full"}'); pair[1].close(4000, 'full') }
+    return new Response(null, { status: 101, webSocket: pair[0] });
+  }
+  webSocketMessage(ws, raw) {
+    if (typeof raw !== 'string' || raw.length > 4096) return;
+    if (!ws.deserializeAttachment()) { const m = raw.match(/"id":"([a-z0-9]{4,16})"/); if (m) ws.serializeAttachment({ id: m[1] }) }   // who this is, for the goodbye
+    for (const w of this.state.getWebSockets()) if (w !== ws && w.readyState === 1) try { w.send(raw) } catch {}
+  }
+  webSocketClose(ws) {
+    const id = (ws.deserializeAttachment() || {}).id;
+    try { ws.close(1000) } catch {}
+    if (id) for (const w of this.state.getWebSockets()) if (w !== ws && w.readyState === 1) try { w.send(JSON.stringify({ t: 'bye', id })) } catch {}
+  }
+  webSocketError(ws) { return this.webSocketClose(ws) }
 }
 
 export class PartyRoom {

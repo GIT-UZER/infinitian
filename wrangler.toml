@@ -78,3 +78,12 @@ class_name = "JudgeHub"
 [[migrations]]
 tag = "v6"
 new_sqlite_classes = ["JudgeHub"]
+
+# Arch Strike matches: two players per room code, messages passed between them
+[[durable_objects.bindings]]
+name = "ARCH"
+class_name = "ArchRoom"
+
+[[migrations]]
+tag = "v7"
+new_sqlite_classes = ["ArchRoom"]

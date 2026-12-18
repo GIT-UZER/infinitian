@@ -6,7 +6,7 @@
 // Infinitian's lobby game is Fishing Spree: it passes turn(state, actions), and modes lists older games it can still join by link.
 const Lobby = (() => {
   const API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://localhost:8787' : 'https://deepcut-answers.logankao99.workers.dev';
-  const GAMES = { dive: ['Infinitian', 'infinitian.html', '7 questions, rarest answers win'], spree: ['Fishing Spree', 'infinitian.html', 'take turns naming answers with no repeats. Too slow and the hook gets you'], golf: ['Deep Golf', 'infinitian.html', '6 holes, the same course for everyone, most Stableford points win'], geo: ['Geo Dive', 'geo.html', '5 places, closest pins win'], wordle: ['Infinite Wordle', 'wordle.html', '3 words, fewest guesses win'], phone: ['Erk-Phone', 'erk-phone.html', 'pass tunes around and copy them from memory'], plot: ['Draw the Plot', 'plot.html', '5 topics, finish each line, closest lines win'] };
+  const GAMES = { dive: ['Infinitian', 'infinitian.html', '7 questions, rarest answers win'], spree: ['Fishing Spree', 'infinitian.html', 'take turns naming answers with no repeats. Too slow and the hook gets you'], golf: ['Deep Golf', 'infinitian.html', '6 holes, the same course for everyone, most Stableford points win'], geo: ['Geo Dive', 'geo.html', '5 places, closest pins win'], wordle: ['Infinite Wordle', 'wordle.html', '3 words, fewest guesses win'], phone: ['Erk-Phone', 'erk-phone.html', 'pass tunes around and copy them from memory'], plot: ['Draw the Plot', 'plot.html', '5 topics, finish each line, closest lines win'], arch: ['Arch Strike', 'arch-strike.html', 'a tank duel: fly your missile through the rock arches'] };
   const MEDAL = ['🥇', '🥈', '🥉'];
   let cfg, ws, st = null, code = '', leaving = false, tries = 0, note = '', poll, shown = '', ends = 0, autoEnds = 0, lastPhase = '', wantPub = true, solo = false, tipNo = null, want = null;   // want: the game a page with several asked for (Infinitian: spree or golf)   // solo: off playing a run while the party fills up
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -75,7 +75,8 @@ body.inparty #pstrip{display:flex}body.inparty #app{padding-top:58px}
   setInterval(() => { const a = document.querySelectorAll('[data-left]'); a.forEach(e => e.textContent = secs(e.dataset.left === 'auto' ? autoEnds : ends)) }, 250);
 
   // ---- the list of open rooms ----
-  const url = (c, g) => new URL(GAMES[g || cfg.game][1] + '?lobby=' + c, location.href).href;
+  // Arch Strike matches aren't lobbies: its page joins the two-player room named by ?room=
+  const url = (c, g) => new URL(GAMES[g || cfg.game][1] + ((g || cfg.game) === 'arch' ? '?room=' : '?lobby=') + c, location.href).href;
   function spreeMenu(list) {
     const why = note; note = ''; clearInterval(poll);
     box.innerHTML = list ? `<div class="pb"><h2>OPEN PARTIES</h2><ul id="pl"><li><small>Looking for parties…</small></li></ul></div><button id="pb" class="alt">back</button>`
@@ -189,7 +190,7 @@ body.inparty #pstrip{display:flex}body.inparty #app{padding-top:58px}
     const p = list.find(x => x && GAMES[x.game] && /^[A-Z]{4}$/.test(x.code) && !offered.has(x.code)); if (!p) return;
     offered.add(p.code); try { sessionStorage.setItem('dc-offered', JSON.stringify([...offered].slice(-50))) } catch {}
     const t = document.createElement('div'); t.id = 'pinv'; t.setAttribute('role', 'status');
-    t.innerHTML = `<p><b>${esc(p.host || 'Diver')}</b> just started a public ${p.game === 'spree' ? 'Fishing Spree party' : esc(GAMES[p.game][0]) + ' lobby'} (${p.n | 0}/${p.max | 0}). Want to join?</p><div><button type="button">JOIN</button><button type="button">no thanks</button></div>`;
+    t.innerHTML = `<p><b>${esc(p.host || 'Diver')}</b> just started a public ${p.game === 'spree' ? 'Fishing Spree party' : p.game === 'arch' ? 'Arch Strike match' : esc(GAMES[p.game][0]) + ' lobby'} (${p.n | 0}/${p.max | 0}). Want to join?</p><div><button type="button">JOIN</button><button type="button">no thanks</button></div>`;
     const [go, no] = t.querySelectorAll('button');
     // the party's own link: it opens the right game and asks for a nickname first if there isn't one yet
     go.onclick = () => { invOff(); location.href = url(p.code, p.game) };
