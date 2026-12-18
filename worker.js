@@ -8,6 +8,7 @@
 // GET  /party/CODE  <- WebSocket: a lobby of up to 8 players
 // POST /online      <- an open tab checking in each minute; replies with how many are playing and any brand-new public parties
 // GET  /stats?from=14:45 -> how many people arrived today from that time on (New York time), and how many are playing now
+// GET  /judge-stats      -> today's judge counts: answers checked, approved, missed (judge unavailable), caught up later, still waiting
 const CATEGORIES = ["A US state", "A country in Africa", "A country in Europe", "A country in Asia", "A country in South America", "A US state capital", "A chemical element", "A Greek letter", "A NATO phonetic alphabet word", "A constellation", "An NFL team (nickname)", "An NBA team (nickname)", "An MLB team (nickname)", "A Canadian province or territory", "A Shakespeare play", "A US president (last name)", "A bone in the human body", "A musical instrument", "A fruit", "A programming language", "A landlocked country", "A Summer Olympics host city", "A type of pepper", "A cheese", "A vegetable", "A dog breed", "A bird", "A shark", "A dinosaur", "A Greek god or goddess", "A planet or dwarf planet", "A gemstone", "A tree", "A herb or spice", "A pasta shape", "A car brand", "A currency", "A European capital city", "A US national park", "A board game", "A dance style", "A martial art", "A type of bread", "A type of cloud", "A country in North America or the Caribbean", "A Pixar movie", "A Disney animated movie", "A Marvel superhero", "A DC superhero", "A Harry Potter character", "A Star Wars character", "A Simpsons character", "A Pokemon", "A Mario character", "A video game console", "A video game franchise", "A Broadway musical", "A music genre", "A fast food chain", "A soft drink or beverage brand", "A candy", "A breakfast cereal", "A pizza topping", "A sandwich", "A cocktail", "A coffee drink", "A type of tea", "A breakfast food", "A dessert", "A Japanese dish", "A Mexican dish", "An Italian dish", "An Indian dish", "A Chinese dish", "A nut", "A flower", "A farm animal", "A wild cat", "An insect", "A reptile", "A sea creature", "A primate", "A river", "A famous mountain", "A desert", "An ocean or sea", "A lake", "A US city", "A famous landmark", "A tech company", "A social media app", "A color", "A shape", "A fabric", "A language", "A unit of measurement", "A rock or mineral", "A weather event", "A human organ", "A muscle in the human body", "A type of doctor", "A job", "A tool", "A kitchen item", "A piece of furniture", "A room in a house", "An item of clothing", "A type of shoe", "A type of boat or ship", "An aircraft", "A famous painter", "A classical composer", "A philosopher", "A Roman emperor", "A king or queen of England", "A Norse god", "An Egyptian god or goddess", "A Chinese zodiac animal", "A cat breed", "A horse breed", "A fish", "A snake", "A whale or dolphin", "A mythical creature", "A comic book villain", "A Minecraft mob", "A SpongeBob character", "An anime series", "A Lord of the Rings character", "A TV sitcom", "A cartoon show", "A horror movie", "A Studio Ghibli movie", "A Taylor Swift song", "A rock band", "A rapper", "A Beatles song", "A sport", "An NHL team (nickname)", "A soccer club", "A famous soccer player", "A famous scientist", "A famous explorer", "An ancient civilization", "A war", "A moon in our solar system", "A school subject", "A card game", "A fairy tale or nursery story", "A classic novel", "A capital city in Africa", "A capital city in Asia", "An island", "A volcano", "An airline", "A clothing brand", "A store or supermarket chain", "An ice cream flavor", "A soup", "A type of cake", "A sauce or condiment", "A mushroom", "A computer part or accessory", "A holiday", "A family member", "A feeling or emotion", "A body part", "A piece of jewelry", "A type of hat", "A meat", "A metal", "A vehicle", "A bird of prey", "A dairy product", "A religion", "A rodent", "A water sport", "A winter sport", "A makeup or beauty product", "A type of building", "A building material", "A book genre", "Something you take camping", "A gardening tool", "A kitchen appliance", "A royal or noble title", "A type of science", "A landform or natural feature", "A citrus fruit", "An art form", "Something you plug into a wall outlet that isn't a phone charger", "Something a teacher might take away from a student", "Something you'd find in a junk drawer", "An animal people keep as a pet that isn't a cat or dog", "Something you do while waiting in a long line", "Something that has buttons but isn't clothing", "Something you'd hear at a baseball game", "A job where you usually wear a uniform", "Something that comes in a pair", "Something you can find at a birthday party", "Something that melts", "Something with wheels that isn't a car", "A reason someone might be late to school", "A food you usually eat with your hands", "Something you need a ticket to get into", "An animal with stripes or spots", "Something that can float on water", "Something you would find at the beach", "Something people collect as a hobby", "Something that beeps", "Something that has a screen", "Something you'd find in a doctor's office", "Something people are afraid of", "A word that rhymes with cat", "Something you'd pack for a sleepover", "Something that has a lot of keys", "Something you do on a rainy day", "Something that can be folded", "Something kids beg their parents for", "Something that grows", "Something you'd see at a farm", "Something that goes up and down", "Something you do every morning", "Something that's sticky", "Something you'd find in a garage", "Something that has a shell", "Something that's hard to do with your eyes closed", "Something you can find in the sky", "A country with the letter L in its name", "A skincare brand", "A fruit with a part inside that people usually don’t eat (or eat separately from the flesh)", "Something people forget to bring on a trip", "An animal that comes out mostly at night", "Something that gets smaller the more you use it", "A food that is usually yellow", "Something you might see from a train window", "A job that didn't exist 100 years ago", "Something that has a handle", "Something you would find in a wizard's house", "Something that is hard to say quickly", "An animal that can live both on land and in water", "Something people line up for", "Something you can find in a pencil case", "A food that comes in a can", "Something that makes people cry", "Something you would put on top of ice cream", "Something that is always cold", "A reason to call the fire department", "Something with a tail that isn't an animal", "Something you would not want to find in your bed", "A thing you can catch that isn't a ball", "Something in a classroom that isn't furniture", "A sound that keeps people awake at night", "Something that has rings", "Something you would see in a cowboy movie", "A kind of line", "Something people do to fall asleep", "A game you can play without any equipment", "A word people use to say something is good", "Something you would find in a haunted house", "Something that is sold by weight", "Something a superhero might need", "A food that can be spicy", "Something that can fly but isn't a bird", "Something that has a password", "Something you could build a house out of", "Something you do at a campsite", "Something you can spread on toast", "An animal that builds its own home", "Something you might find between the couch cushions", "Something that needs water to work", "Something people do with snow", "Something that has teeth but isn't an animal", "Something that smells really bad", "Something a pirate would own", "A way to say goodbye", "Something you need to make a movie", "Something you would find in an elevator", "Something you can do with one hand", "A thing that gets better with age", "Something you would bring to a snowy mountain", "Something in the kitchen that can hurt you", "A place where you have to be quiet", "Something you would find in a toolbox", "Something you can't do underwater", "Something that people put in their hair", "A thing people do for good luck", "Something a dog would say if it could talk", "Something that has a lid", "An animal that people think is scary", "Something you would see at an airport", "Something that people hang on a wall", "Something you do with your friends that you wouldn't do with your parents", "A thing that comes in many flavors", "Something you would find in a spaceship", "Something a baby does", "Something people find in their pocket", "A bad place to fall asleep", "Something that can be long or short", "Something that has a button you shouldn't press", "A food people argue about", "Something Santa might need on Christmas Eve", "Something you would hang on a Christmas tree", "Something that happens in a Christmas movie", "A Christmas gift nobody wants", "Something you do when you're too excited to sleep", "Something warm and cozy", "Something that's only fun in winter", "Something you might hear on Christmas morning", "Something people eat at Christmas dinner", "Something you can make out of paper", "Something a snowman might say", "Something people do on a family holiday", "Something that has a bow on it", "A person you would want to be stuck in the snow with", "Something you return to a store", "A food made from leftovers", "Something you can do with an empty box", "A reason to wake up early", "Something that has numbers on it", "Something you can't buy in a store", "A word you would use to describe a cat", "Something you would find in an old castle", "A thing that makes a good first impression", "Something you can stack", "A sound a kitchen makes", "Something people say they will start in the new year", "A tiny thing that can ruin your day", "An animal you could easily outrun", "A Roman god or goddess", "A Formula 1 driver", "A famous tennis player", "A famous basketball player", "A type of apple", "A city in Japan", "A famous poet", "A famous inventor", "A mountain range", "A French dish", "A Thai dish", "A Korean dish", "A Spanish dish", "A Greek dish", "A Winter Olympics host city", "A country in Oceania", "A James Bond movie", "A Premier League club", "A Batman villain", "A Christmas song", "A Disney princess", "A Marvel movie", "A Star Wars movie", "A Best Picture winner", "A Christmas movie", "A superhero movie", "An animated movie", "A Tom Hanks movie", "A famous movie director", "A famous actor or actress", "A city in Canada", "A city in Australia", "A city in Italy", "A city in Germany", "A city in France", "A city in Spain", "A city in Mexico", "A city in Brazil", "A city in India", "A city in China", "A city in the UK"];
 const hits = new Map();        // best-effort per-player rate limit
 // AI services, tried in order; when one fails or is out of requests (or over budget) the next is tried.
@@ -91,6 +92,12 @@ export default {
       const r = await env.LOBBY.get(env.LOBBY.idFromName('index')).fetch('https://lobby/stats', { method: 'POST', body: JSON.stringify({ day, from }) });
       return new Response(r.body, { headers: { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' } });
     }
+    // e.g. /judge-stats or /judge-stats?day=2026-12-17. Counts only.
+    if (req.method === 'GET' && url.pathname === '/judge-stats') {
+      const day = url.searchParams.get('day') || nyDay(Date.now());
+      if (!/^\d{4}-\d\d-\d\d$/.test(day)) return new Response('use ?day=YYYY-MM-DD', { status: 400, headers: cors });
+      return new Response(JSON.stringify(await book(env, { op: 'stats', day })), { headers: { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' } });
+    }
     if (req.method === 'GET' && url.pathname === '/lobbies') {
       const r = await env.LOBBY.get(env.LOBBY.idFromName('index')).fetch('https://lobby/');
       return new Response(r.body, { headers: { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' } });
@@ -137,14 +144,19 @@ async function check(req, env, cors) {
   if (old && (old.valid || old.v === 2)) return out(old);   // a "no" from before the rules got broader is asked again
   if (!PROVIDERS.some(p => p.hub ? env.HUB_TOKEN : p.binding ? env.AI : env[p.id + '_API_KEY'])) return out(null, 503);
 
+  // the judge couldn't answer (busy, down, out of its daily allowance): keep the answer so the catch-up check judges it later
+  const missed = () => book(env, { op: 'miss', k: key, c, a }).catch(() => {}).then(() => out(null, 503));
   let v;
-  try { v = (await ask(env, [{ id: 0, category: c, answer: a }], LIVE, 8000)).find(x => x && x.id === 0) } catch { return out(null, 503) }
-  if (!v || typeof v.valid !== 'boolean') return out(null, 503);
-  // unknown answers are never the obvious ones, so a "yes" scores 45 to 100 by how obscure the judge thinks it is
-  const res = v.valid && clean(v.name) ? { valid: true, name: v.name, p: Math.round(45 + Math.min(100, Math.max(0, Number(v.obscurity) || 50)) * .55) } : { valid: false, v: 2 };
-  await book(env, { op: 'put', k: key, v: res, c, names: res.valid ? [res.name, ...(Array.isArray(v.aliases) ? v.aliases.filter(clean) : []), a] : [], p: res.p }).catch(() => {});
+  try { v = (await ask(env, [{ id: 0, category: c, answer: a }], LIVE, 8000)).find(x => x && x.id === 0) } catch { return missed() }
+  if (!v || typeof v.valid !== 'boolean') return missed();
+  const res = verdictOf(v);
+  await book(env, { op: 'put', ...saveMsg(key, c, a, v, res) }).catch(() => {});
   return out(res);
 }
+// unknown answers are never the obvious ones, so a "yes" scores 45 to 100 by how obscure the judge thinks it is
+const verdictOf = v => v.valid && clean(v.name) ? { valid: true, name: v.name, p: Math.round(45 + Math.min(100, Math.max(0, Number(v.obscurity) || 50)) * .55) } : { valid: false, v: 2 };
+const saveMsg = (k, c, a, v, res) => ({ k, v: res, c, names: res.valid ? [res.name, ...(Array.isArray(v.aliases) ? v.aliases.filter(clean) : []), a] : [], p: res.p });
+const CATCHUP_BATCH = 10, CATCHUP_TRIES = 30;
 
 // Every verdict and the shared list of approved answers live in one Durable Object. It saves each one as it comes,
 // with no daily cap that matters (KV allowed 1,000 writes a day, which the judge ran past), and one at a time, so two
@@ -159,6 +171,39 @@ export class AnswerBook {
     this.sql.exec('CREATE TABLE IF NOT EXISTS verdict (k TEXT PRIMARY KEY, v TEXT, at INTEGER)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS approved (c TEXT, n TEXT, p INTEGER, at INTEGER)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)');
+    // answers the judge couldn't check when they were typed, waiting for the catch-up check (just the category and the answer)
+    this.sql.exec('CREATE TABLE IF NOT EXISTS missed (k TEXT PRIMARY KEY, c TEXT, a TEXT, at INTEGER, tries INTEGER DEFAULT 0)');
+    // per day (New York time): answers checked, approved, missed, and caught up later
+    this.sql.exec('CREATE TABLE IF NOT EXISTS counts (day TEXT PRIMARY KEY, checked INTEGER DEFAULT 0, approved INTEGER DEFAULT 0, missed INTEGER DEFAULT 0, caught INTEGER DEFAULT 0)');
+  }
+  count(field, n = 1) {
+    this.sql.exec(`INSERT INTO counts (day, ${field}) VALUES (?, ?) ON CONFLICT(day) DO UPDATE SET ${field} = ${field} + ?`, nyDay(Date.now()), n, n);
+  }
+  save(m) {
+    this.sql.exec('INSERT OR REPLACE INTO verdict VALUES (?, ?, ?)', m.k, JSON.stringify(m.v), Date.now());
+    if (m.v.valid) this.add(m.c, m.names, m.p);
+    this.sql.exec('DELETE FROM missed WHERE k = ?', m.k);
+    this.count('checked'); if (m.v.valid) this.count('approved');
+    if (Math.random() < .01) this.sql.exec('DELETE FROM verdict WHERE at < ?', Date.now() - 90 * 86400e3);   // forget old verdicts now and then
+  }
+  // the catch-up check: judge waiting answers a batch at a time, whenever the judge has room again
+  async alarm() {
+    await this.load();
+    const rows = this.sql.exec('SELECT k, c, a, tries FROM missed ORDER BY at LIMIT ?', CATCHUP_BATCH).toArray();
+    if (!rows.length) return;
+    let got = null;
+    try { got = await ask(this.env, rows.map((r, id) => ({ id, category: r.c, answer: r.a })), LIVE, 25000) } catch {}
+    let done = 0;
+    rows.forEach((r, id) => {
+      const v = got && got.find(x => x && x.id === id);
+      if (v && typeof v.valid === 'boolean') { this.save(saveMsg(r.k, r.c, r.a, v, verdictOf(v))); done++ }
+      else if (r.tries + 1 >= CATCHUP_TRIES) this.sql.exec('DELETE FROM missed WHERE k = ?', r.k);   // tried for about a day: let it go
+      else this.sql.exec('UPDATE missed SET tries = tries + 1 WHERE k = ?', r.k);
+    });
+    if (done) this.count('caught', done);
+    const left = this.sql.exec('SELECT COUNT(*) AS n FROM missed').one().n;
+    // more to do and the judge is answering: carry on in a minute. Judge still unavailable: try again in an hour
+    if (left) await this.state.storage.setAlarm(Date.now() + (done ? 60e3 : 3600e3));
   }
   // the first time: copy the old shared list over from KV, plus the lost ones
   async load() {
@@ -192,11 +237,21 @@ export class AnswerBook {
     const m = await req.json(); await this.load();
     if (m.op === 'list') return Response.json(this.list);
     if (m.op === 'add') { this.add(m.c, m.names, m.p); return Response.json(true) }
-    if (m.op === 'put') {
-      this.sql.exec('INSERT OR REPLACE INTO verdict VALUES (?, ?, ?)', m.k, JSON.stringify(m.v), Date.now());
-      if (m.v.valid) this.add(m.c, m.names, m.p);
-      if (Math.random() < .01) this.sql.exec('DELETE FROM verdict WHERE at < ?', Date.now() - 90 * 86400e3);   // forget old verdicts now and then
+    if (m.op === 'put') { this.save(m); return Response.json(true) }
+    if (m.op === 'miss') {
+      if (this.sql.exec('SELECT 1 FROM verdict WHERE k = ?', m.k).toArray().length) return Response.json(true);
+      const isNew = !this.sql.exec('SELECT 1 FROM missed WHERE k = ?', m.k).toArray().length;
+      if (isNew && this.sql.exec('SELECT COUNT(*) AS n FROM missed').one().n < 5000) {
+        this.sql.exec('INSERT INTO missed (k, c, a, at) VALUES (?, ?, ?, ?)', m.k, m.c, m.a, Date.now()); this.count('missed');
+      }
+      // first try 15 minutes from now, when whatever stopped the judge may have passed
+      if (!(await this.state.storage.getAlarm())) await this.state.storage.setAlarm(Date.now() + 15 * 60e3);
       return Response.json(true);
+    }
+    if (m.op === 'stats') {
+      const r = this.sql.exec('SELECT checked, approved, missed, caught FROM counts WHERE day = ?', m.day).toArray()[0] || { checked: 0, approved: 0, missed: 0, caught: 0 };
+      const waiting = this.sql.exec('SELECT COUNT(*) AS n FROM missed').one().n, next = await this.state.storage.getAlarm();
+      return Response.json({ day: m.day, checked: r.checked, approved: r.approved, missed: r.missed, caughtUp: r.caught, waiting, nextCatchUp: waiting && next ? new Date(next).toISOString() : null });
     }
     if (m.op === 'get') {
       const row = this.sql.exec('SELECT v FROM verdict WHERE k = ?', m.k).toArray()[0];
