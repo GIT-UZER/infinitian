@@ -80,6 +80,27 @@ footer a{color:var(--soft)}
 <h2>DEEP GOLF</h2><p>Your answer's rarity is how far Inky hits the ball. Six underwater courses.</p>
 <div class="tags"><span class="tag">3D</span><span class="tag">Solo</span><span class="tag">Multiplayer</span><span class="tag live" data-k="golf" hidden><i></i><b></b> playing</span></div></a>
 
+<h2 class="sec">THEMED INFINITIANS</h2>
+<a class="game" href="minecrafinian.html" style="--c:#7ee081">
+<canvas class="art" data-art="infinitian" aria-hidden="true"></canvas>
+<h2>MINECRAFINIAN</h2><p>Infinitian, all Minecraft: blocks, mobs, biomes, enchantments, commands and more.</p>
+<div class="tags"><span class="tag new">NEW</span><span class="tag">Solo</span><span class="tag">Daily dive</span></div></a>
+
+<a class="game" href="cheminian.html" style="--c:#c58bff">
+<canvas class="art" data-art="infinitian" aria-hidden="true"></canvas>
+<h2>CHEMINIAN</h2><p>Infinitian for chemistry: elements, compounds, acids, lab equipment, famous chemists.</p>
+<div class="tags"><span class="tag new">NEW</span><span class="tag">Solo</span><span class="tag">Daily dive</span></div></a>
+
+<a class="game" href="aerospacian.html" style="--c:#7fd8ff">
+<canvas class="art" data-art="infinitian" aria-hidden="true"></canvas>
+<h2>AEROSPACIAN</h2><p>Infinitian for flight and space: aircraft, rockets, astronauts, spacecraft, stars.</p>
+<div class="tags"><span class="tag new">NEW</span><span class="tag">Solo</span><span class="tag">Daily dive</span></div></a>
+
+<a class="game" href="englinian.html" style="--c:#ffb347">
+<canvas class="art" data-art="infinitian" aria-hidden="true"></canvas>
+<h2>ENGLINIAN</h2><p>Infinitian for words: synonyms, rhymes, parts of speech, literary devices, Shakespeare.</p>
+<div class="tags"><span class="tag new">NEW</span><span class="tag">Solo</span><span class="tag">Daily dive</span></div></a>
+
 <h2 class="sec">MORE GAMES</h2>
 <a class="game" href="geo.html" style="--c:#7fd8ff">
 <canvas class="art" data-art="geo" aria-hidden="true"></canvas>
@@ -224,4 +245,5 @@ if(!calm)for(let i=0;i<22;i++){const b=document.createElement('div'),s=4+Math.ra
   document.querySelectorAll('.tag.live').forEach(t=>{const n=j[t.dataset.k]|0;if(n>0){t.querySelector('b').textContent=n;t.hidden=false}});
   const all=j.all|0,e=document.getElementById('liveall');if(all>0){e.innerHTML='<i></i><b>'+all+'</b> playing right now';e.hidden=false}}catch{}})();
 </script>
+<script src="local-judge.js?v=3" data-only="download"></script>
 </body></html>

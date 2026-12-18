@@ -1,0 +1,156 @@
+INFINITIAN HELPER JUDGE - SETUP FOR YOUR PC
+===========================================
+
+What this does
+--------------
+Your PC runs an AI model (Ollama) that checks whether players' answers in the
+game Infinitian are real. A small program keeps ONE outgoing connection to the
+game server, receives "is this answer valid?" questions, asks your local model,
+and sends the verdict back.
+
+- It opens no ports on your PC and needs no router changes.
+- It has no access to the game's code, files or accounts.
+- Close the window any time; the game just uses its other judges.
+- It uses your graphics card while answers are being judged, and some electricity.
+
+You need: Windows, a graphics card (yours has 20 GB, which is great),
+about 10 GB of free disk space, and the KEY you were sent privately.
+
+
+STEP 1 - Install two programs
+-----------------------------
+Use the normal installers and click Next until done.
+
+  Ollama:   https://ollama.com/download
+  Node.js:  https://nodejs.org   (choose the LTS version, 22 or newer)
+
+
+STEP 2 - Download the AI model and set it up
+--------------------------------------------
+Open PowerShell (Start menu, type PowerShell, open it).
+Run these lines ONE AT A TIME (copy, paste, press Enter):
+
+  ollama pull qwen2.5:14b
+
+    (about 9 GB, takes a while)
+
+  setx OLLAMA_NUM_PARALLEL 4
+
+    (lets it judge 4 answers at the same time)
+
+  setx OLLAMA_KEEP_ALIVE -1
+
+    (keeps the model loaded, so the first answer isn't slow)
+
+
+STEP 3 - Restart Ollama
+-----------------------
+Right-click the llama icon near the clock (bottom right) and choose
+"Quit Ollama". Then open Ollama again from the Start menu.
+(This makes the settings from step 2 take effect.)
+
+
+STEP 4 - Create the program file
+--------------------------------
+1. Create a folder:  C:\infinitian-judge
+2. Open Notepad.
+3. Copy EVERYTHING between the two lines of ===== at the bottom of this
+   file and paste it into Notepad.
+4. File > Save As:
+     Folder:        C:\infinitian-judge
+     File name:     pc-judge.mjs
+     Save as type:  All Files (*.*)     <- important, or it becomes .txt
+     Encoding:      UTF-8
+
+
+STEP 5 - Start it
+-----------------
+In PowerShell, run these two lines. In the second one, replace
+PASTE-KEY-HERE with the key you were sent (keep the quote marks):
+
+  cd C:\infinitian-judge
+
+  $env:HUB_KEY="PASTE-KEY-HERE"; node pc-judge.mjs
+
+You should see:
+  Connected. Judging with qwen2.5:14b - leave this window open.
+
+Each time a player's answer is judged you'll see a line like:
+  Judged an answer in 0.9 s (1 so far)
+
+Leave the window open (you can minimize it).
+
+
+Stopping and starting again
+---------------------------
+Stop:   close the PowerShell window, or press Ctrl+C in it.
+Start:  open PowerShell and repeat STEP 5.
+
+
+If something goes wrong
+-----------------------
+"Could not connect (wrong key, or the server is not set up yet)"
+    The key is mistyped, or the game server isn't ready yet.
+    It tries again by itself every 10 seconds.
+
+"Could not reach Ollama ... is Ollama running?"
+    Open Ollama from the Start menu, then wait a few seconds.
+
+"Ollama said 404 (run: ollama pull qwen2.5:14b)"
+    The model isn't downloaded. Run:  ollama pull qwen2.5:14b
+
+"This needs Node.js 22 or newer"
+    Install the newest LTS version from https://nodejs.org
+
+"node is not recognized"
+    Close PowerShell and open a new one (needed after installing Node.js).
+
+Never share the key with anyone else.
+
+
+PROGRAM - copy everything between the two ===== lines into pc-judge.mjs
+=====
+// Infinitian helper judge: run this on a PC that has Ollama, to judge players' answers with a local model.
+// It opens ONE outgoing connection to the game server and answers the judge questions it receives.
+// It opens no ports and has no access to the game's code, files or settings. Close it any time; the game falls back to other judges.
+//
+//   Windows (PowerShell):  $env:HUB_KEY="the key you were given"; node pc-judge.mjs
+//   Mac / Linux:           HUB_KEY="the key you were given" node pc-judge.mjs
+//
+// Optional: HUB_MODEL (default qwen2.5:14b), OLLAMA_URL (default http://127.0.0.1:11434). Needs Node.js 22 or newer.
+const SERVER = process.env.HUB_URL || 'wss://deepcut-answers.logankao99.workers.dev/hub';
+const KEY = process.env.HUB_KEY, MODEL = process.env.HUB_MODEL || 'qwen2.5:14b', OLLAMA = process.env.OLLAMA_URL || 'http://127.0.0.1:11434';
+if (!KEY) { console.error('Set HUB_KEY first (see the top of this file).'); process.exit(1) }
+if (typeof WebSocket !== 'function') { console.error('This needs Node.js 22 or newer: https://nodejs.org'); process.exit(1) }
+const now = () => new Date().toLocaleTimeString();
+let done = 0;
+
+function connect() {
+  const ws = new WebSocket(SERVER + '?key=' + encodeURIComponent(KEY));
+  let ping, opened = false;
+  ws.onopen = () => { opened = true; console.log(now(), 'Connected. Judging with', MODEL, '- leave this window open.'); ping = setInterval(() => ws.send('ping'), 30000) };
+  ws.onmessage = async e => {
+    if (e.data === 'pong') return;
+    let m; try { m = JSON.parse(e.data) } catch { return }
+    if (!Array.isArray(m.messages)) return;
+    const t = Date.now();
+    try {
+      const r = await fetch(OLLAMA + '/v1/chat/completions', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ model: MODEL, messages: m.messages, max_tokens: 1500, temperature: 0 }),
+      });
+      if (!r.ok) throw new Error('Ollama said ' + r.status + (r.status === 404 ? ` (run: ollama pull ${MODEL})` : ''));
+      const text = (await r.json()).choices?.[0]?.message?.content || '';
+      if (ws.readyState === 1) ws.send(JSON.stringify({ id: m.id, text }));
+      console.log(now(), `Judged an answer in ${((Date.now() - t) / 1000).toFixed(1)} s (${++done} so far)`);
+    } catch (err) { console.log(now(), 'Could not reach Ollama:', err.message, '- is Ollama running?') }
+  };
+  ws.onclose = e => {
+    clearInterval(ping);
+    console.log(now(), opened ? 'Disconnected.' : 'Could not connect (wrong key, or the server is not set up yet).', 'Trying again in 10 s…');
+    setTimeout(connect, 10000);
+  };
+  ws.onerror = () => {};
+}
+connect();
+=====

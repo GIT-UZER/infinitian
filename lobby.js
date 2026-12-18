@@ -57,11 +57,16 @@ body.inparty #pstrip{display:flex}body.inparty #app{padding-top:58px}
 #ptip p,#pinv p{margin:0 0 10px;font-size:1rem}#ptip b,#pinv b{color:#ffc857}#ptip div,#pinv div{display:flex;gap:8px;align-items:center}
 #ptip button,#pinv button{font:inherit;font-weight:700;font-size:.95rem;border:3px solid #ffc857;background:#ffc857;color:#2a1a00;padding:6px 10px;cursor:pointer;border-radius:0;box-shadow:none}
 #ptip button+button,#pinv button+button{background:none;border:0;color:#9fcfc4;font-weight:400;text-decoration:underline}
+#pcount{position:fixed;z-index:6;top:14px;left:62px;display:flex;align-items:center;gap:5px;padding:4px 10px;font:inherit;font-size:.78rem;line-height:1.2;white-space:nowrap;background:#06171cd9;border:2px solid #7ee08166;color:#b8f5bb;pointer-events:none}
+#pcount[hidden],body.inparty #pcount{display:none}#pcount b{color:#eafff8}
+#pcount i{width:7px;height:7px;border-radius:50%;background:#7ee081;box-shadow:0 0 6px #7ee081;animation:pcpulse 1.4s ease-in-out infinite}
+@keyframes pcpulse{50%{opacity:.35}}@media (prefers-reduced-motion:reduce){#pcount i{animation:none}}
 @keyframes tipin{from{transform:translateX(calc(100% + 30px))}}
 #party.sea li{border-bottom:2px dashed #3d2412;border-left:0}#party.sea li.me{background:#3d241255}#party.sea .code{text-shadow:3px 3px 0 #3d2412}`;
   document.head.appendChild(css);
   const box = document.createElement('div'), strip = document.createElement('div');
-  box.id = 'party'; strip.id = 'pstrip'; document.body.append(box, strip);
+  const count = document.createElement('div'); count.id = 'pcount'; count.hidden = true; count.setAttribute('aria-live', 'polite');
+  box.id = 'party'; strip.id = 'pstrip'; document.body.append(box, strip, count);
   const $$ = id => box.querySelector('#' + id);
   const mode = m => { box.className = m + (m === 'full' && sea() ? ' sea' : ''); document.body.classList.toggle('inparty', solo || !!st && st.phase !== 'lobby' && st.phase !== 'over') };
   const sea = () => cfg.game === 'spree', word = g => g === 'spree' ? 'party' : 'lobby';
@@ -172,6 +177,8 @@ body.inparty #pstrip{display:flex}body.inparty #app{padding-top:58px}
       const r = await fetch(API + '/online', { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ id: oid, g: (cfg.where && cfg.where()) || cfg.game }) });
       if (!r.ok) return; const j = await r.json();
       if (cfg.online) cfg.online(j);
+      // everyone with a game open right now, you included
+      const all = j.all | 0; count.hidden = all < 1; count.innerHTML = `<i></i><b>${all}</b> playing now`;
       invite(Array.isArray(j.parties) ? j.parties : []);
     } catch {}
   }
