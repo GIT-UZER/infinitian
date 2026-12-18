@@ -26,6 +26,8 @@ const PROVIDERS = [
   { id: 'WORKERS_AI_BIG', binding: true, model: '@cf/meta/llama-3.1-8b-instruct-fp8-fast' },
   { id: 'GEMINI', url: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-2.5-flash-lite', paid: true },
   { id: 'OPENROUTER', url: 'https://openrouter.ai/api/v1', model: 'openrouter/free' },
+  // a second OpenRouter account's key (secret OPENROUTER2_API_KEY): its own daily free requests, used when the first runs out
+  { id: 'OPENROUTER2', url: 'https://openrouter.ai/api/v1', model: 'openrouter/free' },
 ];
 // US dollars per million tokens [input, output incl. thinking], from Google's price list (Dec 2026). Unknown models are priced high to be safe.
 const PRICES = { 'gemini-3.5-flash-lite': [0.30, 2.50], 'gemini-3.1-flash-lite': [0.25, 1.50], 'gemini-2.5-flash-lite': [0.10, 0.40] };
@@ -389,7 +391,7 @@ async function ask(env, items, extra = '', wait = 0) {
   const messages = [{ role: 'system', content: extra ? SYSTEM + '\n' + extra : SYSTEM }, { role: 'user', content: JSON.stringify(items) }];
   let last = new Error('no AI provider has a key');
   for (const p of PROVIDERS) {
-    const key = p.hub ? env.HUB_TOKEN : p.binding ? env.AI : env[p.id + '_API_KEY'], left = end - Date.now(), model = env[p.id + '_MODEL'] || (p.id === 'OPENROUTER' && env.MODEL) || p.model;
+    const key = p.hub ? env.HUB_TOKEN : p.binding ? env.AI : env[p.id + '_API_KEY'], left = end - Date.now(), model = env[p.id + '_MODEL'] || (p.id.startsWith('OPENROUTER') && env.MODEL) || p.model;
     if (!key || (resting.get(p.id) || 0) > Date.now()) continue;
     if (left < 1500) break;
     if (p.hub) {

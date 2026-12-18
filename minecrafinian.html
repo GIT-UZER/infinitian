@@ -105,7 +105,7 @@ body.menu #side{transform:none}body.menu #scrim{opacity:1;pointer-events:auto}
 .cols span{position:absolute;left:50%;top:var(--d);transform:translate(-50%,-50%);padding:2px;border:2px solid var(--c);background:var(--ink)}.cols b{position:absolute;left:0;right:0;top:calc(100% + 18px);font-size:.8rem;color:#9fcfc4}
 .crew li{align-items:center;opacity:.6}.crew{list-style:none;padding:0;margin:0}.crew b{width:5em;letter-spacing:.5px;flex:none}.crew span{flex:1;font-size:.95rem}.crew strong{color:var(--c)}.crew li.me{opacity:1;background:#4fd6b822;outline:2px solid var(--c)}
 </style><script data-goatcounter="https://logdegret.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script><style>#spreego,#golfgo{display:none!important}h1{font-size:clamp(2rem,10.0vw,5.5rem)}.src{font-size:.7rem;opacity:.75;margin:14px 4px;line-height:1.4}#side .src a{display:inline;padding:0;border:0;margin:0;background:none;box-shadow:none;font:inherit;text-decoration:underline;color:inherit}</style></head><body><button id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="side">&#9776;</button><div id="scrim"></div><nav id="side" aria-label="Games"><button type="button" id="close" aria-label="Close menu">&times;</button><h3><img id="menuocto" class="octo" alt="" style="--s:2">GAMES</h3><a href="./">All games</a><a href="infinitian.html">Infinitian</a><a href="geo.html">Geo Dive</a><a href="wordle.html">Infinite Wordle</a><a href="erk-phone.html">Erk-Phone</a><a href="plot.html">Draw the Plot</a><a href="arch-strike.html">Arch Strike</a><a href="minecrafinian.html" aria-current="page">Minecrafinian</a><a href="cheminian.html">Cheminian</a><a href="aerospacian.html">Aerospacian</a><a href="englinian.html">Englinian</a><p class="src">Answers from the <a href="https://minecraft.wiki/">Minecraft Wiki</a> (CC BY-NC-SA). Not an official Minecraft product; not approved by or associated with Mojang or Microsoft.</p><button type="button" id="blank" class="blankbtn">Open in about:blank</button></nav><canvas id="sea" aria-hidden="true"></canvas><aside id="gauge" aria-hidden="true" hidden></aside><main id="app"></main><button id="mute" type="button"></button><div id="fx" aria-hidden="true"></div>
-<script src="lobby.js?v=12173"></script>
+<script src="lobby.js?v=12174"></script>
 <script src="golf.js?v=12155"></script><script src="spree.js?v=12151"></script>
 <script>
 const API='', /* <- paste your Worker URL here, e.g. https://deepcut-answers.yourname.workers.dev (empty = feature off) */
@@ -738,18 +738,13 @@ async function judge(cat,text){
   const a=text.trim().replace(/\s+/g,' '),k=cat+'|'+a.toLowerCase();
   if(!JAPI||a.length<2||a.length>40||!OK.test(a))return null;
   if(k in judged)return judged[k];
-  let res=null,backup=false;
-  // the server judges. Only when it can't (down, busy, out of its daily allowance) does the player's own browser judge, if its model has downloaded (local-judge.js)
-  const local=async()=>{const L=typeof LocalJudge!=='undefined'?await LocalJudge.ask(cat,a):null;if(!L){judgeBusy=true;return false}
-    backup=true;if(L.valid)res={name:title(a),pts:Math.min(100,Math.max(40,Math.round(L.obscurity)))};return true};
+  let res=null;
   try{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),9000);
     const r=await fetch(JAPI+'/check',{method:'POST',signal:ac.signal,headers:{'content-type':'text/plain'},body:JSON.stringify({c:cat,a})});clearTimeout(t);
-    if(r.status!==200){if(!await local())return null}
+    if(r.status!==200){judgeBusy=true;return null}
     else{const j=await r.json();
     if(j.valid&&typeof j.name==='string'&&Number.isFinite(j.p))res={name:title(j.name.replace(/[^\p{L}\p{N} '’.&-]/gu,'').slice(0,40)),pts:Math.min(100,Math.max(40,Math.round(j.p)))}}
-  }catch{if(!await local())return null}
-  // a "no" from the backup isn't kept, so the server can still look at that answer next time
-  if(!res&&backup)return null;
+  }catch{judgeBusy=true;return null}
   if(res){(EXTRA[cat]||(EXTRA[cat]=[])).push({n:res.name.toLowerCase(),p:res.pts})}
   judged[k]=res;const ks=Object.keys(judged);if(ks.length>300)delete judged[ks[0]];store.set('dc-judged2',judged);
   return res;

@@ -274,5 +274,6 @@ if(!calm)for(let i=0;i<22;i++){const b=document.createElement('div'),s=4+Math.ra
   document.querySelectorAll('.tag.live').forEach(t=>{const n=j[t.dataset.k]|0;if(n>0){t.querySelector('b').textContent=n;t.hidden=false}});
   const all=j.all|0,e=document.getElementById('liveall');if(all>0){e.innerHTML='<i></i><b>'+all+'</b> playing right now';e.hidden=false}}catch{}})();
 </script>
-<script src="local-judge.js?v=3" data-only="download"></script>
+<script>// the in-browser AI judge is gone (it froze slower computers): free the ~2 GB model it saved in this browser
+try{caches.keys().then(ks=>ks.filter(k=>k.startsWith('webllm')).forEach(k=>caches.delete(k))).catch(()=>{})}catch{}</script>
 </body></html>
