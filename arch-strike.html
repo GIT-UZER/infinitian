@@ -110,6 +110,15 @@ window.ARCH_STRIKE_CONFIG={api:AS_API,transport:(room,onMsg)=>new Promise((ok,no
 #as-root .as-lock{position:absolute;left:50%;top:58%;transform:translateX(-50%);background:rgba(0,0,0,.6);padding:8px 16px;font-size:13px;display:none;pointer-events:none}
 #as-root .as-leave{position:absolute;right:14px;top:52px;display:none;font-size:13px;padding:6px 10px;z-index:2}
 #as-root .as-hidden{display:none!important}
+#as-root .as-round{position:absolute;left:50%;top:14px;transform:translateX(-50%);font-size:14px;letter-spacing:3px;text-shadow:0 2px 4px #000;text-align:center}
+#as-root .as-round b{display:block;font-size:22px;color:#ffc857}
+#as-root .as-abil{position:absolute;left:18px;bottom:62px;display:flex;gap:8px}
+#as-root .as-ab{position:relative;width:96px;padding:5px 6px;font-size:11px;letter-spacing:1px;background:rgba(0,0,0,.5);border:2px solid rgba(255,255,255,.6);overflow:hidden;text-shadow:0 1px 2px #000}
+#as-root .as-ab i{position:absolute;left:0;bottom:0;height:3px;background:#ffc857}
+#as-root .as-ab.ready{border-color:#9cf27a}
+#as-root .as-ab.ready i{background:#9cf27a}
+#as-root .as-ab kbd{background:rgba(255,255,255,.2);padding:0 4px;font-family:inherit}
+#as-root .as-buff{position:absolute;left:18px;bottom:96px;font-size:12px;color:#ffb347;text-shadow:0 1px 3px #000;letter-spacing:2px}
 </style>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
@@ -135,12 +144,15 @@ root.innerHTML = `
   <div class="as-info"></div>
   <div class="as-hint"></div>
   <div class="as-banner"></div>
+  <div class="as-round"></div>
+  <div class="as-abil"><div class="as-ab as-ab-boost"><kbd>Shift</kbd> BOOST<i></i></div><div class="as-ab as-ab-flare"><kbd>F</kbd> FLARES<i></i></div></div>
+  <div class="as-buff"></div>
 </div>
 <div class="as-lock">Click to take control · Esc lets go of the mouse</div>
 <button class="as-leave as-alt" type="button">LEAVE MATCH</button>
 <div class="as-menu"><div class="as-card">
   <h1>ARCH STRIKE</h1>
-  <div class="as-sub">Fire a missile, then fly it yourself through the red-rock arches. Hit the other tank before it hits you.</div>
+  <div class="as-sub">Fire a missile, then fly it yourself through the red-rock arches. Hit the other tank before it hits you. Best of 3 rounds.</div>
   <div class="as-sec">SOLO VS BOT</div>
   <button data-diff="easy">Easy</button><button data-diff="normal">Normal</button><button data-diff="hard">Hard</button>
   <div class="as-sec">ONLINE 1 VS 1</div>
@@ -152,7 +164,9 @@ root.innerHTML = `
   <div class="as-ctrl">
    <b>Tank:</b> WASD drive · Mouse aims turret &amp; barrel · Click / Space fires<br>
    <b>Missile:</b> Mouse or W/S pitch · A/D yaw · Q/E roll · Space detonates<br>
-   Your tank is a sitting duck while you fly, so be quick.
+   <b>Dodge:</b> Shift boosts the tank · F fires flares that blow up missiles close to you (works while flying too)<br>
+   Grab crates: <span style="color:#7dff9a">green</span> repairs, <span style="color:#ffb347">orange</span> makes your next missile a big warhead.<br>
+   Your tank is a sitting duck while you fly, so watch for ⚠ INCOMING and pop flares.
   </div>
 </div></div>
 <div class="as-end as-hidden"><div class="as-card">
@@ -489,10 +503,10 @@ class Tank {
     scene.add(this.group);
   }
   place(x, z, h) { this.pos.set(x, heightAt(x, z), z); this.heading = h; this.turretYaw = 0; this.pitch = .35; this.hp = 100; this.sync(); }
-  drive(fwd, turn, dt) {
+  drive(fwd, turn, dt, mult = 1) {
     this.heading += turn * 1.7 * dt;
     _f.set(-Math.sin(this.heading), 0, -Math.cos(this.heading));
-    const nx = this.pos.x + _f.x * fwd * 15 * dt, nz = this.pos.z + _f.z * fwd * 15 * dt;
+    const nx = this.pos.x + _f.x * fwd * 15 * mult * dt, nz = this.pos.z + _f.z * fwd * 15 * mult * dt;
     const lim = HALF * .86, cand = new V3(Math.max(-lim, Math.min(lim, nx)), 0, Math.max(-lim, Math.min(lim, nz)));
     cand.y = heightAt(cand.x, cand.z) + 2;
     const climb = (cand.y - 2 - this.pos.y) / Math.max(Math.hypot(cand.x - this.pos.x, cand.z - this.pos.z), 1e-3);
@@ -570,9 +584,11 @@ const G = {
   state: 'menu', solo: true, diff: 'normal', me: null, foe: null, missiles: [], my: null,
   cam: 'tank', hold: 0, holdPos: new V3(), reload: 0, countdown: 0, shake: 0,
   net: null, id: Math.random().toString(36).slice(2, 10), peer: null, peerSeen: 0, room: null, slot: 0, peerName: '',
-  remoteTarget: null, sendT: 0, helloT: 0, bot: null, quick: false, waiting: false, qT: 0, lobbyT: 0
+  remoteTarget: null, sendT: 0, helloT: 0, bot: null, quick: false, waiting: false, qT: 0, lobbyT: 0,
+  seed: 0, round: 0, score: [0, 0], matchOver: false, boostT: 0, boostCd: 0, flareCd: 0, warhead: false, crates: [], crateN: 0, crateT: 0, fightT: 0
 };
-const DIFF = { easy: { turn: .9, err: 16, cd: [8, 11] }, normal: { turn: 1.35, err: 8, cd: [6, 8.5] }, hard: { turn: 1.9, err: 3, cd: [4.5, 6.5] } };
+const WIN_ROUNDS = 2, BOOST_TIME = 1.1, BOOST_CD = 5, FLARE_CD = 14, FLARE_R = 24, CRATE_FIRST = 10, CRATE_EVERY = 16, CRATE_MAX = 2;
+const DIFF = { easy: { turn: .9, err: 16, cd: [8, 11], flare: .25 }, normal: { turn: 1.35, err: 8, cd: [6, 8.5], flare: .55 }, hard: { turn: 1.9, err: 3, cd: [4.5, 6.5], flare: .85 } };
 
 function makeTanks() {
   if (G.me) { scene.remove(G.me.group); scene.remove(G.foe.group); }
@@ -591,7 +607,9 @@ function startRound() {
   G.me.place(a.x, a.z, a.h); G.foe.place(b.x, b.z, b.h);
   G.me.group.quaternion.identity(); G.foe.group.quaternion.identity(); G.me.sync(); G.foe.sync();
   G.cam = 'tank'; G.hold = 0; G.reload = 0; G.countdown = 3.5; G.state = 'play'; G.over = false;
-  if (G.solo) { const d = DIFF[G.diff]; G.bot = { fireT: d.cd[0] + 2, wp: null, wpT: 0, phase: 0 }; }
+  if (G.matchOver) { G.score = [0, 0]; G.round = 0; G.matchOver = false; }
+  G.round++; clearCrates(); G.boostT = G.boostCd = G.flareCd = 0; G.warhead = false; G.fightT = 0;
+  if (G.solo) { const d = DIFF[G.diff]; G.bot = { fireT: d.cd[0] + 2, wp: null, wpT: 0, phase: 0, boostT: 0, boostCd: 0, flareCd: 0, warhead: false, seen: null }; }
   camera.position.copy(G.me.pos).add(new V3(0, 30, 0));
   endEl.classList.add('as-hidden'); menu.classList.add('as-hidden'); hud.classList.add('on');
   const foe = G.solo ? 'BOT · ' + G.diff.toUpperCase() : (G.peerName || 'OPPONENT').toUpperCase();
@@ -601,8 +619,8 @@ function startRound() {
 }
 
 function startSolo(diff) {
-  leaveNet(); G.solo = true; G.diff = diff; G.slot = 0;
-  buildWorld((Math.random() * 1e9) | 0); makeTanks(); startRound();
+  leaveNet(); G.solo = true; G.diff = diff; G.slot = 0; G.score = [0, 0]; G.round = 0; G.matchOver = false;
+  G.seed = (Math.random() * 1e9) | 0; buildWorld(G.seed); makeTanks(); startRound();
 }
 
 async function startOnline(room, opts = {}) {
@@ -614,7 +632,7 @@ async function startOnline(room, opts = {}) {
   try { G.net = await makeNet(room, onNet); } catch (e) { status.textContent = 'Could not connect: ' + e.message; return; }
   G.room = room; G.solo = false; G.peer = null; G.peerName = ''; G.state = 'lobby';
   G.quick = !!opts.quick; G.waiting = !!opts.waiting; G.qT = 10; G.lobbyT = 0;
-  buildWorld(hashStr(room)); makeTanks();
+  G.seed = hashStr(room); G.score = [0, 0]; G.round = 0; G.matchOver = false; buildWorld(G.seed); makeTanks();
   status.innerHTML = G.quick
     ? (G.waiting ? 'Waiting for an opponent…<br><small>Everyone playing on the site gets an invite to join you.</small>' : 'Opponent found, joining…')
     : `Room <b>${room}</b>: waiting for an opponent…<br><small>Send them the code, or this link: ${location.origin + location.pathname}?room=${room}</small>`;
@@ -668,24 +686,31 @@ function onNet(m) {
     case 'boom': {
       const ms = G.missiles.find(y => y.key === m.k); if (ms) ms.remove();
       G.missiles = G.missiles.filter(x => x.alive);
-      explode(new V3(...m.p), 'foe', true, m.ground);
+      explode(new V3(...m.p), 'foe', true, m.ground, !!m.big, !!m.fz);
       break;
     }
+    case 'flare': {
+      flareFx(new V3(...m.p));
+      // their flares blow up my missile if it is close to their tank
+      if (G.my && G.my.alive && G.my.pos.distanceTo(new V3(...m.p)) < FLARE_R) { banner('FLARED!', 1); detonate(G.my, null, true); }
+      break;
+    }
+    case 'crate': { const c = G.crates.find(c => c.n === m.n); if (c && m.r === G.round) removeCrate(c); break; }
     case 'dead': if (G.state === 'play') endRound(true); break;
-    case 'rematch': if (G.state === 'over') startRound(); break;
+    case 'rematch': if (G.state === 'over' && G.matchOver) startRound(); break;
     case 'bye': G.peer = null; if (G.state !== 'menu') { banner('OPPONENT LEFT', 2.5); setTimeout(toMenu, 2500); } break;
   }
 }
 
 function toMenu() {
-  leaveNet(); clearMissiles(); G.state = 'menu'; hud.classList.remove('on'); endEl.classList.add('as-hidden'); menu.classList.remove('as-hidden');
+  leaveNet(); clearMissiles(); clearCrates(); G.state = 'menu'; hud.classList.remove('on'); endEl.classList.add('as-hidden'); menu.classList.remove('as-hidden');
   $('.as-status').textContent = ''; document.exitPointerLock?.(); document.body.classList.remove('as-playing');
 }
 
 /* ---------------- Input ---------------- */
 const keys = {}; let mdx = 0, mdy = 0, locked = false;
-const GAME_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
-root.addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (GAME_KEYS.includes(e.code) && G.state !== 'menu') e.preventDefault(); keys[e.code] = true; if (e.code === 'Space' && !e.repeat) action(); });
+const GAME_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyF', 'ShiftLeft', 'ShiftRight', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+root.addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (GAME_KEYS.includes(e.code) && G.state !== 'menu') e.preventDefault(); keys[e.code] = true; if (e.repeat) return; if (e.code === 'Space') action(); else if (e.code === 'KeyF') useFlares(); else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') useBoost(); });
 root.addEventListener('keyup', e => { keys[e.code] = false; });
 root.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 renderer.domElement.addEventListener('mousedown', () => {
@@ -706,6 +731,8 @@ function action() {
 function fire(tank, owner) {
   const { p, q } = tank.fireTransform();
   const ms = new Missile(owner, p, q, owner === 'me' ? '#3fbf5f' : '#ff4a3d', owner === 'me' ? G.id + ':' + Date.now().toString(36) : undefined);
+  const holder = owner === 'me' ? G : G.bot;
+  if (holder && holder.warhead) { ms.big = true; holder.warhead = false; ms.mesh.scale.setScalar(1.6); }
   G.missiles.push(ms);
   for (let i = 0; i < 10; i++) smoke.spawn(p, rnd3(6), 1.5, 5, 1.4, '#cfc6bc', .6, .9);
   flame.spawn(p, new V3(), 3, 2, .15, '#ffcf7a');
@@ -716,8 +743,9 @@ function fire(tank, owner) {
 }
 
 /* ---------------- Explosions & damage ---------------- */
-function explode(p, owner, fromNet = false, ground = false) {
-  for (let i = 0; i < 26; i++) flame.spawn(p.clone().add(rnd3(2)), rnd3(26).add(new V3(0, 6, 0)), 2.5 + Math.random() * 2, 5, .5 + Math.random() * .4, i % 3 ? '#ff8a2b' : '#ffd36b', 1, .9);
+function explode(p, owner, fromNet = false, ground = false, big = false, fizzle = false) {
+  const B = fizzle ? .5 : big ? 1.5 : 1;
+  for (let i = 0; i < 26 * B; i++) flame.spawn(p.clone().add(rnd3(2 * B)), rnd3(26 * B).add(new V3(0, 6, 0)), 2.5 + Math.random() * 2, 5, .5 + Math.random() * .4, i % 3 ? '#ff8a2b' : '#ffd36b', 1, .9);
   for (let i = 0; i < 22; i++) smoke.spawn(p.clone().add(rnd3(3)), rnd3(14).add(new V3(0, 5, 0)), 3, 12, 2.5 + Math.random() * 1.5, '#4a3a30', .7, .93, 2);
   for (let i = 0; i < 14; i++) smoke.spawn(p.clone(), rnd3(30).add(new V3(0, 14, 0)), .7, .5, 1.2, '#6b4a33', .9, .97, -20);
   flash.position.copy(p); flash.intensity = 900;
@@ -725,12 +753,14 @@ function explode(p, owner, fromNet = false, ground = false) {
   G.shake = Math.max(G.shake, Math.max(0, 1.4 - dCam / 120));
   sfxBoom(Math.max(.15, 1 - dCam / 500));
   const gh = heightAt(p.x, p.z);
-  if (ground || p.y - gh < 4) crater(p.x, p.z, 7, 3);
+  if (!fizzle && (ground || p.y - gh < 4)) crater(p.x, p.z, 7 * B, 3 * B);
   // damage to locally-owned tanks
-  const victims = G.solo ? [G.me, G.foe] : [G.me];
+  // a flared missile fizzles: no damage
+  const victims = fizzle ? [] : G.solo ? [G.me, G.foe] : [G.me];
   for (const t of victims) {
     const d = t.center().distanceTo(p);
-    const dmg = d < 3.6 ? 50 : Math.max(0, 38 * (1 - d / 17));
+    // a direct hit takes about a third; a big warhead hits harder and wider
+    const dmg = (d < 3.6 * B ? 34 : Math.max(0, 26 * (1 - d / (15 * B)))) * (big ? 1.35 : 1);
     if (dmg > 0) { t.hp = Math.max(0, t.hp - Math.round(dmg)); if (t === G.me) G.shake = 1.6; }
   }
   if (!fromNet && G.net && G.peer) G.net.send({ t: 'boom', id: G.id, k: owner === 'me' ? G.my?.key : undefined, p: [p.x, p.y, p.z], ground: p.y - gh < 4 });
@@ -740,18 +770,18 @@ function explode(p, owner, fromNet = false, ground = false) {
   }
 }
 
-function detonate(ms, at) {
+function detonate(ms, at, fizzle = false) {
   if (!ms.alive) return;
   const p = at || ms.pos.clone();
   const key = ms.key;
   ms.remove(); G.missiles = G.missiles.filter(x => x.alive);
   if (ms.owner === 'me') {
-    if (G.net && G.peer) G.net.send({ t: 'boom', id: G.id, k: key, p: [p.x, p.y, p.z], ground: p.y - heightAt(p.x, p.z) < 4 });
+    if (G.net && G.peer) G.net.send({ t: 'boom', id: G.id, k: key, p: [p.x, p.y, p.z], ground: p.y - heightAt(p.x, p.z) < 4, big: ms.big ? 1 : 0, fz: fizzle ? 1 : 0 });
     G.my = null; G.cam = 'tank'; G.hold = 1.3; G.holdPos.copy(p); G.reload = 2.2;
-    explode(p, 'me', true);
+    explode(p, 'me', true, false, ms.big, fizzle);
   } else {
     if (ms.owner === 'bot') G.bot.ms = null;
-    explode(p, ms.owner, true);
+    explode(p, ms.owner, true, false, ms.big, fizzle);
   }
 }
 
@@ -759,9 +789,19 @@ function endRound(won) {
   if (G.state !== 'play') return;
   G.state = 'over';
   if (!won && G.net && G.peer) G.net.send({ t: 'dead', id: G.id });
+  G.score[won ? 0 : 1]++;
+  G.matchOver = G.score[0] >= WIN_ROUNDS || G.score[1] >= WIN_ROUNDS;
+  const sc = G.score[0] + ' – ' + G.score[1];
+  if (!G.matchOver) {
+    // next round of the best of 3
+    banner((won ? 'ROUND WON' : 'ROUND LOST') + '  ' + sc, 2.6);
+    const r = G.round;
+    setTimeout(() => { if (G.state === 'over' && !G.matchOver && G.round === r && (G.solo || G.peer)) startRound(); }, 3200);
+    return;
+  }
   setTimeout(() => {
     $('.as-endtitle').textContent = won ? 'VICTORY' : 'DESTROYED';
-    $('.as-endsub').textContent = won ? 'Direct hit. The canyon is yours.' : 'Your tank was blown to pieces.';
+    $('.as-endsub').textContent = (won ? 'You won the match ' : 'You lost the match ') + sc + (won ? '. The canyon is yours.' : '. Your tank was blown to pieces.');
     $('.as-rematch').classList.toggle('as-hidden', !G.solo && !G.peer);
     endEl.classList.remove('as-hidden'); document.exitPointerLock?.();
   }, 1600);
@@ -827,16 +867,87 @@ function updateBot(dt) {
   const yawW = Math.atan2(-to.x, -to.z);
   t.turretYaw += (((yawW - t.heading - t.turretYaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.min(1, dt * 2);
   t.pitch = .7;
+  b.flareCd -= dt; b.boostCd -= dt; b.boostT -= dt;
+  // dodge the player's missile: boost away when it's coming, and maybe flare it when it's close
+  if (G.my && G.my.alive) {
+    const dm = G.my.pos.distanceTo(t.pos);
+    if (b.seen !== G.my.key && dm < FLARE_R * .9) { b.seen = G.my.key; if (b.flareCd <= 0 && Math.random() < d.flare) { b.flareCd = FLARE_CD; flareFx(t.center()); banner('FLARED!', 1.2); detonate(G.my, null, true); } }
+    if (dm < 70 && b.boostCd <= 0 && Math.random() < d.flare * dt * 3) { b.boostT = BOOST_TIME; b.boostCd = BOOST_CD; dust(t); }
+  }
   if (b.ms) return;
   // wander around spawn
   b.wpT -= dt;
   const sp = SPAWNS[1];
-  if (!b.wp || b.wpT <= 0 || t.pos.distanceTo(b.wp) < 6) { b.wp = new V3(sp.x + (Math.random() - .5) * 90, 0, sp.z + (Math.random() - .5) * 140); b.wpT = 6; }
+  if (!b.wp || b.wpT <= 0 || t.pos.distanceTo(b.wp) < 6) {
+    const c = G.crates.filter(c => c.pos.distanceTo(t.pos) < 200 && (c.type === 'warhead' || t.hp < 80)).sort((x, y) => x.pos.distanceTo(t.pos) - y.pos.distanceTo(t.pos))[0];
+    b.wp = c && Math.random() < .7 ? c.pos.clone() : new V3(sp.x + (Math.random() - .5) * 90, 0, sp.z + (Math.random() - .5) * 140); b.wpT = 6;
+  }
   const dir = b.wp.clone().sub(t.pos); const hw = Math.atan2(-dir.x, -dir.z);
   const diffA = ((hw - t.heading + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
-  t.drive(Math.abs(diffA) < 1 ? .8 : .2, Math.sign(diffA) * Math.min(1, Math.abs(diffA) * 2), dt);
+  t.drive(Math.abs(diffA) < 1 ? .8 : .2, Math.sign(diffA) * Math.min(1, Math.abs(diffA) * 2), dt, b.boostT > 0 ? 2.6 : 1);
+  grabCrates(t, 'bot');
   b.fireT -= dt;
   if (b.fireT <= 0 && G.countdown <= 0) fire(t, 'bot');
+}
+
+/* ---------------- Boost, flares, crates ---------------- */
+function dust(t) { for (let i = 0; i < 16; i++) smoke.spawn(t.pos.clone().add(rnd3(4)).setY(t.pos.y + .6), rnd3(10).setY(2 + Math.random() * 3), 1.6, 5, 1.1, '#c99a70', .6, .92); }
+function useBoost() {
+  if (G.state !== 'play' || G.countdown > 0 || G.cam !== 'tank' || G.hold > 0 || G.boostCd > 0) return;
+  G.boostT = BOOST_TIME; G.boostCd = BOOST_CD; dust(G.me); noiseBurst(.5, 600, .3, 1800);
+}
+function flareFx(p) {
+  for (let i = 0; i < 22; i++) {
+    const a = i / 22 * Math.PI * 2;
+    flame.spawn(p.clone().add(new V3(0, 2, 0)), new V3(Math.cos(a) * 16, 14 + Math.random() * 10, Math.sin(a) * 16), 1.3, -.4, 1.4 + Math.random() * .6, i % 2 ? '#fff2c2' : '#ffb347', 1, .93, -14);
+  }
+  for (let i = 0; i < 10; i++) smoke.spawn(p.clone().add(rnd3(4)).add(new V3(0, 3, 0)), rnd3(8).setY(6), 2, 8, 2.2, '#efe6dc', .5, .94, 1);
+  flash.position.copy(p).add(new V3(0, 4, 0)); flash.intensity = Math.max(flash.intensity, 400);
+  noiseBurst(.6, 5000, .25, 900);
+}
+function useFlares() {
+  if (G.state !== 'play' || G.countdown > 0 || G.flareCd > 0) return;
+  G.flareCd = FLARE_CD;
+  const p = G.me.center();
+  flareFx(p);
+  if (G.net && G.peer) G.net.send({ t: 'flare', id: G.id, p: [p.x, p.y, p.z] });
+  // in a solo game the bot's missile is simulated here
+  if (G.solo && G.bot && G.bot.ms && G.bot.ms.alive && G.bot.ms.pos.distanceTo(p) < FLARE_R) { banner('MISSILE FLARED', 1); detonate(G.bot.ms, null, true); }
+}
+// crates come at the same times and places for both players: from the map seed, the round and their number
+function crateMesh(type) {
+  const g = new THREE.Group(), col = type === 'repair' ? '#3ee070' : '#ff9a2e';
+  const box = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.6, 2.6), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: .35, roughness: .5 }));
+  box.castShadow = true; box.position.y = 2.2; g.add(box);
+  const band = new THREE.MeshStandardMaterial({ color: '#fff', emissive: '#fff', emissiveIntensity: .4 });
+  if (type === 'repair') { const a = new THREE.Mesh(new THREE.BoxGeometry(2.7, .6, 2.7), band), b = new THREE.Mesh(new THREE.BoxGeometry(.6, 2.7, 2.7), band); a.position.y = b.position.y = 2.2; g.add(a, b); }
+  else { const a = new THREE.Mesh(new THREE.BoxGeometry(2.7, .5, 2.7), band); a.position.y = 2.2; g.add(a); }
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(.5, .9, 60, 8, 1, true), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+  beam.position.y = 32; g.add(beam);
+  g.userData.box = box; scene.add(g); return g;
+}
+function spawnCrate() {
+  const rnd = mulberry32((G.seed ^ (G.round * 7919) ^ (G.crateN * 104729)) >>> 0);
+  let x = 0, z = 0;
+  for (let i = 0; i < 20; i++) { x = (rnd() - .5) * 300; z = (rnd() - .5) * 420; if (rockDist(new V3(x, heightAt(x, z) + 2, z)) > 8) break; }
+  const type = rnd() < .5 ? 'repair' : 'warhead';
+  const c = { n: G.crateN++, type, pos: new V3(x, heightAt(x, z), z), mesh: crateMesh(type), t: 0 };
+  c.mesh.position.copy(c.pos); G.crates.push(c);
+}
+function removeCrate(c) { scene.remove(c.mesh); G.crates = G.crates.filter(x => x !== c); }
+function clearCrates() { G.crates.forEach(c => scene.remove(c.mesh)); G.crates = []; G.crateN = 0; G.crateT = CRATE_FIRST; }
+function grabCrates(t, who) {
+  for (const c of G.crates) if (c.pos.distanceTo(t.pos) < 5) {
+    removeCrate(c);
+    if (c.type === 'repair') t.hp = Math.min(100, t.hp + 30); else if (who === 'me') G.warhead = true; else G.bot.warhead = true;
+    if (who === 'me') { banner(c.type === 'repair' ? '+30 REPAIR' : 'BIG WARHEAD LOADED', 1.2); noiseBurst(.4, 4000, .25, 8000); if (G.net && G.peer) G.net.send({ t: 'crate', id: G.id, n: c.n, r: G.round }); }
+    return;
+  }
+}
+function updateCrates(dt) {
+  if ((G.crateT -= dt) <= 0) { G.crateT = CRATE_EVERY; if (G.crates.length < CRATE_MAX) spawnCrate(); else G.crateN++; }
+  for (const c of G.crates) { c.t += dt; c.mesh.userData.box.rotation.y = c.t * 1.2; c.mesh.userData.box.position.y = 2.2 + Math.sin(c.t * 2) * .4; }
+  grabCrates(G.me, 'me');
 }
 
 /* ---------------- HUD ---------------- */
@@ -845,6 +956,10 @@ function banner(txt, dur = 1) { const el = $('.as-banner'); el.textContent = txt
 function updateHUD(dt) {
   $('.as-me .as-bar i').style.width = G.me.hp + '%';
   $('.as-foe .as-bar i').style.width = G.foe.hp + '%';
+  $('.as-round').innerHTML = `ROUND ${G.round}<b>${G.score[0]} – ${G.score[1]}</b>`;
+  const ab = (el, cd, max) => { el.classList.toggle('ready', cd <= 0); el.querySelector('i').style.width = (cd <= 0 ? 100 : (1 - cd / max) * 100) + '%'; };
+  ab($('.as-ab-boost'), G.boostCd, BOOST_CD); ab($('.as-ab-flare'), G.flareCd, FLARE_CD);
+  $('.as-buff').textContent = G.warhead || (G.my && G.my.big) ? '★ BIG WARHEAD' : '';
   const inMissile = G.cam === 'missile' && G.my;
   $('.as-mode').textContent = inMissile ? 'MISSILE CONTROL' : 'TANK';
   $('.as-mode').style.color = inMissile ? '#ffb347' : '#fff';
@@ -855,8 +970,8 @@ function updateHUD(dt) {
     : (G.reload > 0 || G.hold > 0 ? `RELOADING ${Math.max(G.reload, 0).toFixed(1)}s` : 'READY TO FIRE') + `<br>ANGLE ${Math.round(G.me.pitch * 57.3)}°`;
   $('.as-info').innerHTML = info;
   $('.as-hint').innerHTML = inMissile
-    ? '<kbd>Mouse</kbd>/<kbd>W</kbd><kbd>S</kbd> pitch · <kbd>A</kbd><kbd>D</kbd> yaw · <kbd>Q</kbd><kbd>E</kbd> roll · <kbd>Space</kbd> detonate'
-    : '<kbd>WASD</kbd> drive · <kbd>Mouse</kbd> aim · <kbd>Click</kbd>/<kbd>Space</kbd> fire';
+    ? '<kbd>Mouse</kbd>/<kbd>W</kbd><kbd>S</kbd> pitch · <kbd>A</kbd><kbd>D</kbd> yaw · <kbd>Q</kbd><kbd>E</kbd> roll · <kbd>Space</kbd> detonate · <kbd>F</kbd> flares'
+    : '<kbd>WASD</kbd> drive · <kbd>Mouse</kbd> aim · <kbd>Click</kbd>/<kbd>Space</kbd> fire · <kbd>Shift</kbd> boost · <kbd>F</kbd> flares';
   // enemy marker
   const mk = $('.as-marker');
   const p = G.foe.pos.clone().add(new V3(0, 5, 0)).project(camera);
@@ -934,11 +1049,15 @@ function loop() {
     // player tank
     if (playing && G.cam === 'tank' && !G.my && G.hold <= 0) {
       const k = c => keys[c] ? 1 : 0;
-      G.me.drive(k('KeyW') - k('KeyS'), k('KeyA') - k('KeyD'), dt);
+      const fw = k('KeyW') - k('KeyS');
+      G.me.drive(G.boostT > 0 ? (fw || 1) : fw, k('KeyA') - k('KeyD'), dt, G.boostT > 0 ? 2.6 : 1);
+      if (G.boostT > 0 && Math.random() < .5) smoke.spawn(G.me.pos.clone().setY(G.me.pos.y + .5), rnd3(4), 1.2, 3, .7, '#c99a70', .5, .9);
       G.me.turretYaw -= mdx * .0025 + (k('ArrowRight') - k('ArrowLeft')) * 1.5 * dt;
       G.me.pitch = Math.min(1.25, Math.max(-.05, G.me.pitch - mdy * .002 + (k('ArrowUp') - k('ArrowDown')) * dt));
     }
     if (G.hold > 0) G.hold -= dt; else if (G.reload > 0) G.reload -= dt;
+    G.boostT -= dt; if (G.boostCd > 0) G.boostCd -= dt; if (G.flareCd > 0) G.flareCd -= dt;
+    if (playing) updateCrates(dt);
     if (G.my && G.my.alive && G.state !== 'menu') flyPlayer(G.my, dt);
     else if (G.my && !G.my.alive) { G.my = null; G.cam = 'tank'; }
     mdx = mdy = 0;
