@@ -104,7 +104,7 @@ body.menu #side{transform:none}body.menu #scrim{opacity:1;pointer-events:auto}
 .cols{position:absolute;inset:0;display:flex}.cols div{flex:1;position:relative}.cols u{position:absolute;left:50%;top:0;height:var(--d);border-left:3px solid var(--c);margin-left:-1px;opacity:.6}
 .cols span{position:absolute;left:50%;top:var(--d);transform:translate(-50%,-50%);padding:2px;border:2px solid var(--c);background:var(--ink)}.cols b{position:absolute;left:0;right:0;top:calc(100% + 18px);font-size:.8rem;color:#9fcfc4}
 .crew li{align-items:center;opacity:.6}.crew{list-style:none;padding:0;margin:0}.crew b{width:5em;letter-spacing:.5px;flex:none}.crew span{flex:1;font-size:.95rem}.crew strong{color:var(--c)}.crew li.me{opacity:1;background:#4fd6b822;outline:2px solid var(--c)}
-</style><script data-goatcounter="https://logdegret.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script><style>#spreego,#golfgo{display:none!important}h1{font-size:clamp(2rem,13.0vw,5.5rem)}.src{font-size:.7rem;opacity:.75;margin:14px 4px;line-height:1.4}#side .src a{display:inline;padding:0;border:0;margin:0;background:none;box-shadow:none;font:inherit;text-decoration:underline;color:inherit}</style></head><body><button id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="side">&#9776;</button><div id="scrim"></div><nav id="side" aria-label="Games"><button type="button" id="close" aria-label="Close menu">&times;</button><h3><img id="menuocto" class="octo" alt="" style="--s:2">GAMES</h3><a href="./">All games</a><a href="infinitian.html">Infinitian</a><a href="geo.html">Geo Dive</a><a href="wordle.html">Infinite Wordle</a><a href="erk-phone.html">Erk-Phone</a><a href="plot.html">Draw the Plot</a><a href="arch-strike.html">Arch Strike</a><a href="minecrafinian.html">Minecrafinian</a><a href="cheminian.html">Cheminian</a><a href="aerospacian.html">Aerospacian</a><a href="englinian.html" aria-current="page">Englinian</a><p class="src">Answers from <a href="https://www.datamuse.com/api/">Datamuse</a> and <a href="https://www.wikidata.org/">Wikidata</a>.</p><button type="button" id="blank" class="blankbtn">Open in about:blank</button></nav><canvas id="sea" aria-hidden="true"></canvas><aside id="gauge" aria-hidden="true" hidden></aside><main id="app"></main><button id="mute" type="button"></button><div id="fx" aria-hidden="true"></div>
+</style><script data-goatcounter="https://logdegret.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script><script>window.THEME_ID='english'</script><script src="theme-art.js?v=3"></script><style>#spreego,#golfgo{display:none!important}h1{font-size:clamp(2rem,13.0vw,5.5rem)}.src{font-size:.7rem;opacity:.75;margin:14px 4px;line-height:1.4}#side .src a{display:inline;padding:0;border:0;margin:0;background:none;box-shadow:none;font:inherit;text-decoration:underline;color:inherit}</style></head><body><button id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="side">&#9776;</button><div id="scrim"></div><nav id="side" aria-label="Games"><button type="button" id="close" aria-label="Close menu">&times;</button><h3><img id="menuocto" class="octo" alt="" style="--s:2">GAMES</h3><a href="./">All games</a><a href="infinitian.html">Infinitian</a><a href="geo.html">Geo Dive</a><a href="wordle.html">Infinite Wordle</a><a href="erk-phone.html">Erk-Phone</a><a href="plot.html">Draw the Plot</a><a href="arch-strike.html">Arch Strike</a><a href="minecrafinian.html">Minecrafinian</a><a href="cheminian.html">Cheminian</a><a href="aerospacian.html">Aerospacian</a><a href="englinian.html" aria-current="page">Englinian</a><p class="src">Answers from <a href="https://www.datamuse.com/api/">Datamuse</a> and <a href="https://www.wikidata.org/">Wikidata</a>.</p><button type="button" id="blank" class="blankbtn">Open in about:blank</button></nav><canvas id="sea" aria-hidden="true"></canvas><aside id="gauge" aria-hidden="true" hidden></aside><main id="app"></main><button id="mute" type="button"></button><div id="fx" aria-hidden="true"></div>
 <script src="lobby.js?v=12174"></script>
 <script src="golf.js?v=12158"></script><script src="spree.js?v=12152"></script>
 <script>
@@ -712,7 +712,9 @@ const Sea=(()=>{
 function draw(t){
   const k=Math.min(1,(performance.now()-t0)/dur),prev=cam;
   if(!still)cam=from+(to-from)*(k<.5?2*k*k:1-(-2*k+2)**2/2);
-  const speed=cam-prev, surf=H*.36-cam*H*5;
+  const speed=cam-prev, surf=H*.36-cam*H*5, TW=window.ThemeWorld;
+  // a themed Infinitian draws its own world (theme-art.js) instead of the ocean
+  if(TW)TW.draw(t,speed);else{
   Sea.water();
   if(surf>0){
     ['#2b2250','#5b2f66','#a8466a','#e8735c','#ffb45e'].forEach((c,i)=>R(0,surf-(5-i)*H*.08-(i?0:H),W,i?Math.ceil(H*.08):Math.ceil(H*1.08),c));
@@ -722,7 +724,8 @@ function draw(t){
     for(let x=0;x<W;x+=4)R(x,surf+Math.round(Math.sin(x/11+t/450)*1.6),4,2,'#bff5e6');
   }
   Sea.scene(t,surf,speed);
-  if(whale){const k=(performance.now()-whale)/2600;
+  }
+  if(whale&&!TW){const k=(performance.now()-whale)/2600;
     if(k>=1)whale=0;else{const x=W+10-k*(W+110),y=H*.42+Math.sin(k*9)*4,flap=Math.sin(t/130)*4|0;
       cx.shadowColor='#ffc857';cx.shadowBlur=12;
       [[14,0,34,4],[6,4,52,4],[0,8,66,10],[4,18,58,4],[14,22,38,3]].forEach(([a,b,w,h])=>R(x+a,y+b,w,h,'#1b2c5c'));
@@ -730,12 +733,13 @@ function draw(t){
       cx.shadowBlur=0;R(x+9,y+10,4,4,'#ffc857');R(x+4,y+18,30,1,'#4fd6b8');
       for(let i=0;i<7;i++)R(x+20+i*7,y+7+(i%2)*6,2,2,'#ffe29a');}}
   // our octopus: head-down while diving
-  const down=speed>.0008, ox=W/2-7+Math.sin(t/900)*4, oy=H*.52+Math.sin(t/500)*2+(down?5:0), arms=ARMS[(t/(down?110:380)|0)%2];
+  const down=speed>.0008&&!(TW&&TW.up), ox=W/2-7+Math.sin(t/900)*4, oy=H*.52+Math.sin(t/500)*2+(down?5:0), arms=ARMS[(t/(down?110:380)|0)%2];
   if(!app.querySelector('.octo,#spree')){
     if(cam>.5){cx.fillStyle='#ffc85718';cx.beginPath();cx.arc(ox+7,oy+7,22,0,7);cx.fill()}
     const head=faceOf(seaMood);
     sprite(down?[...arms].reverse():head,ox,oy,OPAL,false,false);
     sprite(down?head:arms,ox,oy+(down?4:10),OPAL,false,down);
+    if(TW&&TW.after)TW.after(t,ox,oy,speed);
   }
   for(const p of sparks){p.x+=p.vx;p.y+=p.vy;p.life-=.018;if(p.life>0)R(p.x,p.y,2,2,p.color||(p.life>.5?'#ffc857':'#bff5e6'))}
   sparks=sparks.filter(p=>p.life>0);

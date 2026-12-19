@@ -16,7 +16,7 @@ const THEMES = [
   { id: 'aerospace', file: 'aerospacian.html', a: 'AEROSPAC', b: 'IAN', name: 'Aerospacian', blurb: 'Infinitian for flight and space: aircraft, rockets, astronauts, spacecraft, stars.', color: '#7fd8ff' },
   { id: 'english', file: 'englinian.html', a: 'ENGL', b: 'INIAN', name: 'Englinian', blurb: 'Infinitian for words: synonyms, rhymes, parts of speech, literary devices, Shakespeare.', color: '#ffb347' },
 ];
-const MAX = 3000;   // answers kept per question
+const MAX = 3000, ART_V = 3;   // bump ART_V when theme-art.js changes   // answers kept per question
 const src = fs.readFileSync('infinitian.html', 'utf8'), lines = src.split('\n');
 const at = lines.findIndex(l => l.startsWith('const DATA=')), bigAt = lines.findIndex(l => l.startsWith('const BIG='));
 const DATA = Function('return ' + lines[at].slice(11).split('}, ROUNDS')[0] + '}')(), cats = Object.keys(DATA);
@@ -67,6 +67,13 @@ for (const t of THEMES) {
   // where the answers came from, at the bottom of the menu
   swap('<button type="button" id="blank" class="blankbtn">', `<p class="src">${SRC[t.id]}</p><button type="button" id="blank" class="blankbtn">`);
   // parties and golf need the server's question lists, so they stay in Infinitian
+  // its own world instead of the ocean (theme-art.js), and for Aerospacian the dive is a climb
+  swap('</head>', `<script>window.THEME_ID='${t.id}'</script><script src="theme-art.js?v=${ART_V}"></script></head>`);
+  if (t.id === 'aerospace') {
+    for (const [a, b] of [['the deeper you sink', 'the higher you fly'], ['Diving in…', 'Lifting off…'], ['the deeper we go', 'the higher we go'], ['<div class="chip">DEPTH<b>', '<div class="chip">ALTITUDE<b>']]) swap(a, b);
+    // the gauge fills upwards
+    swap('</head>', '<style>#gauge{transform:scaleY(-1)}#gauge b,#gauge span{transform:scaleY(-1) translateY(50%)}</style></head>');
+  }
   // a longer name than INFINITIAN, so the title shrinks to fit a phone
   const len = (t.a + t.b).length;
   swap('</head>', `<style>#spreego,#golfgo{display:none!important}h1{font-size:clamp(2rem,${Math.min(13, 130 / len).toFixed(1)}vw,5.5rem)}.src{font-size:.7rem;opacity:.75;margin:14px 4px;line-height:1.4}#side .src a{display:inline;padding:0;border:0;margin:0;background:none;box-shadow:none;font:inherit;text-decoration:underline;color:inherit}</style></head>`);
