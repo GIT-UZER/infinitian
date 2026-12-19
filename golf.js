@@ -9,6 +9,10 @@ const Golf = (() => {
   const NAMES = { '-3': 'ALBATROSS', '-2': 'EAGLE', '-1': 'BIRDIE', 0: 'PAR', 1: 'BOGEY', 2: 'DOUBLE BOGEY', 3: 'TRIPLE BOGEY' };
   const name = (n, par) => n === 1 ? 'HOLE IN ONE' : NAMES[n - par] || (n - par > 0 ? '+' + (n - par) : 'CONDOR');
   const toPar = n => n === 0 ? 'E' : n > 0 ? '+' + n : String(n);
+  // every answer of a rarity flies the same distance, so a shot is a choice of club, not luck about an answer's exact points
+  const CLUBS = { COMMON: 10, UNCOMMON: 25, RARE: 40, EPIC: 55, LEGENDARY: 70, MYTHIC: 85, ABYSSAL: 100, INFINITE: 100 };
+  const carry = p => CLUBS[tier(p)[1]] || 10;
+  const clubs = () => `<div class="legend">${TIERS.slice(0, -1).reverse().filter(t => t[1] !== 'INFINITE').map(t => `<span style="--c:${t[2]}">${t[1]} ${CLUBS[t[1]]} m</span>`).join('')}</div>`;
   let T = null, loadT = null, root = null, holes = [], h = 0, ball = 0, strokes = 0, used = new Set(), card = [], busy = false, run = 0;
   const el = id => document.getElementById(id);
   // the maps: each hole of a round is on the next one
@@ -79,8 +83,8 @@ const Golf = (() => {
     mount(); party = null;
     const best = store.get('dc-golf', {}).best;
     el('gcard').innerHTML = `${buddy('happy', 'Grab a club! The rarer the answer, the further I hit it.', 5)}
-      <h2>DEEP GOLF</h2><p>Every answer is a swing: its depth is how far the ball flies, in metres. Land within <b>${CUP} m</b> of the pin to sink it,
-      or within <b>${GREEN} m</b> to reach the green, where any answer putts it in. Too far and the next swing comes back. Nine holes, lowest score wins.</p>${legend()}
+      <h2>DEEP GOLF</h2><p>Every answer is a swing: its rarity is how far the ball flies, always the same distance for the same rarity. Land within <b>${CUP} m</b> of the pin to sink it,
+      or within <b>${GREEN} m</b> to reach the green, where any answer putts it in. Too far and the next swing comes back. Nine holes, lowest score wins.</p>${clubs()}
       <div class="row modes"><button id="gtee">PLAY SOLO</button><button id="gfr" class="alt2">WITH FRIENDS</button></div><p><small>${best !== undefined ? 'Best round: ' + toPar(best) + ' · ' : ''}Rounds: ${store.get('dc-golf', {}).n || 0}${!ADS ? '' : freeToday() ? '<br>Your free round of the day is ready.' : '<br>Free round used today: the next one is a short ad.'}</small></p>`;
     el('gtee').onclick = () => { SFX.click(); play() };
     el('gfr').onclick = () => { SFX.click(); Lobby.open('golf') };
@@ -199,11 +203,11 @@ const Golf = (() => {
     if (used.has(key)) { busy = false; return say('You already hit ' + esc(r.name) + ' on this hole.', true) }
     used.add(key); strokes++;
     bump(x => { x.tiers[TIERS.indexOf(tier(r.pts))]++; if (!x.rarest || r.pts > x.rarest.pts) x.rarest = { name: r.name, cat: H.cat, pts: r.pts } });
-    const from = ball, dir = Math.sign(left()) || 1, putt = Math.abs(left()) <= GREEN;
-    ball = putt ? H.len : from + dir * r.pts;
+    const from = ball, dir = Math.sign(left()) || 1, putt = Math.abs(left()) <= GREEN, m = carry(r.pts);
+    ball = putt ? H.len : from + dir * m;
     const rest = left(), sunk = putt || Math.abs(rest) <= CUP;
     el('ga').readOnly = true; el('gsw').disabled = true;
-    say(`<b style="color:${tier(r.pts)[2]}">${esc(r.name)}</b> · ${putt ? 'putt' : r.pts + ' m'}`);
+    say(`<b style="color:${tier(r.pts)[2]}">${esc(r.name)}</b> · ${tier(r.pts)[1]} · ${putt ? 'putt' : m + ' m'}`);
     View.mood(r.pts >= 88 ? 'star' : r.pts >= 50 ? 'wow' : 'happy');
     tone(160, .07, { type: 'square', to: 90, vol: .14 }); tone(1300, .05, { type: 'sine', vol: .05, at: .02 });
     await View.shot(from, ball, holes[h].len, sunk); if (id !== run || !root || card[h]) return;
@@ -212,7 +216,7 @@ const Golf = (() => {
     if (strokes >= 2 * H.par) return holeDone(true);
     busy = false;
     View.mood(Math.abs(rest) <= GREEN ? 'happy' : 'think');
-    address(`<b style="color:${tier(r.pts)[2]}">${esc(r.name)}</b> · ${r.pts} m · ${Math.abs(rest)} m ${rest > 0 ? 'short' : 'long'}. ${note}`);
+    address(`<b style="color:${tier(r.pts)[2]}">${esc(r.name)}</b> · ${m} m · ${Math.abs(rest)} m ${rest > 0 ? 'short' : 'long'}. ${note}`);
   }
 
   function holeDone(gaveUp) {
