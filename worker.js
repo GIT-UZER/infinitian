@@ -310,6 +310,9 @@ async function lists() {
   return tables = { at: Date.now(), data, keys: Object.keys(data), big, set, long: {} };
 }
 // the most points the answer `name` can give for question c (0 if it isn't a known answer)
+// the same fixed points per rarity as the game (FIXED in infinitian.html): a tier's threshold -> its points
+const FIXED = [[100, 100], [95, 95], [88, 88], [78, 78], [66, 66], [50, 50], [30, 30], [1, 10]];
+const fixPts = p => p > 0 ? FIXED.find(t => p >= t[0])[1] : 0;
 async function worth(env, c, name) {
   const t = await lists(), list = t.data[c], g = ansKey(name);
   if (!list || !g) return 0;
@@ -324,7 +327,7 @@ async function worth(env, c, name) {
     else for (const [p, names] of Object.entries(l)) if (names.some(has)) best = Math.max(best, +p);
   }
   for (const x of (await book(env, { op: 'list' }))[c] || []) if (has(x.n)) best = Math.max(best, Math.min(100, Math.max(40, Math.round(x.p))));
-  return best;
+  return fixPts(best);
 }
 
 const nyDay = ms => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(ms));

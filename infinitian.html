@@ -157,7 +157,7 @@ function find(cat,text,exactOnly){
   const reach=BIG.has(Object.keys(DATA).indexOf(cat))?.85:1;   // with a long list, the rarest answers are in there
   const set=setPts(cat);
   const list=DATA[cat].map((e,i)=>({names:e.split('='),pts:set?set[i]:curve(i/(n-1)*reach)})).concat(LONG[cat]||[],(EXTRA[cat]||[]).map(x=>({names:x.n.split('='),pts:x.p})));
-  const done=(x,fixed)=>({name:title(x.names[0]),pts:x.pts,fixed:fixed?text.trim():''});
+  const done=(x,fixed)=>({name:title(x.names[0]),pts:fix(x.pts),fixed:fixed?text.trim():''});
   const one=w=>w.replace(/ies$/,'y').replace(/s$/,'');
   const exact=list.find(x=>x.names.some(m=>squash(m)===g))||(g.length>3&&list.find(x=>x.names.some(m=>one(squash(m))===one(g))));
   if(exact||exactOnly)return exact?done(exact):null;
@@ -220,7 +220,10 @@ muteLabel();
 const TIERS=[[100,'INFINITE','#ffffff'],[95,'ABYSSAL','#ffc857'],[88,'MYTHIC','#ff5e7a'],[78,'LEGENDARY','#ff9f43'],[66,'EPIC','#c58bff'],[50,'RARE','#4db8ff'],[30,'UNCOMMON','#7ee081'],[1,'COMMON','#c9d4d2'],[0,'MISS','#ff6b5e']];
 const OLD_TIERS=['ABYSSAL','EPIC','RARE','UNCOMMON','COMMON','MISS'];
 const tier=p=>TIERS.find(t=>p>=t[0]);
-const legend=p=>`<div class="legend">${TIERS.slice(0,-1).reverse().map(t=>`<span style="--c:${t[2]}" class="${p!==undefined&&tier(p)===t?'on':''}">${t[1]}</span>`).join('')}</div>`;
+// every answer of a rarity scores the same: the list order (or the judge) only decides the rarity. The server's score check does the same.
+const FIXED={COMMON:10,UNCOMMON:30,RARE:50,EPIC:66,LEGENDARY:78,MYTHIC:88,ABYSSAL:95,INFINITE:100};
+const fix=p=>p>0?FIXED[tier(p)[1]]:0;
+const legend=p=>`<div class="legend">${TIERS.slice(0,-1).reverse().map(t=>`<span style="--c:${t[2]}" class="${p!==undefined&&tier(p)===t?'on':''}">${t[1]} ${FIXED[t[1]]}</span>`).join('')}</div>`;
 // depth meter: one coloured block per answer, plus a marker for your best run
 const gauge=$('gauge'),MAX=ROUNDS*100;
 gauge.innerHTML=`<div class="tube">${'<i></i>'.repeat(ROUNDS)}<u></u><b></b></div>`+[...Array(ROUNDS+1)].map((_,i)=>`<span style="top:${i/ROUNDS*100}%">${i*100}</span>`).join('');
@@ -742,7 +745,7 @@ async function judge(cat,text){
     const r=await fetch(JAPI+'/check',{method:'POST',signal:ac.signal,headers:{'content-type':'text/plain'},body:JSON.stringify({c:cat,a,u:(()=>{try{return JSON.parse(localStorage.getItem('dc-oid'))}catch{return ''}})()})});clearTimeout(t);
     if(r.status!==200){judgeBusy=true;return null}
     else{const j=await r.json();
-    if(j.valid&&typeof j.name==='string'&&Number.isFinite(j.p))res={name:title(j.name.replace(/[^\p{L}\p{N} '’.&-]/gu,'').slice(0,40)),pts:Math.min(100,Math.max(40,Math.round(j.p)))}}
+    if(j.valid&&typeof j.name==='string'&&Number.isFinite(j.p))res={name:title(j.name.replace(/[^\p{L}\p{N} '’.&-]/gu,'').slice(0,40)),pts:fix(Math.min(100,Math.max(40,Math.round(j.p))))}}
   }catch{judgeBusy=true;return null}
   if(res){(EXTRA[cat]||(EXTRA[cat]=[])).push({n:res.name.toLowerCase(),p:res.pts})}
   judged[k]=res;const ks=Object.keys(judged);if(ks.length>300)delete judged[ks[0]];store.set('dc-judged2',judged);
