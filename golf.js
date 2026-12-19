@@ -208,7 +208,7 @@ const Golf = (() => {
     const rest = left(), sunk = putt || Math.abs(rest) <= CUP;
     el('ga').readOnly = true; el('gsw').disabled = true;
     say(`<b style="color:${tier(r.pts)[2]}">${esc(r.name)}</b> · ${tier(r.pts)[1]} · ${putt ? 'putt' : m + ' m'}`);
-    View.mood(r.pts >= 88 ? 'star' : r.pts >= 50 ? 'wow' : 'happy');
+    View.mood(r.pts >= 80 ? 'star' : r.pts >= 50 ? 'wow' : 'happy');
     tone(160, .07, { type: 'square', to: 90, vol: .14 }); tone(1300, .05, { type: 'sine', vol: .05, at: .02 });
     await View.shot(from, ball, holes[h].len, sunk); if (id !== run || !root || card[h]) return;
     if (sunk) { ball = holes[h].len; return holeDone(false) }

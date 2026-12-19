@@ -106,7 +106,7 @@ body.menu #side{transform:none}body.menu #scrim{opacity:1;pointer-events:auto}
 .crew li{align-items:center;opacity:.6}.crew{list-style:none;padding:0;margin:0}.crew b{width:5em;letter-spacing:.5px;flex:none}.crew span{flex:1;font-size:.95rem}.crew strong{color:var(--c)}.crew li.me{opacity:1;background:#4fd6b822;outline:2px solid var(--c)}
 </style><script data-goatcounter="https://logdegret.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script><style>#spreego,#golfgo{display:none!important}h1{font-size:clamp(2rem,11.8vw,5.5rem)}.src{font-size:.7rem;opacity:.75;margin:14px 4px;line-height:1.4}#side .src a{display:inline;padding:0;border:0;margin:0;background:none;box-shadow:none;font:inherit;text-decoration:underline;color:inherit}</style></head><body><button id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="side">&#9776;</button><div id="scrim"></div><nav id="side" aria-label="Games"><button type="button" id="close" aria-label="Close menu">&times;</button><h3><img id="menuocto" class="octo" alt="" style="--s:2">GAMES</h3><a href="./">All games</a><a href="infinitian.html">Infinitian</a><a href="geo.html">Geo Dive</a><a href="wordle.html">Infinite Wordle</a><a href="erk-phone.html">Erk-Phone</a><a href="plot.html">Draw the Plot</a><a href="arch-strike.html">Arch Strike</a><a href="minecrafinian.html">Minecrafinian</a><a href="cheminian.html">Cheminian</a><a href="aerospacian.html" aria-current="page">Aerospacian</a><a href="englinian.html">Englinian</a><p class="src">Answers from <a href="https://www.wikidata.org/">Wikidata</a> and <a href="https://en.wikipedia.org/">Wikipedia</a> (CC BY-SA).</p><button type="button" id="blank" class="blankbtn">Open in about:blank</button></nav><canvas id="sea" aria-hidden="true"></canvas><aside id="gauge" aria-hidden="true" hidden></aside><main id="app"></main><button id="mute" type="button"></button><div id="fx" aria-hidden="true"></div>
 <script src="lobby.js?v=12174"></script>
-<script src="golf.js?v=12156"></script><script src="spree.js?v=12151"></script>
+<script src="golf.js?v=12157"></script><script src="spree.js?v=12151"></script>
 <script>
 const API='', /* <- paste your Worker URL here, e.g. https://deepcut-answers.yourname.workers.dev (empty = feature off) */
   EXTRA={};
@@ -207,7 +207,7 @@ let fxTimer,whale=0;
 function clearFx(){clearTimeout(fxTimer);$('fx').innerHTML='';app.classList.remove('quake');sparks=[];whale=0}
 function dramatic(p){
   if(p<66||still)return;
-  const top=p>=88,[,name,color]=tier(p),fx=$('fx');
+  const top=p>=80,[,name,color]=tier(p),fx=$('fx');
   fx.style.setProperty('--c',color);
   fx.innerHTML=`<div class="flash"></div>${top?'<div class="rays"></div>':''}${[0,1,2].slice(0,top?3:2).map(i=>`<div class="ring" style="animation-delay:${i*.18}s"></div>`).join('')}<div class="word">${name}!</div>`;
   app.classList.remove('quake');void app.offsetWidth;app.classList.add('quake');
@@ -218,11 +218,11 @@ function dramatic(p){
 const mute=$('mute'),muteLabel=()=>{mute.textContent=muted?'SOUND OFF':'SOUND ON';mute.setAttribute('aria-pressed',String(!muted))};
 mute.onclick=()=>{muted=!muted;store.set('dc-muted',muted);muteLabel();if(muted)ac?.suspend();else SFX.click();$('a')?.focus()};
 muteLabel();
-const TIERS=[[100,'INFINITE','#ffffff'],[95,'ABYSSAL','#ffc857'],[88,'MYTHIC','#ff5e7a'],[78,'LEGENDARY','#ff9f43'],[66,'EPIC','#c58bff'],[50,'RARE','#4db8ff'],[30,'UNCOMMON','#7ee081'],[1,'COMMON','#c9d4d2'],[0,'MISS','#ff6b5e']];
+const TIERS=[[100,'INFINITE','#ffffff'],[90,'ABYSSAL','#ffc857'],[80,'MYTHIC','#ff5e7a'],[70,'LEGENDARY','#ff9f43'],[60,'EPIC','#c58bff'],[50,'RARE','#4db8ff'],[30,'UNCOMMON','#7ee081'],[1,'COMMON','#c9d4d2'],[0,'MISS','#ff6b5e']];
 const OLD_TIERS=['ABYSSAL','EPIC','RARE','UNCOMMON','COMMON','MISS'];
 const tier=p=>TIERS.find(t=>p>=t[0]);
 // every answer of a rarity scores the same: the list order (or the judge) only decides the rarity. The server's score check does the same.
-const FIXED={COMMON:10,UNCOMMON:30,RARE:50,EPIC:66,LEGENDARY:78,MYTHIC:88,ABYSSAL:95,INFINITE:100};
+const FIXED={COMMON:10,UNCOMMON:30,RARE:50,EPIC:60,LEGENDARY:70,MYTHIC:80,ABYSSAL:90,INFINITE:100};
 const fix=p=>p>0?FIXED[tier(p)[1]]:0;
 const legend=p=>`<div class="legend">${TIERS.slice(0,-1).reverse().map(t=>`<span style="--c:${t[2]}" class="${p!==undefined&&tier(p)===t?'on':''}">${t[1]} ${FIXED[t[1]]}</span>`).join('')}</div>`;
 // depth meter: one coloured block per answer, plus a marker for your best run
@@ -416,7 +416,7 @@ function dailyReport(){
   return `<section class="rep"><h3>TODAY'S DIVERS</h3><div id="curve"><small>Checking how everyone else did…</small></div></section>
   <section class="rep"><h3>DIVE LOG <i>deeper = rarer</i></h3>
   <div class="dlog" role="img" aria-label="${log.map((l,i)=>`Question ${i+1}: ${l.pts} metres`).join(', ')}">${[0,25,50,75,100].map(d=>`<s style="top:${d}%"><em>${d} m</em></s>`).join('')}
-  <div class="cols">${log.map((l,i)=>`<div style="--c:${tier(l.pts)[2]};--d:${l.pts}%"><u></u><span>${octo(l.pts>=88?'star':l.pts>=50?'happy':l.pts?'idle':'sad',2,'')}</span><b>${i+1}</b></div>`).join('')}</div></div></section>
+  <div class="cols">${log.map((l,i)=>`<div style="--c:${tier(l.pts)[2]};--d:${l.pts}%"><u></u><span>${octo(l.pts>=80?'star':l.pts>=50?'happy':l.pts?'idle':'sad',2,'')}</span><b>${i+1}</b></div>`).join('')}</div></div></section>
   <section class="rep"><h3>CREW RANK</h3><ol class="crew">${CREW.slice().reverse().map(c=>`<li class="${c===mine?'me':''}" style="--c:${c[3]}"${c===mine?' aria-current="true"':''}><b>${c[0]}${c[0]===450?'+':'–'+(CREW[CREW.indexOf(c)-1][0]-1)}</b><span><strong>${c[1]}</strong> ${c[2]}</span></li>`).join('')}</ol></section>
   <section class="rep"><h3>YOUR ANSWERS</h3></section>`;
 }
@@ -511,7 +511,7 @@ const buddy=(m,line,sz=6)=>`<div class="buddy">${octo(m,sz)}${line?`<p class="sa
 function setMood(img,m,hop){if(!img)return;img.dataset.m=m;img.src=octoSrc(m,octoF);if(hop){img.classList.remove('hop');void img.offsetWidth;img.classList.add('hop')}}
 if(!still)setInterval(()=>{octoF^=1;document.querySelectorAll('img.octo').forEach(i=>i.src=octoSrc(i.dataset.m,octoF))},420);
 const pick=a=>a[Math.random()*a.length|0];
-const moodFor=p=>!p?'sad':p>=88?'star':p>=66?'wow':p>=30?'happy':'idle';
+const moodFor=p=>!p?'sad':p>=80?'star':p>=60?'wow':p>=30?'happy':'idle';
 const SAYS={INFINITE:["I've never even HEARD of that one!","The deepest answer there is!"],ABYSSAL:["That's DEEP.","My ink is shaking."],
   MYTHIC:["Are you even human?","Whoa, what a deep cut!"],LEGENDARY:["Legendary find!","I didn't think of that one!"],
   EPIC:["Now we're diving!","Nice and deep!"],RARE:["Ooh, good one.","Not bad at all."],UNCOMMON:["Not bad!","A little deeper next time?"],

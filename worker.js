@@ -24,7 +24,9 @@ const PROVIDERS = [
   // (Llama 3.3 70B cost ~8x more per reply, and falling back to it on every odd Gemma reply used the allowance up by afternoon.)
   { id: 'WORKERS_AI', binding: true, model: '@cf/google/gemma-4-26b-a4b-it', opts: { chat_template_kwargs: { enable_thinking: false } } },
   { id: 'WORKERS_AI_BIG', binding: true, model: '@cf/meta/llama-3.1-8b-instruct-fp8-fast' },
-  { id: 'GEMINI', url: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-2.5-flash-lite', paid: true },
+  // a free-tier Gemini key (no billing on its Google project), so it never costs anything and PAID_AI doesn't apply to it.
+  // If a key with billing turned on is ever used here, put paid: true back so WEEKLY_BUDGET counts what it costs.
+  { id: 'GEMINI', url: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-2.5-flash-lite' },
   { id: 'OPENROUTER', url: 'https://openrouter.ai/api/v1', model: 'openrouter/free' },
   // a second OpenRouter account's key (secret OPENROUTER2_API_KEY): its own daily free requests, used when the first runs out
   { id: 'OPENROUTER2', url: 'https://openrouter.ai/api/v1', model: 'openrouter/free' },
@@ -311,7 +313,7 @@ async function lists() {
 }
 // the most points the answer `name` can give for question c (0 if it isn't a known answer)
 // the same fixed points per rarity as the game (FIXED in infinitian.html): a tier's threshold -> its points
-const FIXED = [[100, 100], [95, 95], [88, 88], [78, 78], [66, 66], [50, 50], [30, 30], [1, 10]];
+const FIXED = [[100, 100], [90, 90], [80, 80], [70, 70], [60, 60], [50, 50], [30, 30], [1, 10]];
 const fixPts = p => p > 0 ? FIXED.find(t => p >= t[0])[1] : 0;
 async function worth(env, c, name) {
   const t = await lists(), list = t.data[c], g = ansKey(name);
