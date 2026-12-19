@@ -106,7 +106,7 @@ body.menu #side{transform:none}body.menu #scrim{opacity:1;pointer-events:auto}
 .crew li{align-items:center;opacity:.6}.crew{list-style:none;padding:0;margin:0}.crew b{width:5em;letter-spacing:.5px;flex:none}.crew span{flex:1;font-size:.95rem}.crew strong{color:var(--c)}.crew li.me{opacity:1;background:#4fd6b822;outline:2px solid var(--c)}
 </style><script data-goatcounter="https://logdegret.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script></head><body><button id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="side">&#9776;</button><div id="scrim"></div><nav id="side" aria-label="Games"><button type="button" id="close" aria-label="Close menu">&times;</button><h3><img id="menuocto" class="octo" alt="" style="--s:2">GAMES</h3><a href="./">All games</a><a href="infinitian.html" aria-current="page">Infinitian</a><a href="geo.html">Geo Dive</a><a href="wordle.html">Infinite Wordle</a><a href="erk-phone.html">Erk-Phone</a><a href="plot.html">Draw the Plot</a><a href="arch-strike.html">Arch Strike</a><a href="minecrafinian.html">Minecrafinian</a><a href="cheminian.html">Cheminian</a><a href="aerospacian.html">Aerospacian</a><a href="englinian.html">Englinian</a><button type="button" id="blank" class="blankbtn">Open in about:blank</button></nav><canvas id="sea" aria-hidden="true"></canvas><aside id="gauge" aria-hidden="true" hidden></aside><main id="app"></main><button id="mute" type="button"></button><div id="fx" aria-hidden="true"></div>
 <script src="lobby.js?v=12174"></script>
-<script src="golf.js?v=12157"></script><script src="spree.js?v=12151"></script>
+<script src="golf.js?v=12158"></script><script src="spree.js?v=12152"></script>
 <script>
 const API='https://deepcut-answers.logankao99.workers.dev', /* <- paste your Worker URL here, e.g. https://deepcut-answers.yourname.workers.dev (empty = feature off) */
   EXTRA={};
@@ -165,14 +165,27 @@ function find(cat,text,exactOnly){
   const single=s=>s.replace(/(.)\1+/g,'$1');
   const dbl=g.length>=4?list.filter(x=>x.names.some(m=>single(squash(m))===single(g))):[];
   if(dbl.length===1)return done(dbl[0],true);
-  if(g.length<5)return null;
-  const max=g.length>=9?2:1;
-  const near=list.map(x=>({x,d:Math.min(...x.names.map(m=>{const t=squash(m);return t.length<5||t[0]!==g[0]||Math.abs(t.length-g.length)>max+2?99:Math.min(dist(g,t),dist(single(g),single(t)))}))}))
-    .filter(o=>o.d<=max).sort((p,q)=>p.d-q.d);
-  if(!near.length||(near[1]&&near[1].d===near[0].d))return null;   // too ambiguous
-  const x=near[0].x;
-  if(x.pts>=85&&g.length<=10&&dist(g,squash(x.names[0]))>0&&!isSwap(g,x.names))return {hint:true}; // rare answers need real spelling
-  return done(x,true);
+  // Close guesses are never scored straight away: the game shows "typed → answer" and waits for a second submit,
+  // so these can be generous, rare answers included.
+  const words=s=>norm(s).replace(/^(a|an|the) /,'').split(' ').filter(Boolean),tw=words(text);
+  const wordNear=(a,b)=>a===b||one(a)===one(b)||(a.length>=4&&b.length>=4&&a[0]===b[0]&&dist(a,b)<=(Math.max(a.length,b.length)>=8?2:1));
+  const pick=(f,score)=>{let best=null,bs=1e9;for(const x of list){const v=f(x);if(v!==null&&v<bs){bs=v;best=x}}return best};
+  // 1. a misspelling of the whole answer: "honey chickent", "missisippi"
+  if(g.length>=4){
+    const max=g.length>=12?3:g.length>=7?2:1;
+    const x=pick(x=>{let b=null;for(const m of x.names){const t=squash(m);if(t.length<4||Math.abs(t.length-g.length)>max+1)continue;
+      const d=Math.min(dist(g,t),dist(single(g),single(t)));if(d<=max&&(t[0]===g[0]||d<=1)&&(b===null||d<b))b=d}return b});
+    if(x)return done(x,true);
+  }
+  if(tw.join('').length<4)return null;
+  // 2. every word typed is in a longer answer: "honey chicken" → "Chipotle Honey Chicken"
+  let x=pick(x=>{let b=null;for(const m of x.names){const mw=words(m);if(mw.length>tw.length&&mw.length<=tw.length+2&&tw.every(a=>mw.some(w=>wordNear(a,w))))b=b===null?mw.length:Math.min(b,mw.length)}return b});
+  if(x)return done(x,true);
+  // 3. the start of a longer answer: "musici" → "Musician"
+  if(g.length>=4){x=pick(x=>{let b=null;for(const m of x.names){const t=squash(m);if(t.length>g.length&&t.length<=g.length+8&&t.startsWith(g))b=b===null?t.length:Math.min(b,t.length)}return b});if(x)return done(x,true)}
+  // 4. an extra word around a known answer: "beatles band" → "The Beatles"
+  if(tw.length>=2){x=pick(x=>{let b=null;for(const m of x.names){const mw=words(m);if(mw.length&&mw.length<tw.length&&tw.length-mw.length<=1&&squash(m).length>=4&&mw.every(w=>tw.some(a=>wordNear(a,w))))b=b===null?-mw.length:Math.min(b,-mw.length)}return b});if(x)return done(x,true)}
+  return null;
 }
 const isSwap=(g,names)=>names.some(m=>[...squash(m)].sort().join('')===[...g].sort().join(''));
 /*MATCH-END*/
@@ -351,12 +364,12 @@ function ask(k){
   const box=$('a'),msg=$('msg'),qo=app.querySelector('.qspace .octo');if(k)box.value=String(k.text||'').slice(0,200);box.focus();
   let low=false,back;const calm=()=>setMood(qo,low?'nervous':'think');
   let pend=null;const mine=round;loadBig(cat);
-  const submit=async()=>{audio();if(pend)return;const t1=Date.now();pend=loadBig(cat);await pend;pend=null;if(!party)end+=Date.now()-t1;if(!live||round!==mine)return;const r=match(cat,box.value);
-    if(r&&!r.hint)return finish(r);
+  const submit=async()=>{audio();if(pend)return;const t1=Date.now();pend=loadBig(cat);await pend;pend=null;if(!party)end+=Date.now()-t1;if(!live||round!==mine)return;const r=keptMine(cat,box.value)?null:match(cat,box.value);
+    if(r&&!r.hint){if(holdFix(r,cat,box.value,h=>msg.innerHTML=h,submit))return;return finish(r)}
     if(!r){const text=box.value;msg.textContent=NO_JUDGE.has(cat)?'Checking…':'Not on our list… asking the judge. Clock stopped!';box.readOnly=true;const t0=Date.now();pend=judge(cat,text);const j=await pend;pend=null;box.readOnly=false;
       if(!party)end+=Date.now()-t0;   // the clock doesn't run while the judge decides
       if(!live||round!==mine)return;
-      if(j)return finish(j);
+      if(j){if(holdFix(j,cat,text,h=>msg.innerHTML=h,submit))return;return finish(j)}
       if(Date.now()>=end)return finish(null)}
     msg.textContent=r?'So close! Check your spelling.':NO_JUDGE.has(cat)?'Not on the list. Try another!':judgeBusy?'The judge is busy right now. Try another!':'The judge says no. Try another!';
     setMood(qo,r?'wow':'sad',true);clearTimeout(back);back=setTimeout(calm,1100);
@@ -732,6 +745,21 @@ const OK=/^[\p{L}\p{N} '’.&-]+$/u;
 // answers that aren't on the list go to the judge: an AI checks them, and a "yes" scores in the middle-to-rare range
 const JAPI=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?'http://localhost:8787':API,judged=store.get('dc-judged2',{});
 let judgeBusy=false;
+// an autocorrected answer ("honey chickent" → "Chipotle Honey Chicken") waits for a second submit of the same text; editing it asks again
+// "keep mine" sends the answer as typed to the judge instead (a real answer that just looks like a listed one)
+let fixHold='',fixKeep='';
+const fixKey=(cat,text)=>cat+'|'+text.trim().toLowerCase();
+const keptMine=(cat,text)=>fixKeep===fixKey(cat,text);
+function holdFix(r,cat,text,show,again){
+  if(!r||!r.fixed)return false;
+  const k=fixKey(cat,text);
+  if(fixHold===k||fixKeep===k){fixHold='';return false}
+  fixHold=k;SFX.click();
+  const keep=again&&!NO_JUDGE.has(cat)&&JAPI;
+  show(`“${esc(text.trim())}” → “<b style="color:#7fd8ff">${esc(r.name)}</b>”<br><small>press again to confirm · or edit${keep?' · <a href="#" id="fixkeep" style="color:#ffc857">keep mine</a>':''}</small>`);
+  const b=document.getElementById('fixkeep');if(b)b.onclick=e=>{e.preventDefault();fixKeep=k;fixHold='';again()};
+  return true;
+}
 // questions whose list already has every right answer (countries, states, elements...): nothing new to find, so no judge
 const NO_JUDGE=new Set(["A US state","A country in Africa","A country in Europe","A country in Asia","A country in South America","A US state capital","A chemical element","A Greek letter","A Canadian province or territory","A US president (last name)","A landlocked country","A Summer Olympics host city","A Winter Olympics host city","A planet or dwarf planet","A European capital city","A country in North America or the Caribbean","A country in Oceania","A Chinese zodiac animal","A capital city in Africa","A capital city in Asia","A country with the letter L in its name"]);
 async function judge(cat,text){
@@ -747,7 +775,9 @@ async function judge(cat,text){
     else{const j=await r.json();
     if(j.valid&&typeof j.name==='string'&&Number.isFinite(j.p))res={name:title(j.name.replace(/[^\p{L}\p{N} '’.&-]/gu,'').slice(0,40)),pts:fix(Math.min(100,Math.max(40,Math.round(j.p))))}}
   }catch{judgeBusy=true;return null}
-  if(res){(EXTRA[cat]||(EXTRA[cat]=[])).push({n:res.name.toLowerCase(),p:res.pts})}
+  if(res){(EXTRA[cat]||(EXTRA[cat]=[])).push({n:res.name.toLowerCase(),p:res.pts})
+    // the judge's own name for it ("music artis" → "Musician") is shown for a second submit, like any autocorrect
+    if(squash(res.name)!==squash(a))res.fixed=a}
   judged[k]=res;const ks=Object.keys(judged);if(ks.length>300)delete judged[ks[0]];store.set('dc-judged2',judged);
   return res;
 }

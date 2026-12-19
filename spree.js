@@ -65,6 +65,7 @@ body:has(#spree) #pstrip{display:none!important}
   }
   const myTurn = () => !!s && s.phase === 'play' && s.turn === s.you && me().lives > 0;
   function say(m) { const e = el('msg'); if (e) e.textContent = m }
+  const sayHtml = h => { const e = el('msg'); if (e) e.innerHTML = h };
   let pend = false;
   const ASKING = 'Not on our list… asking the judge.';
   async function go() {
@@ -73,13 +74,13 @@ body:has(#spree) #pstrip{display:none!important}
     if (!text.trim() || !myTurn() || pend) return;
     pend = true; await loadBig(cat); pend = false;
     if (!s || s.seed !== seed || !myTurn()) return;
-    const r = match(cat, text);
-    if (r && !r.hint) { say(''); box.value = ''; return act.answer(r.name, cat, text) }
+    const r = keptMine(cat, text) ? null : match(cat, text);
+    if (r && !r.hint) { if (holdFix(r, cat, text, sayHtml, go)) return; say(''); box.value = ''; return act.answer(r.name, cat, text) }
     if (!r) {
       say(ASKING); pend = true; if (act.wait) act.wait();
       const j = await judge(cat, text); pend = false;
       if (!s || s.seed !== seed || !myTurn()) return;
-      if (j) { say(''); box.value = ''; return act.answer(j.name, cat, text) }
+      if (j) { if (holdFix(j, cat, text, sayHtml, go)) { if (act.resume) act.resume(); return } say(''); box.value = ''; return act.answer(j.name, cat, text) }
       if (act.resume) act.resume();
     }
     say(r ? 'So close! Check your spelling.' : judgeBusy ? 'The judge is busy right now. Try another!' : 'The judge says no. Try another!');

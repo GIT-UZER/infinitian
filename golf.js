@@ -191,12 +191,14 @@ const Golf = (() => {
     audio(); if (busy || !text.trim()) return;
     const H = holes[h], id = run; busy = true;
     await loadBig(H.cat); if (id !== run) return;
-    let r = match(H.cat, text);
+    let r = keptMine(H.cat, text) ? null : match(H.cat, text);
     if (r && r.hint) { busy = false; return say('So close! Check your spelling.', true) }
+    if (r && holdFix(r, H.cat, text, say, () => swing(text))) { busy = false; return }
     if (!r) {
       if (!NO_JUDGE.has(H.cat)) say('Not on our list… asking the judge.');
       el('ga').readOnly = true; r = await judge(H.cat, text); if (id !== run || !root) return;
       el('ga').readOnly = false;
+      if (r && holdFix(r, H.cat, text, say, () => swing(text))) { busy = false; return }
       if (!r) { busy = false; return say(NO_JUDGE.has(H.cat) ? 'Not on the list. Try another!' : judgeBusy ? 'The judge is busy right now. Try another!' : 'The judge says no. Try another!', true) }
     }
     const key = r.name.toLowerCase();
