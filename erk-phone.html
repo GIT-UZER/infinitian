@@ -84,7 +84,7 @@ h2{font-size:clamp(2.6rem,9vw,3.6rem)}
 #burger{position:fixed;z-index:20;top:12px;left:12px;width:44px;height:44px;padding:0;border-radius:50%;background:#fff;border:1px solid var(--line);color:var(--bark);font-size:1.3rem;cursor:pointer;box-shadow:0 4px 14px rgba(90,56,32,.1)}
 #scrim{position:fixed;inset:0;z-index:21;background:rgba(74,50,34,.25);opacity:0;pointer-events:none;transition:opacity .25s}
 #side{position:fixed;z-index:22;top:0;left:0;bottom:0;width:min(280px,82vw);background:#fff;border-right:1px solid var(--line);box-shadow:10px 0 40px rgba(90,56,32,.15);transform:translateX(-105%);transition:transform .35s cubic-bezier(.2,.8,.2,1);padding:16px;display:flex;flex-direction:column;gap:8px;text-align:left}
-body.menu #side{transform:none}body.menu #scrim{opacity:1;pointer-events:auto}
+body.menu #side{transform:none}#side{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}#side>*{flex:none}body.menu #scrim{opacity:1;pointer-events:auto}
 #side h3{margin:4px 0 10px;font-family:'Great Vibes',cursive;font-size:2.4rem;color:var(--bark);font-weight:400}
 #side a{display:block;color:var(--ink);text-decoration:none;padding:11px 14px;border-radius:14px;border:1px solid transparent}
 #side a:hover,#side a:focus{border-color:var(--line);outline:none;background:var(--paper)}

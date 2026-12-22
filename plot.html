@@ -47,7 +47,7 @@ footer a{color:#9fcfc4}
 #burger{position:fixed;top:8px;left:8px;z-index:20;width:42px;height:42px;padding:0;font-size:1.4rem;line-height:1}
 #scrim{position:fixed;inset:0;z-index:21;background:#0009;display:none}
 #side{position:fixed;top:0;left:0;bottom:0;z-index:22;width:240px;background:#0b2a30;border-right:3px solid var(--line);padding:14px;transform:translateX(-105%);transition:transform .2s steps(4);display:flex;flex-direction:column;gap:6px}
-body.menu #side{transform:none}body.menu #scrim{display:block}
+body.menu #side{transform:none}#side{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}#side>*{flex:none}body.menu #scrim{display:block}
 #side h3{margin:0 0 8px;display:flex;align-items:center;gap:8px;color:var(--gold)}
 #side a{color:var(--text);text-decoration:none;padding:8px;border:2px solid transparent}
 #side a:hover,#side a[aria-current]{border-color:var(--line);background:#4fd6b822}

@@ -87,7 +87,7 @@ button.alt2{background:transparent;color:var(--gold);border-color:var(--gold);bo
 #burger:active{transform:none}
 #scrim{position:fixed;inset:0;z-index:21;background:#0009;opacity:0;pointer-events:none;transition:opacity .2s}
 #side{position:fixed;z-index:22;top:0;left:0;bottom:0;width:min(270px,80vw);background:#0b2a30;border-right:3px solid var(--line);box-shadow:6px 0 0 #0008;transform:translateX(-110%);transition:transform .25s steps(5);padding:14px;display:flex;flex-direction:column;gap:8px;text-align:left}
-body.menu #side{transform:none}body.menu #scrim{opacity:1;pointer-events:auto}
+body.menu #side{transform:none}#side{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}#side>*{flex:none}body.menu #scrim{opacity:1;pointer-events:auto}
 #side h3{margin:4px 0 10px;color:var(--gold);font-size:1.3rem}
 #side a{display:block;color:var(--text);text-decoration:none;padding:10px 12px;border:2px solid #2c5960;font-size:1.1rem}
 #side a:hover,#side a:focus{border-color:var(--gold);outline:none}
@@ -118,7 +118,7 @@ const t=[[4e3,()=>p.textContent='Getting everything ready…'],[9e3,()=>p.textCo
 addEventListener('DOMContentLoaded',()=>setTimeout(()=>{t.forEach(clearTimeout);const a=document.getElementById('app');window.PAGE_END&&(!a||a.children.length)?b.remove():again("The page didn't load all the way. Check your connection.")},0))})();
 </script><!--/boot--><button id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="side">&#9776;</button><div id="scrim"></div><nav id="side" aria-label="Games"><button type="button" id="close" aria-label="Close menu">&times;</button><h3><img id="menuocto" class="octo" alt="" style="--s:2">GAMES</h3><a href="./">All games</a><a href="infinitian.html" aria-current="page">Infinitian</a><a href="geo.html">Geo Dive</a><a href="wordle.html">Infinite Wordle</a><a href="erk-phone.html">Erk-Phone</a><a href="plot.html">Draw the Plot</a><a href="arch-strike.html">Arch Strike</a><a href="minecrafinian.html">Minecrafinian</a><a href="cheminian.html">Cheminian</a><a href="aerospacian.html">Aerospacian</a><a href="englinian.html">Englinian</a><button type="button" id="litebtn" class="blankbtn"></button><button type="button" id="blank" class="blankbtn">Open in about:blank</button></nav><canvas id="sea" aria-hidden="true"></canvas><aside id="gauge" aria-hidden="true" hidden></aside><main id="app"></main><button id="mute" type="button"></button><div id="fx" aria-hidden="true"></div>
 <script src="lobby.js?v=12175"></script>
-<script src="golf.js?v=12162"></script><script src="spree.js?v=12155"></script>
+<script src="golf.js?v=12163"></script><script src="spree.js?v=12155"></script>
 <script>
 // a script that never arrived (bad wifi) only takes its own mode away, not the whole game
 {const missing=()=>({get:(_,k)=>k==='active'?false:k==='open'||k==='round'?()=>alert("That part didn't load. Check your connection and reload the page."):()=>{}});

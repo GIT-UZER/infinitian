@@ -40,7 +40,7 @@ h1{margin:0;font-size:clamp(1.8rem,7vw,2.6rem);line-height:1;text-shadow:4px 4px
 #burger{position:fixed;z-index:20;top:8px;left:8px;width:42px;height:38px;padding:0;background:var(--panel);border:2px solid var(--line);color:var(--text);font-size:1.4rem;line-height:1;cursor:pointer;border-radius:0}
 #scrim{position:fixed;inset:0;z-index:21;background:#0009;opacity:0;pointer-events:none;transition:opacity .2s}
 #side{position:fixed;z-index:22;top:0;left:0;bottom:0;width:min(270px,80vw);background:#0b2a30;border-right:3px solid var(--line);box-shadow:6px 0 0 #0008;transform:translateX(-110%);transition:transform .25s steps(5);padding:14px;display:flex;flex-direction:column;gap:8px;text-align:left}
-body.menu #side{transform:none}body.menu #scrim{opacity:1;pointer-events:auto}
+body.menu #side{transform:none}#side{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}#side>*{flex:none}body.menu #scrim{opacity:1;pointer-events:auto}
 #side h3{margin:4px 0 10px;color:var(--gold);font-size:1.3rem}
 #side a{display:block;color:var(--text);text-decoration:none;padding:10px 12px;border:2px solid #2c5960;font-size:1.1rem}
 #side a:hover,#side a:focus{border-color:var(--gold);outline:none}

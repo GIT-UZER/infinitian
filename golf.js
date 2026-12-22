@@ -10,9 +10,17 @@ const Golf = (() => {
   const name = (n, par) => n === 1 ? 'HOLE IN ONE' : NAMES[n - par] || (n - par > 0 ? '+' + (n - par) : 'CONDOR');
   const toPar = n => n === 0 ? 'E' : n > 0 ? '+' + n : String(n);
   // every answer of a rarity flies the same distance, so a shot is a choice of club, not luck about an answer's exact points
-  const CLUBS = { COMMON: 10, UNCOMMON: 25, RARE: 40, EPIC: 55, LEGENDARY: 70, MYTHIC: 85, ABYSSAL: 100, INFINITE: 100 };
+  // (as many metres as it's worth points). Holes and shots are all in tens, so what's left can always be hit exactly or left on the green
+  const CLUBS = { COMMON: 10, UNCOMMON: 30, RARE: 50, EPIC: 60, LEGENDARY: 70, MYTHIC: 80, ABYSSAL: 90, INFINITE: 100 };
   const carry = p => CLUBS[tier(p)[1]] || 10;
-  const clubs = () => `<div class="legend">${TIERS.slice(0, -1).reverse().filter(t => t[1] !== 'INFINITE').map(t => `<span style="--c:${t[2]}">${t[1]} ${CLUBS[t[1]]} m</span>`).join('')}</div>`;
+  const clubs = () => `<div class="legend">${TIERS.slice(0, -1).reverse().map(t => `<span style="--c:${t[2]}">${t[1]} ${CLUBS[t[1]]} m</span>`).join('')}</div>`;
+  // what to say about a distance: the rarity that drops it in the cup, or else the one that stops on the green
+  function advice(d) {
+    if (d <= GREEN) return ['any answer putts it in', '#7ee081'];
+    if (d > 100) return ['more than one swing', '#9fcfc4'];
+    const near = g => TIERS.slice(0, -1).reverse().find(t => Math.abs(CLUBS[t[1]] - d) <= g), hit = near(CUP), t = hit || near(GREEN);
+    return [`${/^[AEIOU]/.test(t[1]) ? 'an' : 'a'} ${t[1]} answer ${hit ? 'goes in' : 'reaches the green'}`, t[2]];
+  }
   let T = null, loadT = null, root = null, holes = [], h = 0, ball = 0, strokes = 0, used = new Set(), card = [], busy = false, run = 0;
   const el = id => document.getElementById(id);
   // the maps: each hole of a round is on the next one
@@ -65,7 +73,7 @@ const Golf = (() => {
     const ok = openOn(dailyKey()).sort().filter(c => !isOpen(c) && (DATA[c].length >= 25 || BIG.has(keys.indexOf(c))));
     const pars = mix([3, 3, 3, 4, 4, 4, 5, 4, 3]).slice(0, n), rnd = (a, b) => a + Math.round(r() * (b - a)), m0 = r() * MAPS.length | 0;
     return mix(ok).slice(0, n).map((cat, i) => {
-      const par = pars[i], len = par === 3 ? rnd(95, 165) : par === 4 ? rnd(180, 250) : rnd(265, 330);
+      const par = pars[i], len = 10 * (par === 3 ? rnd(9, 16) : par === 4 ? rnd(18, 25) : rnd(27, 33));
       return { cat, par, len, map: (m0 + i) % MAPS.length };
     });
   }
@@ -84,8 +92,8 @@ const Golf = (() => {
     mount(); party = null;
     const best = store.get('dc-golf', {}).best;
     el('gcard').innerHTML = `${buddy('happy', 'Grab a club! The rarer the answer, the further I hit it.', 5)}
-      <h2>DEEP GOLF</h2><p>Every answer is a swing: its rarity is how far the ball flies, always the same distance for the same rarity. Land within <b>${CUP} m</b> of the pin to sink it,
-      or within <b>${GREEN} m</b> to reach the green, where any answer putts it in. Too far and the next swing comes back. Nine holes, lowest score wins.</p>${clubs()}
+      <h2>DEEP GOLF</h2><p>Every answer is a swing: its rarity is how far the ball flies, always the same distance for the same rarity. Hit the exact distance to sink it,
+      or stop <b>10 m</b> away to reach the green, where any answer putts it in. Too far and the next swing comes back. Nine holes, lowest score wins.</p>${clubs()}
       <div class="row modes"><button id="gtee">PLAY SOLO</button><button id="gfr" class="alt2">WITH FRIENDS</button></div><p><small>${best !== undefined ? 'Best round: ' + toPar(best) + ' · ' : ''}Rounds: ${store.get('dc-golf', {}).n || 0}${!ADS ? '' : freeToday() ? '<br>Your free round of the day is ready.' : '<br>Free round used today: the next one is a short ad.'}</small></p>`;
     el('gtee').onclick = () => { SFX.click(); play() };
     el('gfr').onclick = () => { SFX.click(); Lobby.open('golf') };
@@ -174,10 +182,10 @@ const Golf = (() => {
   }
   // waiting for the next swing
   function address(shot) {
-    const H = holes[h], d = Math.abs(left()), t = tier(Math.min(100, d)), green = d <= GREEN;
+    const H = holes[h], d = Math.abs(left()), [tip, col] = advice(d), green = d <= GREEN;
     top();
     el('gcard').innerHTML = `<small>HOLE ${h + 1}/${holes.length} · ${MAPS[H.map].name} · ${H.len} m · PAR ${H.par}${party ? ` · STROKE ${strokes + 1} · <b id="gclock"></b>` : ''}</small><h2>${esc(ask2(H.cat))}</h2>
-      <div class="pin" style="--c:${green ? '#7ee081' : d > 100 ? '#9fcfc4' : t[2]}"><span>${green ? 'ON THE GREEN' : 'TO THE PIN'}</span><b>${d} m</b><i>${green ? 'any answer putts it in' : d > 100 ? 'more than one swing' : 'a ' + t[1] + ' answer'}</i></div>
+      <div class="pin" style="--c:${col}"><span>${green ? 'ON THE GREEN' : 'TO THE PIN'}</span><b>${d} m</b><i>${tip}</i></div>
       <div class="row"><input id="ga" aria-label="Your answer" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="type an answer"><button id="gsw">${green ? 'PUTT' : 'SWING'}</button></div>
       <p class="shot" id="gshot" aria-live="polite">${shot}</p>
       <div class="gsmall"><small>Max ${2 * H.par} strokes</small><button type="button" class="alt" id="gpick">pick up</button></div>`;
