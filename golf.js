@@ -5,7 +5,7 @@
 // The 3D scene uses three.js from a CDN; if that can't load, the game still works with the card alone.
 // Uses helpers from index.html (DATA, match, judge, loadBig, octoSrc, tier, SFX, store, ...).
 const Golf = (() => {
-  const HOLES = 9, CUP = 5, GREEN = 15, THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+  const HOLES = 9, CUP = 5, GREEN = 15, THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
   const NAMES = { '-3': 'ALBATROSS', '-2': 'EAGLE', '-1': 'BIRDIE', 0: 'PAR', 1: 'BOGEY', 2: 'DOUBLE BOGEY', 3: 'TRIPLE BOGEY' };
   const name = (n, par) => n === 1 ? 'HOLE IN ONE' : NAMES[n - par] || (n - par > 0 ? '+' + (n - par) : 'CONDOR');
   const toPar = n => n === 0 ? 'E' : n > 0 ? '+' + n : String(n);
@@ -53,6 +53,7 @@ const Golf = (() => {
 #golf .big{font-size:2.4rem;color:var(--c,#ffc857);margin:4px 0}
 #golf table{width:100%;border-collapse:collapse;margin:8px 0;font-size:.9rem}#golf td,#golf th{border:2px solid #ffffff22;padding:3px 2px}#golf th{color:#9fcfc4;font-weight:400}
 #golf.party .gquit,#golf.party .gtop,#golf.rev .gcard{display:none}#golf.party .gcard{bottom:8px}
+#golf .nogl p{margin:26vh 20px 0;text-align:center;color:#cfeee6}
 #golf .nogl{position:absolute;inset:0;background:linear-gradient(#1a6d8a,#0b2a4e 60%,#06171c)}
 @media (max-height:560px){#golf .gcard h2{font-size:1.05rem}#golf .pin b{font-size:1.5rem}}`;
   document.head.appendChild(css);
@@ -73,7 +74,7 @@ const Golf = (() => {
     if (root) return;
     clearInterval(timer); live = false; clearFx(); meter(false);
     root = document.createElement('div'); root.id = 'golf';
-    root.innerHTML = `<div class="nogl"></div><button type="button" class="gquit">quit</button><div class="gtop" id="gtop"></div><div class="panel gcard" id="gcard"></div>`;
+    root.innerHTML = `<div class="nogl">${LITE ? '' : '<p>Loading the 3D sea floor… you can already play</p>'}</div><button type="button" class="gquit">quit</button><div class="gtop" id="gtop"></div><div class="panel gcard" id="gcard"></div>`;
     document.body.append(root);
     root.querySelector('.gquit').onclick = close;
     load3d();
@@ -162,7 +163,7 @@ const Golf = (() => {
   }
   function startHole() {
     const H = holes[h]; ball = 0; strokes = 0; used = new Set(); busy = false;
-    loadBig(H.cat);
+    loadBig(H.cat).then(() => { if (holes[h + 1]) loadBig(holes[h + 1].cat) });
     View.hole(H.len, MAPS[H.map]);
     address('');
   }
@@ -190,8 +191,9 @@ const Golf = (() => {
   async function swing(text) {
     audio(); if (busy || !text.trim()) return;
     const H = holes[h], id = run; busy = true;
-    await loadBig(H.cat); if (id !== run) return;
-    let r = keptMine(H.cat, text) ? null : match(H.cat, text);
+    const slow = setTimeout(() => say('Checking…'), 150);
+    await ready(H.cat, text); clearTimeout(slow); if (id !== run) return;
+    let r = sure(H.cat, text);
     if (r && r.hint) { busy = false; return say('So close! Check your spelling.', true) }
     if (r && holdFix(r, H.cat, text, say, () => swing(text))) { busy = false; return }
     if (!r) {
@@ -199,7 +201,7 @@ const Golf = (() => {
       el('ga').readOnly = true; r = await judge(H.cat, text); if (id !== run || !root) return;
       el('ga').readOnly = false;
       if (r && holdFix(r, H.cat, text, say, () => swing(text))) { busy = false; return }
-      if (!r) { busy = false; return say(NO_JUDGE.has(H.cat) ? 'Not on the list. Try another!' : judgeBusy ? 'The judge is busy right now. Try another!' : 'The judge says no. Try another!', true) }
+      if (!r) { busy = false; return say(NO_JUDGE.has(H.cat) ? 'Not on the list. Try another!' : judgeBusy ? busyMsg(H.cat) : 'The judge says no. Try another!', true) }
     }
     const key = r.name.toLowerCase();
     if (used.has(key)) { busy = false; return say('You already hit ' + esc(r.name) + ' on this hole.', true) }
@@ -255,8 +257,9 @@ const Golf = (() => {
   }
 
   function load3d() {
+    if (LITE) return;   // the card alone: 3D is the heaviest thing on the site
     if (T) return View.start();
-    (loadT || (loadT = import(THREE_URL).then(m => T = m, e => { console.warn('Deep Golf 3D off:', e); return null }))).then(() => { if (T && root) View.start() });
+    (loadT || (loadT = import(THREE_URL).then(m => T = m, e => { console.warn('Deep Golf 3D off:', e); return null }))).then(() => { if (!T) root?.querySelector('.nogl p')?.remove(); if (T && root) View.start() });
   }
 
   // ---- the 3D sea floor: 1 unit = 1 metre. The tee is at z=0 and the pin at z=-len ----
@@ -279,7 +282,7 @@ const Golf = (() => {
       if (R || !root) return;
       try {
         R = new T.WebGLRenderer({ antialias: false, powerPreference: 'low-power' });
-      } catch (e) { console.warn('Deep Golf 3D off:', e); return }
+      } catch (e) { console.warn('Deep Golf 3D off:', e); root.querySelector('.nogl p')?.remove(); return }
       R.domElement.setAttribute('aria-hidden', 'true');
       root.querySelector('.nogl').replaceWith(R.domElement);
       scene = new T.Scene();

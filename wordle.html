@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4125872061932966" crossorigin="anonymous"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Infinite Wordle</title>
-<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{--ink:#06171c;--panel:#0b2a30ee;--line:#4fd6b8;--gold:#ffc857;--text:#eafff8;--miss:#1c3a40}
 *{box-sizing:border-box}
@@ -48,7 +48,19 @@ body.menu #side{transform:none}body.menu #scrim{opacity:1;pointer-events:auto}
 #side button{align-self:flex-end;background:none;border:0;color:#9fcfc4;font:inherit;font-size:1.4rem;cursor:pointer}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 #side .blankbtn{margin-top:auto;background:none;border:2px dashed #2c5960;color:#9fcfc4;box-shadow:none;font-size:.95rem;padding:10px 12px;text-align:left}#side .blankbtn:hover,#side .blankbtn:focus{border-color:var(--gold);color:var(--text);outline:none}#lob{font:inherit;font-weight:700;background:none;border:2px solid var(--gold);color:var(--gold);padding:5px 14px;cursor:pointer}
-</style><script data-goatcounter="https://logdegret.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script></head><body>
+</style><script data-goatcounter="https://logdegret.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script></head><body><!--boot: the loading screen. It comes before everything heavy, so it shows even while the page is still downloading--><div id="boot" role="status"><svg viewBox="0 0 14 14" width="98" height="98" shape-rendering="crispEdges" aria-hidden="true"><path fill="#e23d3d" d="M4 0h6v1h-6zM2 1h2v1h-2zM6 1h6v1h-6zM1 2h2v1h-2zM5 2h9v1h-9zM1 3h12v1h-12zM0 4h2v1h-2zM4 4h5v1h-5zM11 4h3v1h-3zM0 5h2v1h-2zM4 5h5v1h-5zM11 5h3v1h-3zM0 6h2v1h-2zM4 6h5v1h-5zM11 6h3v1h-3zM0 7h5v1h-5zM8 7h5v1h-5zM1 8h12v1h-12zM2 9h10v1h-10zM1 10h2v1h-2zM4 10h2v1h-2zM8 10h2v1h-2zM11 10h2v1h-2zM0 11h2v1h-2zM4 11h2v1h-2zM8 11h2v1h-2zM12 11h2v1h-2zM0 12h1v1h-1zM4 12h1v1h-1zM9 12h1v1h-1zM13 12h1v1h-1zM0 13h2v1h-2zM4 13h2v1h-2zM8 13h2v1h-2zM12 13h2v1h-2z"/><path fill="#ff8a80" d="M4 1h2v1h-2zM3 2h2v1h-2z"/><path fill="#fff" d="M2 4h2v1h-2zM9 4h2v1h-2zM2 5h1v1h-1zM9 5h1v1h-1zM2 6h2v1h-2zM9 6h2v1h-2z"/><path fill="#17060c" d="M3 5h1v1h-1zM10 5h1v1h-1z"/><path fill="#7a1020" d="M5 7h3v1h-3z"/></svg><b></b><div><i></i></div><p>Loading…</p></div><style>
+#boot{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center;background:linear-gradient(#0f4650,#06171c 75%);color:#eafff8;font-family:'Pixelify Sans',ui-monospace,monospace}
+#boot b{font-size:2rem;letter-spacing:3px;color:#ffc857}#boot p{margin:0;min-height:3em;max-width:340px;line-height:1.5}
+#boot div{width:min(260px,70vw);height:16px;border:3px solid #4fd6b8;padding:2px;overflow:hidden}#boot i{display:block;width:30%;height:100%;background:#ffc857;animation:boot 1.6s steps(12) infinite alternate}
+@keyframes boot{to{transform:translateX(233%)}}
+#boot button{font:inherit;font-weight:700;border:0;background:#ffc857;color:#2a1a00;padding:10px 18px;cursor:pointer}
+</style><script>
+(()=>{const b=document.getElementById('boot'),p=b.querySelector('p');b.querySelector('b').textContent=document.title.split(' — ')[0];
+const again=t=>{p.textContent=t;if(!b.querySelector('button')){const r=document.createElement('button');r.textContent='TRY AGAIN';r.onclick=()=>location.reload();b.append(r)}};
+const t=[[4e3,()=>p.textContent='Getting everything ready…'],[9e3,()=>p.textContent="Your connection is slow, but it's still loading. Nothing is broken!"],[22e3,()=>p.textContent='Still going! This is only slow the first time.'],[30e3,()=>again('This is taking too long. The download may have stopped: try again, or keep waiting.')]].map(([ms,f])=>setTimeout(f,ms));
+// the page is ready once its last line has arrived and the game has drawn something; a download that was cut off gets a button instead of a blank page
+addEventListener('DOMContentLoaded',()=>setTimeout(()=>{t.forEach(clearTimeout);const a=document.getElementById('app');window.PAGE_END&&(!a||a.children.length)?b.remove():again("The page didn't load all the way. Check your connection.")},0))})();
+</script><!--/boot-->
 <button id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="side">&#9776;</button>
 <div id="scrim"></div>
 <nav id="side" aria-label="Games"><button type="button" id="close" aria-label="Close menu">&times;</button><h3>GAMES</h3>
@@ -62,7 +74,7 @@ body.menu #side{transform:none}body.menu #scrim{opacity:1;pointer-events:auto}
 <button id="next" type="button" hidden>NEXT WORD</button>
 <div id="kb"></div>
 </main>
-<script src="lobby.js?v=12174"></script>
+<script src="lobby.js?v=12175"></script>
 <script>
 // side menu
 const B=document.body,bg=document.getElementById('burger');
@@ -165,4 +177,4 @@ b.onclick=()=>{const w=window.open('about:blank','_blank');
   d.body.style.cssText='margin:0;background:#06171c';
   const f=d.createElement('iframe');f.src=location.href.split('#')[0];f.allow='clipboard-write; fullscreen';
   f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0';d.body.appendChild(f)}})();
-</script><script src="scene.js?v=1" data-scene="wordle"></script></body></html>
+</script><script src="scene.js?v=1" data-scene="wordle"></script><script>window.PAGE_END=1</script></body></html>

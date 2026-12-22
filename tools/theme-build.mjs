@@ -56,7 +56,7 @@ for (const t of THEMES) {
   page = page.replace(/<title>[^<]*<\/title>/, `<title>${t.name} — rarest answer wins</title>`);
   // its own bests, stats and daily dive, apart from Infinitian's (the browser's random code and nickname stay shared)
   swap("const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};",
-    `const SP=k=>/^dc-(oid|nick|muted)$/.test(k)?k:'${t.id}:'+k;\nconst store={get(k,d){try{return JSON.parse(localStorage.getItem(SP(k)))??d}catch{return d}},set(k,v){try{localStorage.setItem(SP(k),JSON.stringify(v))}catch{}}};`);
+    `const SP=k=>/^dc-(oid|nick|muted|lite|slow)$/.test(k)?k:'${t.id}:'+k;\nconst store={get(k,d){try{return JSON.parse(localStorage.getItem(SP(k)))??d}catch{return d}},set(k,v){try{localStorage.setItem(SP(k),JSON.stringify(v))}catch{}}};`);
   swap(`if(!d){box.innerHTML="<small>Couldn't reach the scoreboard, so there's no comparison right now.</small>";return}`,
     `if(!d){box.innerHTML="<small>The daily scoreboard is only in the main Infinitian.</small>";return}`);
   // no judge here, so no in-browser AI model to download either
@@ -65,7 +65,7 @@ for (const t of THEMES) {
   // themed daily dives stay off Infinitian's shared daily scoreboard
   swap("try{const r=await fetch(API2+'/daily'", "if(API)try{const r=await fetch(API2+'/daily'");
   // where the answers came from, at the bottom of the menu
-  swap('<button type="button" id="blank" class="blankbtn">', `<p class="src">${SRC[t.id]}</p><button type="button" id="blank" class="blankbtn">`);
+  swap('<button type="button" id="litebtn" class="blankbtn">', `<p class="src">${SRC[t.id]}</p><button type="button" id="litebtn" class="blankbtn">`);
   // parties and golf need the server's question lists, so they stay in Infinitian
   // its own world instead of the ocean (theme-art.js), and for Aerospacian the dive is a climb
   swap('</head>', `<script>window.THEME_ID='${t.id}'</script><script src="theme-art.js?v=${ART_V}"></script></head>`);

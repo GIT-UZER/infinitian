@@ -10,7 +10,7 @@ const Spree = (() => {
   const BOAT = ['.......f..........', '......fff.........', '.......s..........', '......jjj.........', '......jjjj........', 'bbbbbbbbbbbbbbbbbb', '.BBBBBBBBBBBBBBBB.', '..bbbbbbbbbbbbbb..'];
   const WEED = [['g..', '.g.', 'g..', '.g.', 'g..', '.g.'], ['.g.', 'g..', '.g.', 'g..', '.g.', 'g..']];
   const GOTCHA = ['Got one!', 'Dinner!', 'Gotcha!', 'A big one!'];
-  let s = null, act = {}, seen = -1, lastSeed = null, mineBefore = false, raf = 0, sec = 0, actors = [], bits = [], boat = null, shout = { t: -9e9 }, catchNow = null, before = 0, tall = 0;
+  let s = null, act = {}, seen = -1, lastSeed = null, mineBefore = false, raf = 0, sec = 0, actors = [], bits = [], boat = null, shout = { t: -9e9 }, catchNow = null, before = 0, tall = 0, drew = 0;
   const el = id => document.getElementById(id), me = () => s && s.players[s.you];
   // only show other players' answers that are on our own list or that the room server says the judge approved, so nobody can use
   // answers as a chat. (The judge's newest answers aren't on everyone's list yet.)
@@ -72,9 +72,10 @@ body:has(#spree) #pstrip{display:none!important}
     audio();
     const box = el('a'), text = box.value, cat = duelCat(s.seed), seed = s.seed;
     if (!text.trim() || !myTurn() || pend) return;
-    pend = true; await loadBig(cat); pend = false;
+    pend = true; const slow = setTimeout(() => say('Checking…'), 150);
+    await ready(cat, text); clearTimeout(slow); pend = false;
     if (!s || s.seed !== seed || !myTurn()) return;
-    const r = keptMine(cat, text) ? null : match(cat, text);
+    const r = sure(cat, text);
     if (r && !r.hint) { if (holdFix(r, cat, text, sayHtml, go)) return; say(''); box.value = ''; return act.answer(r.name, cat, text) }
     if (!r) {
       say(ASKING); pend = true; if (act.wait) act.wait();
@@ -83,7 +84,7 @@ body:has(#spree) #pstrip{display:none!important}
       if (j) { if (holdFix(j, cat, text, sayHtml, go)) { if (act.resume) act.resume(); return } say(''); box.value = ''; return act.answer(j.name, cat, text) }
       if (act.resume) act.resume();
     }
-    say(r ? 'So close! Check your spelling.' : judgeBusy ? 'The judge is busy right now. Try another!' : 'The judge says no. Try another!');
+    say(r ? 'So close! Check your spelling.' : judgeBusy ? busyMsg(cat) : 'The judge says no. Try another!');
     SFX.wrong(); box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake'); box.select();
   }
   function dup() { say('Already used! Try another.'); SFX.wrong() }
@@ -141,6 +142,8 @@ body:has(#spree) #pstrip{display:none!important}
   function frame(now) {
     const sc = el('spree'); if (!sc || !s) return;
     raf = requestAnimationFrame(frame);
+    if (still && now - drew < 190) return;   // Lite mode: five frames a second is enough to show the hook moving
+    drew = now;
     const vv = window.visualViewport, w = innerWidth, h = Math.round(vv ? Math.min(innerHeight, vv.height) : innerHeight);
     sc.style.height = h + 'px'; sc.style.top = (vv ? vv.offsetTop : 0) + 'px';
     if (tall !== h + ':' + innerHeight) { tall = h + ':' + innerHeight; go2(Math.max(0, (.36 - .34 * h / innerHeight) / 5), 500) }   // keep the waterline in view above a phone keyboard
