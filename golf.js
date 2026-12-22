@@ -53,7 +53,7 @@ const Golf = (() => {
 #golf .big{font-size:2.4rem;color:var(--c,#ffc857);margin:4px 0}
 #golf table{width:100%;border-collapse:collapse;margin:8px 0;font-size:.9rem}#golf td,#golf th{border:2px solid #ffffff22;padding:3px 2px}#golf th{color:#9fcfc4;font-weight:400}
 #golf.party .gquit,#golf.party .gtop,#golf.rev .gcard{display:none}#golf.party .gcard{bottom:8px}
-#golf .nogl p{margin:26vh 20px 0;text-align:center;color:#cfeee6}
+#golf .nogl p{position:absolute;z-index:1;top:54px;left:20px;right:20px;margin:0;text-align:center;color:#cfeee6;text-shadow:1px 1px 0 #000}#golf .nogl p button{font-size:.9rem;padding:4px 10px}
 #golf .nogl{position:absolute;inset:0;background:linear-gradient(#1a6d8a,#0b2a4e 60%,#06171c)}
 @media (max-height:560px){#golf .gcard h2{font-size:1.05rem}#golf .pin b{font-size:1.5rem}}`;
   document.head.appendChild(css);
@@ -74,7 +74,7 @@ const Golf = (() => {
     if (root) return;
     clearInterval(timer); live = false; clearFx(); meter(false);
     root = document.createElement('div'); root.id = 'golf';
-    root.innerHTML = `<div class="nogl">${LITE ? '' : '<p>Loading the 3D sea floor… you can already play</p>'}</div><button type="button" class="gquit">quit</button><div class="gtop" id="gtop"></div><div class="panel gcard" id="gcard"></div>`;
+    root.innerHTML = `<div class="nogl"><canvas aria-hidden="true"></canvas><p></p></div><button type="button" class="gquit">quit</button><div class="gtop" id="gtop"></div><div class="panel gcard" id="gcard"></div>`;
     document.body.append(root);
     root.querySelector('.gquit').onclick = close;
     load3d();
@@ -257,14 +257,20 @@ const Golf = (() => {
   }
 
   function load3d() {
-    if (LITE) return;   // the card alone: 3D is the heaviest thing on the site
+    View.flat();   // a simple drawn course right away; the 3D one takes its place once it's ready
+    // if the page died twice while the 3D was running, this computer can't take it: stay with the drawn course unless asked
+    const died = store.get('dc-3dtry', 0) >= 2, msg = t => { const p = root?.querySelector('.nogl p'); if (p) p.innerHTML = t };
+    if (died) { msg('3D is off because it crashed here before. <button type="button" class="alt">try 3D</button>'); root.querySelector('.nogl p button').onclick = () => { store.set('dc-3dtry', 0); msg(''); load3d() }; return }
+    msg('Loading the 3D course… you can already play');
     if (T) return View.start();
-    (loadT || (loadT = import(THREE_URL).then(m => T = m, e => { console.warn('Deep Golf 3D off:', e); return null }))).then(() => { if (!T) root?.querySelector('.nogl p')?.remove(); if (T && root) View.start() });
+    (loadT || (loadT = import(THREE_URL).then(m => T = m, e => { console.warn('Deep Golf 3D off:', e); loadT = null; return null }))).then(() => { if (!T) msg(''); if (T && root) View.start() });
   }
 
   // ---- the 3D sea floor: 1 unit = 1 metre. The tee is at z=0 and the pin at z=-len ----
   const View = (() => {
     let R = null, scene, cam, hemi, sun, shaftMat, raf = 0, clock = 0, last = 0, ground = null, props = [], kelp = [], fish = [], bob = [], bubbles, inky, club, ballM, flag, flagGeo, beam, tw = [], mood = 'happy', len = 150;
+    let shown = false, gen = 0, drew = 0, took = 0, safe = 0, map0 = MAPS[0];
+    const lots = n => LITE ? Math.ceil(n * .5) : n;   // Lite mode: half the scenery
     const camPos = { x: 0, y: 0, z: 0 }, camLook = { x: 0, y: 0, z: 0 }, camGoal = { p: null, l: null };
     let follow = null;
     const texCache = {};
@@ -282,9 +288,10 @@ const Golf = (() => {
       if (R || !root) return;
       try {
         R = new T.WebGLRenderer({ antialias: false, powerPreference: 'low-power' });
-      } catch (e) { console.warn('Deep Golf 3D off:', e); root.querySelector('.nogl p')?.remove(); return }
-      R.domElement.setAttribute('aria-hidden', 'true');
-      root.querySelector('.nogl').replaceWith(R.domElement);
+      } catch (e) { console.warn('Deep Golf 3D off:', e); const p = root.querySelector('.nogl p'); if (p) p.textContent = ''; return }
+      R.domElement.setAttribute('aria-hidden', 'true'); R.debug.checkShaderErrors = false;   // asking makes the page wait
+      store.set('dc-3dtry', store.get('dc-3dtry', 0) + 1); clearTimeout(safe); safe = setTimeout(alive, 12000);
+      const mine = R; R.domElement.addEventListener('webglcontextlost', e => { if (R !== mine || !root) return; e.preventDefault(); lost() });
       scene = new T.Scene();
       const sea = new T.Color('#0d4f7a'); scene.background = sea; scene.fog = new T.Fog(sea, 25, 230);
       cam = new T.PerspectiveCamera(55, 1, .3, 600);
@@ -312,9 +319,60 @@ const Golf = (() => {
       club.add(shaft, head, grip); scene.add(club);
       ballM = new T.Mesh(new T.IcosahedronGeometry(.55, 1), new T.MeshStandardMaterial({ color: '#ffffff', roughness: .5, emissive: '#334', flatShading: true })); scene.add(ballM);
       addEventListener('resize', fit); fit();
-      hole(holes[h] ? holes[h].len : 140, MAPS[holes[h] ? holes[h].map : 0], true);
+      hole(holes[h] ? holes[h].len : 140, MAPS[holes[h] ? holes[h].map : 0], true);   // the frames start when it's built
       if (holes[h] && ball) { setBall(ball); placeInky(ball, dirAt(ball)); addressCam(ball, false) }
-      last = performance.now(); raf = requestAnimationFrame(frame);
+    }
+    const alive = () => { clearTimeout(safe); store.set('dc-3dtry', 0) };
+    addEventListener('pagehide', () => { if (R) alive() });
+    // the graphics card gave up: carry on with the drawn course
+    function lost() {
+      const c = R.domElement, waiting = tw; tw = []; stop();
+      const d = document.createElement('div'); d.className = 'nogl'; d.innerHTML = '<canvas aria-hidden="true"></canvas><p></p>'; c.replaceWith(d); flat();
+      waiting.forEach(a => a.ok());
+    }
+    // the first hole is ready: swap the drawn course for the 3D one
+    function reveal() {
+      if (shown || !R || !root) return;
+      shown = true; root.querySelector('.nogl')?.replaceWith(R.domElement);
+      last = drew = performance.now(); raf = requestAnimationFrame(frame);
+    }
+
+    // ---- the drawn course, seen from the side: shows while the 3D loads, and instead of it where 3D can't run ----
+    let flatRaf = 0, flatAt = 0, flatBall = 0, flatUp = 0;
+    function flat() { cancelAnimationFrame(flatRaf); flatBall = ball; flatUp = 0; flatRaf = requestAnimationFrame(flatFrame) }
+    function flatFrame(now) {
+      const c = root && root.querySelector('.nogl canvas'); if (!c) return;
+      flatRaf = requestAnimationFrame(flatFrame);
+      if (now - flatAt < (flatUp ? 32 : 90)) return; flatAt = now;
+      const P = innerWidth < 600 ? 3 : 4, W = Math.ceil(innerWidth / P), H = Math.ceil(innerHeight / P); if (c.width !== W || c.height !== H) { c.width = W; c.height = H }
+      const g = c.getContext('2d'), M = map0, box = (x, y, w, t, col) => { g.fillStyle = col; g.fillRect(x | 0, y | 0, w, t) }, gy = Math.round(H * .4);
+      const paint = (rows, x, y) => rows.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (OPAL[row[i]]) box((x | 0) + i, (y | 0) + j, 1, 1, OPAL[row[i]]) });
+      const X = m => 16 + (W - 32) * (m + 5) / (len * 1.35 + 5), t = still ? 0 : now;
+      box(0, 0, W, H, M.water);
+      g.globalAlpha = .1; for (let i = 0; i < 5; i++) for (let y = 0; y < gy; y += 3) box(W * (i / 4) - 20 + y * .4 + Math.sin(t / 2600 + i * 2) * 4, y, W * .05, 3, '#ffffff');
+      g.globalAlpha = .5; for (let i = 0; i < 22; i++) box((i * 53.7) % W + Math.sin(t / 900 + i) * 2, gy - (i * 31 + t / 90) % gy, 1, 1, M.bub); g.globalAlpha = 1;
+      for (let i = 0; i < 9; i++) { const x = (i * 71 + 23) % W, tall = 9 + i * 5 % 14; for (let j = 0; j < tall; j++) box(x + Math.sin(t / 700 + i + j / 4) * j * .13, gy - j, 2, 1, M.kelp) }
+      box(0, gy, W, H, M.sand[0]); box(0, gy, W, 6, M.rough);
+      for (let x = X(-4), k = 0; x < X(len + 30); x += 12, k++) box(x, gy, 12, 5, M.fair[k % 2]);
+      box(X(len - GREEN), gy - 1, X(len + GREEN) - X(len - GREEN), 4, M.green);
+      const px = X(len) | 0; box(px, gy - 25, 1, 25, '#f2ead8'); for (let i = 0; i < 9; i++) box(px + 1 + i, gy - 25 + Math.round(Math.sin(t / 220 + i / 2)), 1, 6, '#ffc857');
+      const bx = X(flatBall), ox = X(ball === flatBall || flatUp ? flatFrom : flatBall) - 17;
+      paint(faceOf(mood), Math.max(0, ox), gy - 14 + Math.sin(t / 500)); paint(ARMS[(t / 400 | 0) % 2], Math.max(0, ox), gy - 4);
+      box(bx - 1, gy - 3 - flatUp, 3, 3, '#ffffff');
+    }
+    let flatFrom = 0;
+    // a shot on the drawn course
+    function flatShot(from, to, sunk) {
+      const dist = Math.abs(to - from), ms = still ? 0 : 600 + dist * 9, t0 = performance.now(); flatFrom = from; let end;
+      return new Promise(ok => {
+        const go = () => {
+          const k = ms ? Math.min(1, (performance.now() - t0) / ms) : 1;
+          flatBall = from + (to - from) * (1 - (1 - k) ** 1.6); flatUp = Math.max(.01, 4 * k * (1 - k) * Math.min(innerHeight / 14, 6 + dist * .3));
+          if (k < 1 && root) return end = setTimeout(go, 30);
+          flatUp = 0; tone(220, .06, { type: 'triangle', vol: .08 }); if (sunk) { tone(880, .12, { type: 'triangle', vol: .1 }); tone(1320, .2, { type: 'triangle', vol: .1, at: .1 }) }
+          setTimeout(() => { flatFrom = flatBall; if (R) { setBall(to); placeInky(to, dirAt(to)); addressCam(to, false) } ok() }, still ? 0 : 450);
+        }; go();
+      });
     }
     function fit() {
       if (!R) return;
@@ -324,17 +382,33 @@ const Golf = (() => {
       cam.updateProjectionMatrix();
     }
     function stop() {
-      cancelAnimationFrame(raf); raf = 0; removeEventListener('resize', fit); tw = [];
+      cancelAnimationFrame(raf); cancelAnimationFrame(flatRaf); raf = 0; gen++; shown = false; if (R) alive(); removeEventListener('resize', fit); tw = [];
       if (R) { scene.traverse(o => { o.geometry?.dispose(); [].concat(o.material || []).forEach(m => { m.map?.dispose(); m.dispose() }) }); R.dispose(); R.forceContextLoss?.(); }
       R = null; ground = null; props = []; kelp = []; fish = []; Object.keys(texCache).forEach(k => delete texCache[k]);
     }
-    const clear = () => { for (const o of props) { scene.remove(o); o.traverse(c => { c.geometry?.dispose(); if (c.material && !c.material.shared) c.material.dispose?.() }) } props = []; kelp = []; fish = []; bob = [] };
-    const add = o => { scene.add(o); props.push(o); return o };
+    const clear = () => { for (const o of props) { scene.remove(o); o.traverse(c => { c.geometry?.dispose(); if (c.material && !c.material.shared) c.material.dispose?.() }) } props = []; kelp = []; fish = []; bob = []; flagGeo = null };
+    const add = o => { o.visible = false; scene.add(o); props.push(o); return o };
 
     // build the hole: ground, fairway stripes, green, pin, markers, rocks, coral, kelp and fish
     function hole(L, M = MAPS[0], keepCam) {
-      len = L; if (!R) return;
+      len = L; map0 = M; flatBall = flatFrom = flatUp = 0; const id = ++gen; if (!R) return;
       clear();
+      // the camera flies to the new tee
+      setBall(0); placeInky(0, 1); addressCam(0, !keepCam && !still);
+      if (LITE) M = { ...M, rocks: lots(M.rocks), corals: lots(M.corals), kelps: lots(M.kelps), fish: lots(M.fish) };
+      // built a few milliseconds at a time, so a slow computer never freezes on it
+      const job = build(L, M);
+      slices({ next: () => id === gen ? job.next() : { done: true, value: 0 } }).then(async ok => {
+        if (!ok || id !== gen || !R) return;
+        // the graphics card gets everything ready in the background; only then is the hole shown
+        try { await R.compileAsync(scene, cam) } catch {}
+        if (id !== gen || !R) return;
+        for (const o of props) o.visible = true;
+        reveal();
+      }).catch(e => { console.warn('Deep Golf 3D off:', e); if (R && id === gen) shown ? lost() : stopQuiet() });
+    }
+    const stopQuiet = () => { stop(); const p = root?.querySelector('.nogl p'); if (p) p.textContent = ''; flat() };
+    function* build(L, M) {
       // the map's water, light and fog
       scene.background.set(M.water); scene.fog.color.set(M.water); [scene.fog.near, scene.fog.far] = M.fog;
       hemi.color.set(M.sky); hemi.groundColor.set(M.gnd); hemi.intensity = M.hemi; sun.intensity = M.sun;
@@ -342,7 +416,9 @@ const Golf = (() => {
       const r = rand(L * 7919 + h * 31), far = L + 90, near = 45, depth = far + near;
       const geo = new T.PlaneGeometry(220, depth, 64, Math.round(depth / 3.5)); geo.rotateX(-Math.PI / 2); geo.translate(0, 0, (near - far) / 2);
       const p = geo.attributes.position, col = new Float32Array(p.count * 3), c = new T.Color();
+      yield;
       for (let i = 0; i < p.count; i++) {
+        if (!(i % 200)) yield;
         const x = p.getX(i), z = p.getZ(i), y = height(x, z); p.setY(i, y);
         const a = Math.abs(x), dPin = Math.hypot(x, z + L);
         if (dPin < GREEN) c.set(dPin < 1.6 ? '#0a1a1c' : M.green);
@@ -352,7 +428,9 @@ const Golf = (() => {
         if (z > -4 && z < 4 && a < 4) c.set(M.green);   // the tee box
         col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
       }
-      geo.setAttribute('color', new T.BufferAttribute(col, 3)); geo.computeVertexNormals();
+      geo.setAttribute('color', new T.BufferAttribute(col, 3));
+      geo.deleteAttribute('normal');   // flat shading works them out by itself
+      yield;
       ground = add(new T.Mesh(geo, new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1 })));
       // the cup's rim and the pin, with a beam of light so you can always see where to aim
       const rim = add(new T.Mesh(new T.RingGeometry(1.5, 1.9, 20), new T.MeshBasicMaterial({ color: '#ffffff' }))); rim.rotation.x = -Math.PI / 2; rim.position.set(0, .06, -L);
@@ -363,6 +441,7 @@ const Golf = (() => {
       beam.position.set(0, 40, -L);
       // distance markers every 50 m
       for (let d = 50; d < L + 60; d += 50) {
+        yield;
         const cv = document.createElement('canvas'); cv.width = 64; cv.height = 32; const x = cv.getContext('2d');
         x.fillStyle = '#06171c'; x.fillRect(0, 0, 64, 32); x.fillStyle = d === 50 * Math.round(L / 50) ? '#ffc857' : '#eafff8'; x.font = 'bold 20px monospace'; x.textAlign = 'center'; x.fillText(d + 'm', 32, 23);
         const t = new T.CanvasTexture(cv); t.magFilter = T.NearestFilter;
@@ -375,11 +454,13 @@ const Golf = (() => {
       const rockM = new T.MeshStandardMaterial({ color: M.rock, flatShading: true, roughness: M.ice ? .3 : 1, transparent: !!M.ice, opacity: M.ice ? .85 : 1 });
       const CORAL = M.coral;
       for (let i = 0; i < M.rocks; i++) {
+        yield;
         const side = r() < .5 ? -1 : 1, x = side * (17 + r() * 60), z = near - r() * depth, y = height(x, z);
         const s = 1 + r() * 4, rock = add(new T.Mesh(new T.IcosahedronGeometry(s, 0), rockM));
         rock.position.set(x, y + s * .3, z); rock.rotation.set(r() * 3, r() * 3, r() * 3); rock.scale.y = .6 + r() * .5;
       }
       for (let i = 0; i < M.corals; i++) {
+        yield;
         const side = r() < .5 ? -1 : 1, x = side * (15 + r() * 30), z = near - r() * depth, y = height(x, z), cc = CORAL[i % CORAL.length];
         const m = M.glowCoral ? new T.MeshBasicMaterial({ color: cc, fog: false }) : new T.MeshStandardMaterial({ color: cc, flatShading: true, roughness: .8 });
         const g = add(new T.Group()); g.position.set(x, y, z);
@@ -387,28 +468,29 @@ const Golf = (() => {
       }
       const kelpM = new T.MeshStandardMaterial({ color: M.kelp, side: T.DoubleSide, flatShading: true, roughness: 1 });
       for (let i = 0; i < M.kelps; i++) {
+        yield;
         const side = r() < .5 ? -1 : 1, x = side * (13 + r() * (M.kelps > 100 ? 50 : 24)), z = near - r() * depth, hgt = M.kelpH[0] + r() * (M.kelpH[1] - M.kelpH[0]);
         const kg = new T.PlaneGeometry(.9, hgt, 1, 10); kg.translate(0, hgt / 2, 0);
         const k = add(new T.Mesh(kg, kelpM)); k.position.set(x, height(x, z) - .2, z); k.rotation.y = r() * 3;
         k.userData.base = Float32Array.from(kg.attributes.position.array); k.userData.ph = r() * 6; kelp.push(k);
       }
       const fishM = ['#ffc857', '#4fd6b8', '#ff8a65', '#b8e986'].map(c => new T.MeshStandardMaterial({ color: c, flatShading: true }));
-      extras(M, r, near, depth, L);
+      yield* extras(M, r, near, depth, L);
       for (let i = 0; i < M.fish; i++) {
+        yield;
         const f = add(new T.Mesh(new T.ConeGeometry(.35, 1.3, 4), fishM[i % 4])); f.rotation.z = Math.PI / 2;
         f.userData = { cx: (r() - .5) * 50, cz: -r() * (L + 40), rr: 6 + r() * 14, y: 3 + r() * 9, sp: (.25 + r() * .35) * (r() < .5 ? -1 : 1), ph: r() * 6 }; fish.push(f);
       }
-      // the camera flies to the new tee
-      setBall(0); placeInky(0, 1);
-      addressCam(0, !keepCam && !still);
+      return 1;
     }
     // what makes each map different: wrecks, lights in the dark, lava, ice
-    function extras(M, r, near, depth, L) {
+    function* extras(M, r, near, depth, L) {
       const spot = (min, span) => { const side = r() < .5 ? -1 : 1, x = side * (min + r() * span), z = near - r() * depth; return [x, height(x, z), z] };
       const std = (color, o = {}) => new T.MeshStandardMaterial({ color, flatShading: true, roughness: .9, ...o });
       if (M.wreck) {
         const wood = std('#5b3520'), dark = std('#3a2214'), iron = std('#3a3f44', { metalness: .5 });
         for (let k = 0; k < 3; k++) {
+          yield;
           const side = k % 2 ? 1 : -1, g = add(new T.Group()), z = -L * (.15 + k * .35) - r() * 20;
           g.position.set(side * (32 + r() * 12), height(side * 34, z) - 1, z); g.rotation.set((r() - .5) * .3, r() * 3, side * (.25 + r() * .2));
           const hull = new T.Mesh(new T.BoxGeometry(7, 5, 26), wood); hull.position.y = 2.5;
@@ -420,7 +502,8 @@ const Golf = (() => {
           g.add(hull, keel, bow, deck, mast, yard);
           for (let i = 0; i < 6; i++) { const port = new T.Mesh(new T.CylinderGeometry(.5, .5, .3, 8), iron); port.rotation.z = Math.PI / 2; port.position.set(3.6 * (i % 2 ? 1 : -1), 3, -8 + (i >> 1) * 7); g.add(port) }
         }
-        for (let i = 0; i < 26; i++) {
+        for (let i = 0; i < lots(26); i++) {
+          yield;
           const [x, y, z] = spot(14, 30), b = add(new T.Mesh(new T.CylinderGeometry(.7, .7, 1.6, 8), i % 4 ? wood : iron));
           b.position.set(x, y + .6, z); b.rotation.set(r() < .5 ? Math.PI / 2 : 0, r() * 3, 0);
         }
@@ -433,19 +516,22 @@ const Golf = (() => {
       if (M.lights) {   // the abyss: glowing runway lights along the fairway and drifting lanterns
         const glow = ['#5fe0d0', '#7fd8ff', '#c58bff'].map(c => new T.MeshBasicMaterial({ color: c, fog: false }));
         const dot = new T.SphereGeometry(.28, 6, 4);
-        for (let z = 6; z > -L - 30; z -= 7) for (const sx of [-10.5, 10.5]) { const m = add(new T.Mesh(dot, glow[0])); m.position.set(sx, .3, z) }
-        for (let i = 0; i < 70; i++) {
+        for (let z = 6; z > -L - 30; z -= 7) for (const sx of [-10.5, 10.5]) { yield; const m = add(new T.Mesh(dot, glow[0])); m.position.set(sx, .3, z) }
+        for (let i = 0; i < lots(70); i++) {
+          yield;
           const [x, , z] = spot(12, 60), m = add(new T.Mesh(new T.SphereGeometry(.15 + r() * .3, 6, 4), glow[i % 3]));
           m.position.set(x, 7 + r() * 20, z); m.userData.float = r() * 6; bob.push(m);
         }
       }
       if (M.lava) {   // glowing cracks, and vents puffing up hot water
         const lava = new T.MeshBasicMaterial({ color: '#ff6a20' }), hot = new T.MeshBasicMaterial({ color: '#ffb347', fog: false }), basalt = std('#2a2220');
-        for (let i = 0; i < 60; i++) {
+        for (let i = 0; i < lots(60); i++) {
+          yield;
           const [x, y, z] = spot(16, 50), c = add(new T.Mesh(new T.BoxGeometry(.5, .12, 4 + r() * 10), lava));
           c.position.set(x, y + .08, z); c.rotation.y = r() * 3;
         }
-        for (let i = 0; i < 14; i++) {
+        for (let i = 0; i < lots(14); i++) {
+          yield;
           const [x, y, z] = spot(16, 26), hgt = 4 + r() * 8, g = add(new T.Group()); g.position.set(x, y, z);
           const cone = new T.Mesh(new T.CylinderGeometry(.8, 3, hgt, 7), basalt); cone.position.y = hgt / 2;
           const top = new T.Mesh(new T.CylinderGeometry(.75, .75, .3, 7), hot); top.position.y = hgt + .1;
@@ -454,13 +540,15 @@ const Golf = (() => {
       }
       if (M.ice) {   // ice spikes from the floor and icicles hanging from the shelf above
         const ice = new T.MeshStandardMaterial({ color: '#cfefff', roughness: .2, metalness: .1, transparent: true, opacity: .85, flatShading: true });
-        for (let i = 0; i < 70; i++) {
+        for (let i = 0; i < lots(70); i++) {
+          yield;
           const [x, y, z] = spot(15, 50), hgt = 3 + r() * 12, sp = add(new T.Mesh(new T.ConeGeometry(.6 + r() * 1.6, hgt, 5), ice));
           sp.position.set(x, y + hgt / 2 - .3, z); sp.rotation.set((r() - .5) * .4, r() * 3, (r() - .5) * .4);
         }
         const shelf = add(new T.Mesh(new T.BoxGeometry(260, 4, depth + 60), new T.MeshStandardMaterial({ color: '#e8f8ff', transparent: true, opacity: .55, side: T.DoubleSide })));
         shelf.position.set(0, 46, (near - L - 90) / 2);
-        for (let i = 0; i < 60; i++) {
+        for (let i = 0; i < lots(60); i++) {
+          yield;
           const [x, , z] = spot(8, 70), hgt = 4 + r() * 14, ic = add(new T.Mesh(new T.ConeGeometry(.5 + r() * 1.4, hgt, 5), ice));
           ic.position.set(x, 44 - hgt / 2, z); ic.rotation.x = Math.PI;
         }
@@ -482,7 +570,7 @@ const Golf = (() => {
     const tween = (ms, fn) => new Promise(ok => { if (!R || still) { fn(1); return ok() } tw.push({ t0: performance.now(), ms, fn, ok }) });
     const ease = k => k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
     async function shot(from, to, L, sunk) {
-      if (!R) return new Promise(ok => setTimeout(ok, 500));
+      if (!shown) return flatShot(from, to, sunk);
       const dir = Math.sign(to - from) || 1, dist = Math.abs(to - from);
       // backswing, then the hit
       await tween(380, k => { club.rotation.x = -2.1 * dir * ease(k) });
@@ -518,7 +606,9 @@ const Golf = (() => {
     }
     function frame(now) {
       raf = requestAnimationFrame(frame);
-      const dt = Math.min(.05, (now - last) / 1000); last = now; clock += dt;
+      // Lite mode and slow computers get fewer frames, never slow motion
+      if (now - drew < Math.min(200, Math.max(LITE ? 40 : 0, took > 5 ? took * 2.5 : 0)) - 3) return;
+      const began = performance.now(), dt = Math.min(.2, (now - last) / 1000), step = Math.min(12, dt * 60); drew = last = now; clock += dt;
       for (const a of tw.slice()) { const k = Math.min(1, (now - a.t0) / a.ms); a.fn(k); if (k >= 1) { tw.splice(tw.indexOf(a), 1); a.ok() } }
       // Inky's arms wiggle, like everywhere else
       const f = (clock / .42 | 0) % 2; inky.material.map = tex(mood, f);
@@ -528,7 +618,7 @@ const Golf = (() => {
         for (const m of bob) m.position.y += Math.sin(clock * .8 + m.userData.float) * dt * .8;
         for (const o of fish) { const u = o.userData, a = clock * u.sp + u.ph; o.position.set(u.cx + Math.cos(a) * u.rr, u.y + Math.sin(a * 2) * .5, u.cz + Math.sin(a) * u.rr); o.rotation.y = -a + (u.sp > 0 ? 0 : Math.PI) }
         if (flagGeo) { const pa = flagGeo.attributes.position; for (let i = 0; i < pa.count; i++) { const x = pa.getX(i) + 1.5; pa.setZ(i, Math.sin(clock * 4 + x * 1.6) * x * .18) } pa.needsUpdate = true }
-        for (const p of puffs) { p.life -= dt * .9; const a = p.pts.geometry.attributes.position; p.v.forEach((v, i) => { a.setXYZ(i, a.getX(i) + v[0], a.getY(i) + v[1], a.getZ(i) + v[2]) }); a.needsUpdate = true; p.pts.material.opacity = Math.max(0, p.life) }
+        for (const p of puffs) { p.life -= dt * .9; const a = p.pts.geometry.attributes.position; p.v.forEach((v, i) => { a.setXYZ(i, a.getX(i) + v[0] * step, a.getY(i) + v[1] * step, a.getZ(i) + v[2] * step) }); a.needsUpdate = true; p.pts.material.opacity = Math.max(0, p.life) }
         puffs = puffs.filter(p => { if (p.life > 0) return true; scene.remove(p.pts); p.pts.geometry.dispose(); p.pts.material.dispose(); return false });
       }
       scene.traverse(o => { if (o.userData.shaft) o.rotation.y = Math.atan2(cam.position.x - o.position.x, cam.position.z - o.position.z) });
@@ -538,10 +628,10 @@ const Golf = (() => {
         approach(camPos, { x: 6 * d * k, y: b.y * .6 + 5 * k, z: b.z + 16 * d * k }, dt * 3); approach(camLook, { x: 0, y: b.y * .7, z: b.z - 8 * d }, dt * 5);
       } else if (camGoal.p) { approach(camPos, camGoal.p, dt * 2.2); approach(camLook, camGoal.l, dt * 2.2) }
       cam.position.set(camPos.x, camPos.y + Math.sin(clock * .7) * .15, camPos.z); cam.lookAt(camLook.x, camLook.y, camLook.z);
-      R.render(scene, cam);
+      R.render(scene, cam); took += (performance.now() - began - took) * .1;
     }
     const approach = (a, b, k) => { k = Math.min(1, k); a.x += (b.x - a.x) * k; a.y += (b.y - a.y) * k; a.z += (b.z - a.z) * k };
-    return { start, stop, hole: (L, M) => hole(L, M), shot, mood: m => { mood = m } };
+    return { start, stop, flat, hole: (L, M) => hole(L, M), shot, mood: m => { mood = m } };
   })();
 
   return { open, close, hide, round, stop, get active() { return !!root }, get partying() { return !!party } };

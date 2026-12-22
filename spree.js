@@ -10,7 +10,7 @@ const Spree = (() => {
   const BOAT = ['.......f..........', '......fff.........', '.......s..........', '......jjj.........', '......jjjj........', 'bbbbbbbbbbbbbbbbbb', '.BBBBBBBBBBBBBBBB.', '..bbbbbbbbbbbbbb..'];
   const WEED = [['g..', '.g.', 'g..', '.g.', 'g..', '.g.'], ['.g.', 'g..', '.g.', 'g..', '.g.', 'g..']];
   const GOTCHA = ['Got one!', 'Dinner!', 'Gotcha!', 'A big one!'];
-  let s = null, act = {}, seen = -1, lastSeed = null, mineBefore = false, raf = 0, sec = 0, actors = [], bits = [], boat = null, shout = { t: -9e9 }, catchNow = null, before = 0, tall = 0, drew = 0;
+  let s = null, act = {}, seen = -1, lastSeed = null, mineBefore = false, raf = 0, sec = 0, actors = [], bits = [], boat = null, shout = { t: -9e9 }, catchNow = null, before = 0, tall = 0, drew = 0, took = 0;
   const el = id => document.getElementById(id), me = () => s && s.players[s.you];
   // only show other players' answers that are on our own list or that the room server says the judge approved, so nobody can use
   // answers as a chat. (The judge's newest answers aren't on everyone's list yet.)
@@ -142,8 +142,9 @@ body:has(#spree) #pstrip{display:none!important}
   function frame(now) {
     const sc = el('spree'); if (!sc || !s) return;
     raf = requestAnimationFrame(frame);
-    if (still && now - drew < 190) return;   // Lite mode: five frames a second is enough to show the hook moving
-    drew = now;
+    // Lite mode, and any computer that draws slowly, gets fewer frames; everything moves by the clock, so nothing slows down
+    if (now - drew < Math.min(200, Math.max(still ? 190 : LITE ? 40 : 0, took > 2 ? took * 3 : 0)) - 3) return;
+    const step = Math.max(.25, Math.min(12, (now - drew) / 16.7)), began = performance.now(); drew = now;
     const vv = window.visualViewport, w = innerWidth, h = Math.round(vv ? Math.min(innerHeight, vv.height) : innerHeight);
     sc.style.height = h + 'px'; sc.style.top = (vv ? vv.offsetTop : 0) + 'px';
     if (tall !== h + ':' + innerHeight) { tall = h + ':' + innerHeight; go2(Math.max(0, (.36 - .34 * h / innerHeight) / 5), 500) }   // keep the waterline in view above a phone keyboard
@@ -162,7 +163,7 @@ body:has(#spree) #pstrip{display:none!important}
     // the player whose turn it is swims up to the middle; "stage" is where the hook is headed
     const stage = { x: w < 700 ? 12 / P + 2 : W / 2 - 190 / P, y: surf + (home(0).y - surf) * .5 };
     const playing = s.phase === 'play', left = s.held ? s.held : Math.max(0, s.end - Date.now()), drop = playing ? Math.min(1, Math.max(0, 1 - left / TURN)) : 0;
-    const dt = Math.min(60, now - (frame.p || now)); frame.p = now;
+    const dt = Math.min(200, now - (frame.p || now)); frame.p = now;
     const ease = still ? 1 : 1 - Math.exp(-dt / 170);
     let held = null;
     actors.forEach((a, i) => {
@@ -197,7 +198,7 @@ body:has(#spree) #pstrip{display:none!important}
       const talk = now - a.wt < 2200 ? a.word : on && i !== s.you ? '.'.repeat(1 + (now / 400 | 0) % 3) : winner ? 'Ha!' : '';
       a.talk.hidden = !talk || a.hide; if (talk) { if (a.talk.textContent !== talk) a.talk.textContent = talk; put(a.talk, Math.max(50, Math.min(w - 50, (a.x + 7) * P)), yy * P - 44) }
     });
-    for (const b of bits) { b.x += b.vx; b.y += b.vy; b.vy += b.g || 0; b.life -= .015; if (b.life > 0) { g.globalAlpha = Math.min(1, b.life); R(b.x - b.r / 2, b.y - b.r / 2, Math.ceil(b.r), Math.ceil(b.r), b.col) } } g.globalAlpha = 1;
+    for (const b of bits) { b.x += b.vx * step; b.y += b.vy * step; b.vy += (b.g || 0) * step; b.life -= .015 * step; if (b.life > 0) { g.globalAlpha = Math.min(1, b.life); R(b.x - b.r / 2, b.y - b.r / 2, Math.ceil(b.r), Math.ceil(b.r), b.col) } } g.globalAlpha = 1;
     bits = bits.filter(b => b.life > 0).slice(-90);
 
     // hook: its depth is the time left
@@ -219,6 +220,7 @@ body:has(#spree) #pstrip{display:none!important}
     if (!sx.hidden) { const v = Math.ceil(left / 1000); sx.textContent = v; sx.classList.toggle('low', v <= 4); put(sx, (hx + 8) * P, (hy + 3) * P); if (s.turn === s.you && v !== sec && v > 0 && v <= 3) SFX.tick(); sec = v }
     // your bubble sits beside your octopus
     const mineA = actors[s.you]; if (mineA) { const m = el('spm'); m.style.transform = `translate(${Math.round(Math.min(w - m.offsetWidth - 8, (mineA.x + 17) * P))}px,${Math.round((mineA.y + 1) * P)}px)` }
+    took += (performance.now() - began - took) * .1;
   }
   function splash(x, y) { SFX.splash(); if (!still) for (let i = 0; i < 14; i++) bits.push({ x: x + rnd(-6, 6), y, vx: rnd(-.6, .6), vy: rnd(-1.4, -.4), g: .07, r: 2, life: .9, col: '#bff5e6' }) }
   function stop() { cancelAnimationFrame(raf); s = null; const e = el('spree'); if (e) e.remove() }

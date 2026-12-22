@@ -148,8 +148,8 @@
       for (const o of things) { const y = down(o.d) + Math.sin(t / 1300 + o.p) * 3; if (y < Math.max(-20, surf + 6) || y > H + 20) continue;
         const x = wall + 10 + mod(o.x * (W - wall * 2 - 20) + o.v * t / 1000, W - wall * 2 - 20); if (o.atom) atom(x, y, t, o.p); else molecule(MOL[o.k], x, y, t, o.p) }
       // bubbles rise all the time, more while you sink
-      if (Math.random() < .3 + Math.abs(speed) * 400) bubbles.push({ x: wall + 4 + Math.random() * (W - wall * 2 - 8), y: H + 4, v: .4 + Math.random(), s: Math.random() < .3 ? 3 : 2 });
-      for (const b of bubbles) { b.y -= b.v + Math.max(0, speed) * SCALE() * 1.1; R(b.x + Math.sin(b.y / 8) * 1.2, b.y, b.s, 1, '#ffffffaa'); R(b.x + Math.sin(b.y / 8) * 1.2, b.y + b.s - 1, b.s, 1, '#ffffff66') }
+      if (Math.random() < (.3 + Math.abs(speed) * 400) * step) bubbles.push({ x: wall + 4 + Math.random() * (W - wall * 2 - 8), y: H + 4, v: .4 + Math.random(), s: Math.random() < .3 ? 3 : 2 });
+      for (const b of bubbles) { b.y -= (b.v + Math.max(0, speed) * SCALE() * 1.1) * step; R(b.x + Math.sin(b.y / 8) * 1.2, b.y, b.s, 1, '#ffffffaa'); R(b.x + Math.sin(b.y / 8) * 1.2, b.y + b.s - 1, b.s, 1, '#ffffff66') }
       bubbles = bubbles.filter(b => b.y > Math.max(-4, surf)).slice(-200);
       // the burner under the beaker
       const bottom = down(1.08);

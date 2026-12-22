@@ -16,7 +16,7 @@ const THEMES = [
   { id: 'aerospace', file: 'aerospacian.html', a: 'AEROSPAC', b: 'IAN', name: 'Aerospacian', blurb: 'Infinitian for flight and space: aircraft, rockets, astronauts, spacecraft, stars.', color: '#7fd8ff' },
   { id: 'english', file: 'englinian.html', a: 'ENGL', b: 'INIAN', name: 'Englinian', blurb: 'Infinitian for words: synonyms, rhymes, parts of speech, literary devices, Shakespeare.', color: '#ffb347' },
 ];
-const MAX = 3000, ART_V = 3;   // bump ART_V when theme-art.js changes   // answers kept per question
+const MAX = 3000, ART_V = 4;   // bump ART_V when theme-art.js changes   // answers kept per question
 const src = fs.readFileSync('infinitian.html', 'utf8'), lines = src.split('\n');
 const at = lines.findIndex(l => l.startsWith('const DATA=')), bigAt = lines.findIndex(l => l.startsWith('const BIG='));
 const DATA = Function('return ' + lines[at].slice(11).split('}, ROUNDS')[0] + '}')(), cats = Object.keys(DATA);
@@ -56,7 +56,7 @@ for (const t of THEMES) {
   page = page.replace(/<title>[^<]*<\/title>/, `<title>${t.name} — rarest answer wins</title>`);
   // its own bests, stats and daily dive, apart from Infinitian's (the browser's random code and nickname stay shared)
   swap("const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};",
-    `const SP=k=>/^dc-(oid|nick|muted|lite|slow)$/.test(k)?k:'${t.id}:'+k;\nconst store={get(k,d){try{return JSON.parse(localStorage.getItem(SP(k)))??d}catch{return d}},set(k,v){try{localStorage.setItem(SP(k),JSON.stringify(v))}catch{}}};`);
+    `const SP=k=>/^dc-(oid|nick|muted|lite)$/.test(k)?k:'${t.id}:'+k;\nconst store={get(k,d){try{return JSON.parse(localStorage.getItem(SP(k)))??d}catch{return d}},set(k,v){try{localStorage.setItem(SP(k),JSON.stringify(v))}catch{}}};`);
   swap(`if(!d){box.innerHTML="<small>Couldn't reach the scoreboard, so there's no comparison right now.</small>";return}`,
     `if(!d){box.innerHTML="<small>The daily scoreboard is only in the main Infinitian.</small>";return}`);
   // no judge here, so no in-browser AI model to download either
