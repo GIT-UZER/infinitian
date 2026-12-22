@@ -8,7 +8,7 @@
 try { caches.keys().then(ks => ks.filter(k => k.startsWith('webllm')).forEach(k => caches.delete(k))).catch(() => {}) } catch {}
 const Lobby = (() => {
   const API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://localhost:8787' : 'https://deepcut-answers.logankao99.workers.dev';
-  const GAMES = { dive: ['Infinitian', 'infinitian.html', '7 questions, rarest answers win'], spree: ['Fishing Spree', 'infinitian.html', 'take turns naming answers with no repeats. Too slow and the hook gets you'], golf: ['Deep Golf', 'infinitian.html', '6 holes, the same course for everyone, most Stableford points win'], geo: ['Geo Dive', 'geo.html', '5 places, closest pins win'], wordle: ['Infinite Wordle', 'wordle.html', '3 words, fewest guesses win'], phone: ['Erk-Phone', 'erk-phone.html', 'pass tunes around and copy them from memory'], plot: ['Draw the Plot', 'plot.html', '5 topics, finish each line, closest lines win'], arch: ['Arch Strike', 'arch-strike.html', 'a tank duel: fly your missile through the rock arches'] };
+  const GAMES = { dive: ['Infinitian', 'infinitian.html', '7 questions, rarest answers win'], spree: ['Fishing Spree', 'infinitian.html', 'take turns naming answers with no repeats. Too slow and the hook gets you'], golf: ['Deep Golf', 'infinitian.html', '6 holes, the same course for everyone, most Stableford points win'], geo: ['Geo Dive', 'geo.html', '5 places, closest pins win'], wordle: ['Infinite Wordle', 'wordle.html', '3 words, fewest guesses win'], phone: ['Erk-Phone', 'erk-phone.html', 'pass tunes around and copy them from memory'], plot: ['Draw the Plot', 'plot.html', '5 topics, finish each line, closest lines win'], hopper: ['Island Hopper', 'hopper.html', '3 races on 3 new maps, fastest drivers win'], arch: ['Arch Strike', 'arch-strike.html', 'a tank duel: fly your missile through the rock arches'] };
   const MEDAL = ['🥇', '🥈', '🥉'];
   let cfg, ws, st = null, code = '', leaving = false, tries = 0, note = '', poll, shown = '', ends = 0, autoEnds = 0, lastPhase = '', wantPub = true, solo = false, tipNo = null, want = null;   // want: the game a page with several asked for (Infinitian: spree or golf)   // solo: off playing a run while the party fills up
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -23,8 +23,8 @@ const Lobby = (() => {
   const face = (m, line) => typeof buddy === 'function' ? buddy(m, line, 5) : `<p>${line}</p>`;
 
   // ---- each game's lobby has its own colour, icon, background and words, so nobody wonders which one they're in ----
-  const ICON = {dive: '...ggg..../..gwggg.../..ggggg.../...ggg..../....g...../.g..g..g../.gg.g.gg../..ggggg.../....g...../..........', spree: '.....gg.../....g..g../.....gg.../.....gg.../.....gg.../.g...gg.../.gg..gg.../.ggggg..../..ggg...../..........', golf: '..wgggg.../..wggggg../..wgggg.../..wgg...../..w......./..w......./..w...ww../..w...ww../gggggggggg/.gggggggg.', geo: '...gggg.../..gwwggg../.gwwwgggg./.gwwggwwg./.ggggwwwg./.gwggwwgg./.gwwgggg../..gwggg.../...gg...../..........', wordle: 'gggg.wwww./gggg.wwww./gggg.wwww./gggg.wwww./........../wwww.gggg./wwww.gggg./wwww.gggg./wwww.gggg./..........', plot: 'w........./w.......gg/w......g../w.gg..g.../wg..g.g.../w....g..../w........./w........./wwwwwwwwww/..........', phone: '.gggggggg./gg.gggg.gg/gg......gg/...gggg.../..gwwwwg../.gwwggwwg./.gwwggwwg./.ggwwwwgg./.gggggggg./..........', arch: '....gg..../...gwwg.../...gwwg.../...gggg.../...gggg.../..gggggg../.gg.gg.gg./.g..gg..g./....ww..../.....w....'};
-  const HUE = { dive: '#ffc857', spree: '#ffb347', golf: '#7ee081', geo: '#7fd8ff', wordle: '#b79bff', plot: '#ff7ac3', phone: '#e2aa6a', arch: '#ff7a5a' };
+  const ICON = {dive: '...ggg..../..gwggg.../..ggggg.../...ggg..../....g...../.g..g..g../.gg.g.gg../..ggggg.../....g...../..........', spree: '.....gg.../....g..g../.....gg.../.....gg.../.....gg.../.g...gg.../.gg..gg.../.ggggg..../..ggg...../..........', golf: '..wgggg.../..wggggg../..wgggg.../..wgg...../..w......./..w......./..w...ww../..w...ww../gggggggggg/.gggggggg.', geo: '...gggg.../..gwwggg../.gwwwgggg./.gwwggwwg./.ggggwwwg./.gwggwwgg./.gwwgggg../..gwggg.../...gg...../..........', wordle: 'gggg.wwww./gggg.wwww./gggg.wwww./gggg.wwww./........../wwww.gggg./wwww.gggg./wwww.gggg./wwww.gggg./..........', plot: 'w........./w.......gg/w......g../w.gg..g.../wg..g.g.../w....g..../w........./w........./wwwwwwwwww/..........', phone: '.gggggggg./gg.gggg.gg/gg......gg/...gggg.../..gwwwwg../.gwwggwwg./.gwwggwwg./.ggwwwwgg./.gggggggg./..........', hopper: '........../..gggggg../..gwwgwg../..gwwgwg../.ggggggggg/gggggggggg/gggggggggg/.www..www./.www..www./..........', arch: '....gg..../...gwwg.../...gwwg.../...gggg.../...gggg.../..gggggg../.gg.gg.gg./.g..gg..g./....ww..../.....w....'};
+  const HUE = { dive: '#ffc857', spree: '#ffb347', golf: '#7ee081', geo: '#7fd8ff', wordle: '#b79bff', plot: '#ff7ac3', phone: '#e2aa6a', hopper: '#ff8a5a', arch: '#ff7a5a' };
   // [the menu's greeting, waiting alone in a public lobby, once others are here]
   const TALK = {
     dive: ['Who wants to dive together?', 'Anyone can join. Waiting for divers…', 'The crew is ready to dive!'],
@@ -32,6 +32,7 @@ const Lobby = (() => {
     geo: ['Who wants to explore the world?', 'Anyone can join. Waiting for explorers…', 'Maps open, explorers!'],
     wordle: ['Who wants to race for the word?', 'Anyone can join. Waiting for word nerds…', 'Letters ready!'],
     plot: ['Who wants to draw with me?', 'Anyone can join. Waiting for artists…', 'Pencils up, artists!'],
+    hopper: ['Who wants to race?', 'Anyone can join. Waiting for drivers…', 'Engines on, drivers!'],
     phone: ['Who wants to pass a tune along?', 'Anyone can join. Waiting for musicians…', 'The band is ready!'],
   };
   const icon = (g, px = 22) => `<svg viewBox="0 0 10 10" width="${px}" height="${px}" shape-rendering="crispEdges" aria-hidden="true">${(ICON[g] || '').split('/').map((r, y) => [...r].map((c, x) => c === '.' ? '' : `<path d="M${x} ${y}h1v1h-1z" fill="${c === 'w' ? '#fff' : HUE[g]}"/>`).join('')).join('')}</svg>`;
@@ -93,9 +94,11 @@ body:has(#golf) #pcount{top:54px;left:8px}
 [data-g=plot]{--g:#ff7ac3}
 [data-g=phone]{--g:#e2aa6a}
 [data-g=arch]{--g:#ff7a5a}
+[data-g=hopper]{--g:#ff8a5a}
 #party.full[data-g=golf]{background:repeating-linear-gradient(90deg,#174a2c 0 60px,#1c5633 60px 120px)}
 #party.full[data-g=geo]{background:linear-gradient(#7fd8ff1f 2px,transparent 2px) 0 0/56px 56px,linear-gradient(90deg,#7fd8ff1f 2px,transparent 2px) 0 0/56px 56px,linear-gradient(#0d3a5e,#071a2e)}
 #party.full[data-g=wordle]{background:conic-gradient(#33245c 25%,#2a1d4d 0 50%,#33245c 0 75%,#2a1d4d 0) 0 0/88px 88px}
+#party.full[data-g=hopper]{background:radial-gradient(ellipse at 20% 110%,#e2c96f 0 24%,#f1e3bd 25% 27%,transparent 28%),radial-gradient(ellipse at 88% 108%,#91ad50 0 20%,#f1e3bd 21% 23%,transparent 24%),linear-gradient(#0f5663,#17808c)}
 #party.full[data-g=plot]{background:linear-gradient(#ff7ac326 2px,transparent 2px) 0 0/28px 28px,linear-gradient(90deg,#ff7ac326 2px,transparent 2px) 0 0/28px 28px,linear-gradient(#3d1535,#1a0a1c)}
 #party.full[data-g=phone]{background:repeating-linear-gradient(#e2aa6a24 0 2px,transparent 2px 16px) 0 0/100% 130px,linear-gradient(#3f2a18,#1c1209)}
 #party:not(.sea) .pb,#pstrip{border-color:var(--g,#4fd6b8)}#party.dock{border-top-color:var(--g,#4fd6b8)}
@@ -193,6 +196,7 @@ body:has(#golf) #pcount{top:54px;left:8px}
       if (w !== ws) return; let m; try { m = JSON.parse(e.data) } catch { return }
       if (m.t === 'no') { leaving = true; if (m.why === 'taken') return make(wantPub); return back({ full: `That ${word(cfg.game)} is full.`, none: `That ${word(cfg.game)} has closed.` }[m.why] || 'Could not join.') }
       if (m.t === 'dup') { cfg.dup && cfg.dup(); return }
+      if (m.t === 'at') { cfg.live && cfg.live(m.n, m.d); return }
       if (m.t !== 'state') return;
       if (m.game !== cfg.game && has(m.game)) cfg.game = m.game;
       if (m.game !== cfg.game) { leaving = true; w.close(); location.href = url(code, m.game); return }
@@ -279,7 +283,7 @@ body:has(#golf) #pcount{top:54px;left:8px}
 
   // ---- screens ----
   const ranked = () => st.players.map((p, i) => ({ ...p, i })).sort((a, b) => b.score - a.score);
-  const unit = () => ['wordle', 'golf', 'plot'].includes(cfg.game) ? ' pts' : ' m';
+  const unit = () => ['wordle', 'golf', 'plot', 'hopper'].includes(cfg.game) ? ' pts' : ' m';
   const rows = reveal => ranked().map((p, k) => `<li class="${p.i === st.you ? 'me' : ''} ${p.online ? '' : 'off'}"><span>${MEDAL[k] || k + 1 + '.'} ${esc(p.name)}${p.i === st.you ? ' (you)' : ''}${p.online ? '' : ' (left)'}${reveal ? `<small>${p.res && p.res.label ? esc(p.res.label) : 'no answer'}</small>` : ''}</span><b>${reveal ? `<small>+${p.res ? p.res.pts : 0}</small>` : ''}${p.score}${unit()}</b></li>`).join('');
   function render() {
     const s = st, isHost = s.host === s.you, was = lastPhase; lastPhase = s.phase;
@@ -339,7 +343,7 @@ body:has(#golf) #pcount{top:54px;left:8px}
     }
     shown = key; mode('full');
     const top = ranked()[0], won = top && top.i === s.you;
-    box.innerHTML = `<div class="pb">${badge(s.game)}${face(won ? 'star' : 'happy', won ? (s.game === 'golf' ? 'You win! Best golfer in the sea!' : s.game === 'plot' ? 'You win! You can read the internet!' : 'You win! Deepest diver of all!') : esc(top ? top.name : '') + ' takes it. Rematch?')}<h2>${won ? 'YOU WIN!' : 'GAME OVER'}</h2><ul>${rows()}</ul>
+    box.innerHTML = `<div class="pb">${badge(s.game)}${face(won ? 'star' : 'happy', won ? (s.game === 'golf' ? 'You win! Best golfer in the sea!' : s.game === 'hopper' ? 'You win! Fastest jeep on the islands!' : s.game === 'plot' ? 'You win! You can read the internet!' : 'You win! Deepest diver of all!') : esc(top ? top.name : '') + ' takes it. Rematch?')}<h2>${won ? 'YOU WIN!' : 'GAME OVER'}</h2><ul>${rows()}</ul>
       ${isHost ? '<button id="pa">PLAY AGAIN</button>' : '<p><small>The host can start another game.</small></p>'}<button id="px" class="alt">LEAVE</button></div>`;
     if ($$('pa')) $$('pa').onclick = () => send({ t: 'again' });
     $$('px').onclick = leave;
@@ -349,6 +353,8 @@ body:has(#golf) #pcount{top:54px;left:8px}
     // check in now, for when a page has just switched games (cfg.where says which)
     ping() { return ping(true) },
     setup(c) { cfg = c; setTimeout(() => ping(true), 600); const q = (new URLSearchParams(location.search).get('lobby') || '').toUpperCase(); if (/^[A-Z]{4}$/.test(q)) { menu(); if (get('dc-nick', '')) join(q); else { $$('pc').value = q; $$('pmsg').textContent = 'Pick a nickname, then press JOIN.'; $$('pn').focus() } } },
+    // for games where players see each other move: where I am now
+    at(d) { send({ t: 'at', d }) },
     open(g) { if (g) want = g; if (solo && st) { unsolo(); render() } else menu() },
     get active() { return box.className.startsWith('full') },
     // in Fishing Spree: its menu is open, or they're in a party (waiting, playing or between games)

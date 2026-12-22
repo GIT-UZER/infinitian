@@ -3,6 +3,7 @@
 export const TPS = 120;          // physics steps a second; times are counted in steps
 export const GHOST_EVERY = 12;   // a ghost is one snapshot every this many steps
 export const GOAL_R = 7;
+export const MAPS = 3;             // goes up when the map maker changes, so times from different maps never share a board
 
 export function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
 export function hashStr(s) { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) } return h >>> 0 }
@@ -24,38 +25,64 @@ function noise(seed) {
 
 // ---------- the plan of a map: islands, the way through them, start and goal ----------
 export const BIOMES = ['meadow', 'desert', 'snow', 'autumn', 'tropic'];
-export const KINDS = { isles: 'Scattered islands', big: 'Big islands', mixed: 'Big and small islands' };
-export function plan(day, variant = 0) {
-  const seed = hashStr('island-hopper:' + day + ':' + variant), r = mulberry(seed), rnd = (a, b) => a + r() * (b - a);
-  const k = r(), kind = k < .42 ? 'isles' : k < .72 ? 'big' : 'mixed', biome = BIOMES[r() * BIOMES.length | 0];
-  const target = 900 + Math.pow(r(), 1.2) * 1900;   // how far it is: some days a sprint, some days a journey
-  const size = () => kind === 'isles' ? rnd(34, 66) : kind === 'big' ? rnd(125, 205) : r() < .45 ? rnd(110, 170) : rnd(34, 64);
+export const KINDS = { dots: 'Hundreds of tiny islands', isles: 'Scattered islands', big: 'Big islands', mixed: 'Big and small islands' };
+// level: '' for the daily map, 'n' normal, 'x' extreme, 'p' the shorter ones for a party
+export function plan(day, variant = 0, level = '') {
+  const seed = hashStr('island-hopper:' + level + day + ':' + variant), r = mulberry(seed), rnd = (a, b) => a + r() * (b - a);
+  const k = r(), dots = level === 'x', kind = dots ? 'dots' : k < .42 ? 'isles' : k < .72 ? 'big' : 'mixed', biome = dots ? (r() < .55 ? 'dusk' : BIOMES[r() * BIOMES.length | 0]) : BIOMES[r() * BIOMES.length | 0];
+  const target = dots ? 520 + r() * 420 : level === 'p' ? 650 + r() * 450 : 900 + Math.pow(r(), 1.2) * 1900;   // how far it is: some days a sprint, some days a journey
+  const size = () => dots ? rnd(14, 24) : kind === 'isles' ? rnd(34, 66) : kind === 'big' ? rnd(125, 205) : r() < .45 ? rnd(110, 170) : rnd(34, 64);
   const isl = []; let a = rnd(0, 6.283), len = 0;
-  const r0 = kind === 'isles' ? 44 : 75;
+  const r0 = dots ? 30 : kind === 'isles' ? 44 : 75;
   isl.push({ x: -Math.sin(a) * r0 * .5, z: -Math.cos(a) * r0 * .5, r: r0, e: 3.2, main: true, a });
   while (len < target && isl.length < 40) {
     const p = isl[isl.length - 1]; let ok = null;
     for (let t = 0; t < 14 && !ok; t++) {
-      const na = p.a + rnd(-1, 1) * (.75 + t * .06), rr = size(), d = p.r + rr + rnd(9, 19), x = p.x - Math.sin(na) * d, z = p.z - Math.cos(na) * d;
-      if (isl.every((q, i) => i === isl.length - 1 || Math.hypot(q.x - x, q.z - z) > q.r + rr + 34)) ok = { x, z, r: rr, e: clamp(p.e + rnd(-1.4, 1.4), 2.6, 6.5), main: true, a: na };
+      const na = p.a + rnd(-1, 1) * (.75 + t * .06), rr = size(), d = p.r + rr + (dots ? rnd(6, 11) : rnd(9, 19)), x = p.x - Math.sin(na) * d, z = p.z - Math.cos(na) * d;
+      if (isl.every((q, i) => i === isl.length - 1 || Math.hypot(q.x - x, q.z - z) > q.r + rr + (dots ? 7 : 34))) ok = { x, z, r: rr, e: clamp(p.e + rnd(-1.4, 1.4), 2.6, 6.5), main: true, a: na };
     }
     if (!ok) break;
     p.out = ok.a; len += Math.hypot(ok.x - p.x, ok.z - p.z); isl.push(ok);
   }
   const main = isl.length, last = isl[main - 1];
-  // extra islands beside the way: other routes, and shortcuts for whoever spots them
-  for (let i = 0, want = Math.ceil(main * (kind === 'big' ? 2.2 : 1.1)); i < want * 6 && isl.length < main + want; i++) {
-    const p = isl[r() * main | 0], rr = rnd(16, 38), an = rnd(0, 6.283), d = p.r + rr + rnd(9, 18), x = p.x - Math.sin(an) * d, z = p.z - Math.cos(an) * d;
+  // side routes: chains of islands that leave the main way and join it again further on, with roads of their own
+  const sides = [], ang = (p, q) => Math.atan2(-(q.x - p.x), -(q.z - p.z)), dist = (p, q) => Math.hypot(q.x - p.x, q.z - p.z);
+  const ssize = () => dots ? rnd(13, 23) : kind === 'isles' ? rnd(28, 54) : kind === 'big' ? rnd(48, 105) : rnd(30, 82);
+  for (let i = 0; i < main - 2 && sides.length < 5;) {
+    let got = null, j = 0;
+    for (let t = 0; t < 90 && !got; t++) {
+      j = Math.min(main - 1, i + 2 + (r() * 3 | 0)); const T = isl[j], s = t & 1 ? 1 : -1, ch = []; let c = isl[i], len = 0, way = 0; for (let k = i; k < j; k++) way += dist(isl[k], isl[k + 1]);
+      for (let q = 0; q < 9; q++) {
+        const g = dist(c, T) - c.r - T.r, aT = ang(c, T); if (ch.length && g >= 7 && g <= 20) { len += dist(c, T); if (len > way * .62 && len < way * 1.4) got = ch; break } if (g < 7) break;
+        let rr = ssize(), a = aT + s * (ch.length ? rnd(-.15, .75) : rnd(.6, 1.4)), gap = dots ? rnd(6, 11) : rnd(9, 18); if (ch.length && g < 2 * rr + 40) { gap = Math.min(13, g * .2); rr = (g - 2 * gap) / 2; a = aT; if (rr < (dots ? 12 : 18)) break }
+        const d = c.r + rr + gap, n = { x: c.x - Math.sin(a) * d, z: c.z - Math.cos(a) * d, r: rr, e: clamp(c.e + rnd(-1.2, 1.2), 2.6, 6.5), a };
+        if (!isl.every(o => o === c || dist(o, n) > o.r + rr + (o === T ? 7 : dots ? 6 : 15)) || !ch.every(o => o === c || dist(o, n) > o.r + rr + (dots ? 6 : 15))) break;
+        len += dist(c, n); ch.push(n); c = n;
+      }
+    }
+    if (got) { const from = isl.length; isl.push(...got); sides.push({ i, j, seq: [...Array(i + 1).keys(), ...got.map((_, k) => from + k), ...Array.from({ length: main - j }, (_, k) => j + k)] }); i = r() < .5 ? j - 1 : j } else i++;
+  }
+  const roads = isl.length;
+  // small extra islands, for shortcuts only some people will spot
+  for (let i = 0, want = Math.ceil(main * (kind === 'big' ? 1.5 : .9)); i < want * 6 && isl.length < roads + want; i++) {
+    const p = isl[r() * roads | 0], rr = rnd(16, 38), an = rnd(0, 6.283), d = p.r + rr + rnd(9, 18), x = p.x - Math.sin(an) * d, z = p.z - Math.cos(an) * d;
     if (isl.every(q => Math.hypot(q.x - x, q.z - z) > q.r + rr + 7)) isl.push({ x, z, r: rr, e: clamp(p.e + rnd(-1, 1.5), 2.6, 7), a: an });
+  }
+  // extreme maps: tiny islands everywhere, so you pick your own way, and a few mountains out at sea
+  if (dots) for (let t = 0, n = 0; t < 2600 && n < 170; t++) {
+    const p = isl[r() * isl.length | 0], big = n < 3, rr = big ? rnd(46, 72) : rnd(9, 19), an = rnd(0, 6.283), d = p.r + rr + (big ? rnd(30, 60) : rnd(6, 13)), x = p.x - Math.sin(an) * d, z = p.z - Math.cos(an) * d;
+    if (isl.every(q => { const e = Math.hypot(q.x - x, q.z - z); return e > q.r + rr + (big ? 14 : 5.5) }) && Math.hypot(x, z) > rr + 8) { isl.push({ x, z, r: rr, e: clamp(p.e + rnd(-1, 1.2), 2.6, 7), a: an }); n++ }
   }
   const goal = { x: last.x - Math.sin(last.a) * last.r * .3, z: last.z - Math.cos(last.a) * last.r * .3 };
   // the way: control points, straight where it crosses water, wandering across the bigger islands
-  const cp = [[0, 0]];
-  for (let i = 0; i < main; i++) {
-    const p = isl[i];
-    if (i) { const ld = Math.min(20, p.r * .5); cp.push([p.x + Math.sin(p.a) * p.r, p.z + Math.cos(p.a) * p.r], [p.x + Math.sin(p.a) * (p.r - ld), p.z + Math.cos(p.a) * (p.r - ld)]) }
-    if (p.r > 55 && i && i < main - 1) { const s = rnd(-.5, .5) * p.r; cp.push([p.x + Math.cos(p.a) * s, p.z - Math.sin(p.a) * s]) }
-    if (i < main - 1) { const ld = Math.min(20, p.r * .5); cp.push([p.x - Math.sin(p.out) * (p.r - ld), p.z - Math.cos(p.out) * (p.r - ld)], [p.x - Math.sin(p.out) * p.r, p.z - Math.cos(p.out) * p.r]) }
+  for (const p of isl) p.mid = rnd(-.5, .5) * p.r;
+  const wayOf = seq => {
+  const cp = [[0, 0]], m = seq.length;
+  for (let i = 0; i < m; i++) {
+    const p = isl[seq[i]], A = i ? ang(isl[seq[i - 1]], p) : 0, O = i < m - 1 ? ang(p, isl[seq[i + 1]]) : 0, ld = Math.min(20, p.r * .5);
+    if (i) cp.push([p.x + Math.sin(A) * p.r, p.z + Math.cos(A) * p.r], [p.x + Math.sin(A) * (p.r - ld), p.z + Math.cos(A) * (p.r - ld)]);
+    if (p.r > 55 && i && i < m - 1) cp.push([p.x + Math.cos(p.a) * p.mid, p.z - Math.sin(p.a) * p.mid]);
+    if (i < m - 1) cp.push([p.x - Math.sin(O) * (p.r - ld), p.z - Math.cos(O) * (p.r - ld)], [p.x - Math.sin(O) * p.r, p.z - Math.cos(O) * p.r]);
   }
   cp.push([goal.x, goal.z]);
   const path = []; let px = null, pz = 0;
@@ -69,9 +96,10 @@ export function plan(day, variant = 0) {
       if (px === null || Math.hypot(x - px, z - pz) >= 1.5) { path.push([x, z]); px = x; pz = z }
     }
   }
-  path.push([goal.x, goal.z]);
+  path.push([goal.x, goal.z]); return path };
+  const ways = [wayOf([...Array(main).keys()]), ...sides.map(q => wayOf(q.seq))], path = ways[0];
   const yaw = Math.atan2(-(path[4][0]), -(path[4][1]));
-  return { day, variant, seed, kind, biome, isl, main, goal, path, yaw, rnd: r };
+  return { day, variant, seed, kind, biome, isl, main, roads, goal, path, ways, yaw, level, rnd: r };
 }
 
 // ---------- the ground ----------
@@ -105,21 +133,41 @@ export function* build(P) {
     }
   }
   // the road: level along the way, right up to the edge of each island
-  const n = path.length, py = new Float32Array(n), land = new Uint8Array(n), at = (x, z) => clamp(Math.round((z - z0) / STEP), 0, NZ - 1) * NX + clamp(Math.round((x - x0) / STEP), 0, NX - 1);
+  // landforms: craters, ringed hills, long ridges and ponds, so big islands have places to remember
+  const pts = P.ways.flat().filter((_, i) => i % 4 === 0), clear = (x, z) => { let d = 1e9; for (const p of pts) d = Math.min(d, Math.hypot(p[0] - x, p[1] - z)); return d }, forms = [];
+  for (const i of isl) { if (i.r < 46) continue;
+    for (let q = 0, want = Math.round(i.r * i.r / 2600), got = 0; q < want * 9 && got < want; q++) { if (q % 24 === 23) yield;
+      const an = rnd(0, 6.283), D = Math.sqrt(r()) * i.r * .8, x = i.x + Math.cos(an) * D, z = i.z + Math.sin(an) * D, kind = pickOne(r, ['crater', 'rings', 'ridge', 'ridge', 'pond']), R = kind === 'ridge' ? rnd(24, i.r * .55) : kind === 'pond' ? rnd(8, 17) : rnd(17, Math.min(44, i.r * .36)), c = clear(x, z);
+      if (inside(i, x, z) < (kind === 'ridge' ? 14 : R + 7) || c < (kind === 'pond' ? R + 15 : kind === 'ridge' ? 0 : R * .75) || forms.some(f => Math.hypot(f.x - x, f.z - z) < f.R + R + 4)) continue;
+      const f = { kind, x, z, R, up: kind === 'crater' ? rnd(6, 13) : kind === 'rings' ? rnd(14, 28) : rnd(5, 10), a: rnd(0, 3.14), base: 0 }; f.c = Math.cos(f.a); f.s = Math.sin(f.a); f.base = H[clamp(Math.round((z - z0) / STEP), 0, NZ - 1) * NX + clamp(Math.round((x - x0) / STEP), 0, NX - 1)]; forms.push(f); got++;
+      const E = R + 24, a0 = Math.max(0, Math.floor((x - E - x0) / STEP)), a1 = Math.min(NX - 1, Math.ceil((x + E - x0) / STEP)), b0 = Math.max(0, Math.floor((z - E - z0) / STEP)), b1 = Math.min(NZ - 1, Math.ceil((z + E - z0) / STEP));
+      for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) { const k = b * NX + a, dx = x0 + a * STEP - x, dz = z0 + b * STEP - z, w = (n2(dx * .06 + x, dz * .06) - .5) * 7, d = Math.hypot(dx, dz) + w; if (IN[k] < 3) continue; const shore = smooth((IN[k] - 3) / 9);
+        if (kind === 'crater') { const rim = Math.exp(-(((d - R) / 5.5) ** 2)), floor = 1 - smooth((d - R + 13) / 10); H[k] = lerp(H[k], Math.max(f.base - f.up * .5, i.e), floor * .85) + rim * f.up * shore }
+        else if (kind === 'rings') { const u = clamp(1 - d / R, 0, 1) * 4, s = Math.floor(u); H[k] += (s + smooth((u - s) / .42)) / 5 * f.up * shore }
+        else if (kind === 'ridge') { const l = dx * f.c + dz * f.s, q = -dx * f.s + dz * f.c + w * .6; H[k] += f.up * (1 - smooth((Math.abs(l) - R + 9) / 9)) * (1 - smooth((Math.abs(q) - 2.5) / 5.5)) * shore }
+        else { const o = d - R; H[k] = lerp(H[k], i.e * .7, 1 - smooth(o / 22)); if (o < 0) H[k] = lerp(H[k], -4, smooth(-o / 5)); if (o < 6) IN[k] = Math.min(IN[k], o) } }
+    } yield }
+  const at = (x, z) => clamp(Math.round((z - z0) / STEP), 0, NZ - 1) * NX + clamp(Math.round((x - x0) / STEP), 0, NX - 1), routes = [];
   const isAt = (x, z) => { let best = -99, e = 3; for (const i of isl) { if (Math.abs(x - i.x) > i.r * 1.4 || Math.abs(z - i.z) > i.r * 1.4) continue; const t = inside(i, x, z); if (t > best) { best = t; e = i.e } } return [best, e] };
-  for (let i = 0; i < n; i++) { const [t, e] = isAt(...path[i]); land[i] = t > 1 ? 1 : 0; py[i] = Math.max(e, H[at(...path[i])]) }
-  for (let i = 0; i < 6; i++) land[i] = 1;
-  for (let i = 0; i < n;) { if (!land[i]) { i++; continue } let j = i; while (j < n && land[j]) j++;   // even out each stretch of land
-    const s = py.slice(i, j); for (let k = i; k < j; k++) { let sum = 0, c = 0; for (let q = Math.max(i, k - 9); q <= Math.min(j - 1, k + 9); q++) { sum += s[q - i]; c++ } py[k] = sum / c }
-    // steep, but never steeper than the jeep can climb, and level where it meets the water, for the jumps
-    const lim = k => .06 + .6 * Math.min(1, Math.min(k - i, j - 1 - k) / 16); for (let k = i + 1; k < j; k++) py[k] = Math.min(py[k], py[k - 1] + lim(k)); for (let k = j - 2; k >= i; k--) py[k] = Math.min(py[k], py[k + 1] + lim(k)); i = j }
+  for (const path of P.ways) {
+    const n = path.length, py = new Float32Array(n), land = new Uint8Array(n), own = new Uint8Array(n).fill(1);
+    for (let i = 0; i < n; i++) { const [t, e] = isAt(...path[i]); land[i] = t > 1 ? 1 : 0; py[i] = Math.max(e, H[at(...path[i])]) }
+    for (let i = 0; i < 6; i++) land[i] = 1;
+    for (let i = 0; i < n;) { if (!land[i]) { i++; continue } let j = i; while (j < n && land[j]) j++;   // even out each stretch of land
+      const s = py.slice(i, j); for (let k = i; k < j; k++) { let sum = 0, c = 0; for (let q = Math.max(i, k - 9); q <= Math.min(j - 1, k + 9); q++) { sum += s[q - i]; c++ } py[k] = sum / c }
+      // steep, but never steeper than the jeep can climb, and level where it meets the water, for the jumps
+      const lim = k => .06 + .6 * Math.min(1, Math.min(k - i, j - 1 - k) / 16); for (let k = i + 1; k < j; k++) py[k] = Math.min(py[k], py[k - 1] + lim(k)); for (let k = j - 2; k >= i; k--) py[k] = Math.min(py[k], py[k + 1] + lim(k)); i = j }
+    // where a side road splits off or joins, it takes the height of the road that's already there
+    if (routes.length) { for (let i = 0; i < n; i++) { if (i % 150 === 149) yield; let d = 30, h = 0; for (const o of routes) for (let k = 0; k < o.path.length; k++) { const ax = o.path[k][0] - path[i][0]; if (ax > d || ax < -d) continue; const e = Math.hypot(ax, o.path[k][1] - path[i][1]); if (e < d) { d = e; h = o.py[k] } } if (d < 1.2) own[i] = 0; if (d < 30) py[i] = lerp(h, py[i], smooth((d - 1) / 28)) } }
+    routes.push({ path, py, land, own, gaps: [] }); yield;
+  }
   yield;
   const RY = new Float32Array(N), HALF = 5;
-  for (let i = 0; i < n; i++) if (land[i]) {
-    const [x, z] = path[i], c = Math.ceil(24 / STEP), a = Math.round((x - x0) / STEP), b = Math.round((z - z0) / STEP);
+  for (const { path, py, land, own } of routes) for (let i = 0; i < path.length; i++) if (land[i] && own[i]) {
+    if (i % 100 === 99) yield; const [x, z] = path[i], c = Math.ceil(24 / STEP), a = Math.round((x - x0) / STEP), b = Math.round((z - z0) / STEP);
     for (let q = b - c; q <= b + c; q++) for (let p = a - c; p <= a + c; p++) if (p >= 0 && q >= 0 && p < NX && q < NZ) { const d = Math.hypot(x0 + p * STEP - x, z0 + q * STEP - z), k = q * NX + p; if (d < RD[k]) { RD[k] = d; RY[k] = py[i] } }
   }
-  for (let k = 0; k < N; k++) if (RD[k] < 24 && IN[k] > -2.5) H[k] = lerp(H[k], RY[k], 1 - smooth((RD[k] - HALF - .5) / 17));
+  yield; for (let k = 0; k < N; k++) if (RD[k] < 24 && IN[k] > -2.5) H[k] = lerp(H[k], RY[k], 1 - smooth((RD[k] - HALF - .5) / 17));
   yield;
   // what the ground is made of
   const B = P.biome;
@@ -132,22 +180,23 @@ export function* build(P) {
     if (sl > .62) s = ROCK;
     if (RD[k] < HALF) s = ROAD;
     SF[k] = s;
-  } if (!(b & 15)) yield }
+  } if (!(b & 7)) yield }
 
-  const M = { ...P, x0, z0, NX, NZ, H, IN, SF, RD, py, land, decks: [], props: [], bins: new Map(), gaps: [] };
+  const M = { ...P, x0, z0, NX, NZ, H, IN, SF, RD, routes, py: routes[0].py, land: routes[0].land, gaps: routes[0].gaps, forms, decks: [], props: [], bins: new Map() }, known = [];
   // crossings: short gaps are left to the jump, wider ones get a ramp, and the widest (and a few others) a bridge
-  for (let i = 1; i < n - 1; i++) if (land[i - 1] && !land[i]) {
+  for (const { path, py, land, gaps } of routes) for (let i = 1, n = path.length; i < n - 1; i++) if (land[i - 1] && !land[i]) {
     let j = i; while (j < n && !land[j]) j++; if (j >= n) break;
     let e = i - 1, f = j; while (e > 0 && height(M, ...path[e]) < py[i - 1] - .45) e--; while (f < n - 1 && height(M, ...path[f]) < py[j] - .45) f++;
     const [ax, az] = path[e], [bx, bz] = path[f], w = Math.hypot(bx - ax, bz - az), ya = py[e], yb = py[f], yaw = Math.atan2(-(bx - ax), -(bz - az)), g = { from: e, to: f, w, how: 'jump' }, dx = (bx - ax) / w, dz = (bz - az) / w;
-    if (w > 27 || (w > 12 && r() < .17)) { g.how = 'bridge'; M.decks.push({ kind: 'bridge', x: (ax + bx) / 2, z: (az + bz) / 2, yaw, hw: 2.7, hl: w / 2 + 2.2, y0: ya + .12, y1: yb + .12 }) }
+    const same = known.find(o => Math.hypot(o.ax - ax, o.az - az) < 7 && Math.hypot(o.bx - bx, o.bz - bz) < 9); if (same) g.how = same.how;
+    else if (w > 27 || (w > 12 && r() < .17)) { g.how = 'bridge'; M.decks.push({ kind: 'bridge', x: (ax + bx) / 2, z: (az + bz) / 2, yaw, hw: 2.7, hl: w / 2 + 2.2, y0: ya + .12, y1: yb + .12 }) }
     else if (w > 13.5 || yb > ya + 1.2) { g.how = 'ramp'; const l = 11; M.decks.push({ kind: 'ramp', x: ax - dx * (l / 2 - 1), z: az - dz * (l / 2 - 1), yaw, hw: 3.6, hl: l / 2, y0: height(M, ax - dx * (l - 1), az - dz * (l - 1)) - .05, y1: ya + 1.5 + Math.max(0, w - 15) * .07 }) }
-    M.gaps.push(g); i = j;
+    if (!same) known.push({ ax, az, bx, bz, how: g.how }); gaps.push(g); i = j;
   }
   // more ramps, off the road: they fling you towards the extra islands
-  for (const q of isl.slice(P.main)) {
+  for (const q of isl.slice(P.roads)) {
     let p = null, d = 1e9; for (const m of isl) if (m !== q) { const e = Math.hypot(m.x - q.x, m.z - q.z) - m.r; if (e < d) { d = e; p = m } }
-    if (r() < .3) continue; const w = Math.hypot(q.x - p.x, q.z - p.z), dx = (q.x - p.x) / w, dz = (q.z - p.z) / w; let s = Math.max(0, p.r * .4); while (s < w && isAt(p.x + dx * s, p.z + dz * s)[0] > 2) s += 1.5;
+    if (r() < (P.kind === 'dots' ? .9 : .3)) continue; const w = Math.hypot(q.x - p.x, q.z - p.z), dx = (q.x - p.x) / w, dz = (q.z - p.z) / w; let s = Math.max(0, p.r * .4); while (s < w && isAt(p.x + dx * s, p.z + dz * s)[0] > 2) s += 1.5;
     const ex = p.x + dx * (s - 2), ez = p.z + dz * (s - 2), l = 10; if (RD[at(ex - dx * 5, ez - dz * 5)] < 9 || s < 9) continue;
     M.decks.push({ kind: 'ramp', x: ex - dx * (l / 2 - 1), z: ez - dz * (l / 2 - 1), yaw: Math.atan2(-dx, -dz), hw: 3.2, hl: l / 2, y0: height(M, ex - dx * (l - 1), ez - dz * (l - 1)) - .05, y1: height(M, ex, ez) + 1.9 });
   }
@@ -169,9 +218,9 @@ export function height(M, x, z) {
 // solid: [radius, height] at size 1; a house is a box [half width, half depth, height]
 const SOLID = { pine: [.55, 7], oak: [.6, 6], palm: [.45, 7], cactus: [.5, 3.4], dead: [.4, 4], rock: [1.15, 1.7], well: [1.2, 2.4], hay: [.85, 1.3], barrel: [.5, 1.2], pole: [.22, 7], snowman: [.8, 2.4] };
 export const BOXES = { house: [3.4, 2.8, 5.4], barn: [4.2, 5.4, 7], mill: [2.4, 2.4, 10], light: [2.1, 2.1, 14], tent: [1.7, 1.9, 2], tower: [1.8, 1.8, 8] };
-const TREES = { meadow: ['oak', 'oak', 'pine'], desert: ['cactus', 'cactus', 'dead'], snow: ['pine', 'pine', 'dead'], autumn: ['oak', 'pine', 'oak'], tropic: ['palm', 'palm', 'oak'] };
+const TREES = { meadow: ['oak', 'oak', 'pine'], desert: ['cactus', 'cactus', 'dead'], snow: ['pine', 'pine', 'dead'], autumn: ['oak', 'pine', 'oak'], tropic: ['palm', 'palm', 'oak'], dusk: ['oak', 'pine', 'dead'] };
 function* decorate(M, r, rnd, fbm) {
-  const { isl, path, props, biome } = M, take = [];
+  const { isl, props, biome } = M, take = [];
   const free = (x, z, rad, road = 7.5) => {
     const k = clamp(Math.round((z - M.z0) / STEP), 0, M.NZ - 1) * M.NX + clamp(Math.round((x - M.x0) / STEP), 0, M.NX - 1);
     if (M.IN[k] < 3 + rad || M.RD[k] < road + rad || Math.hypot(x, z) < 14 + rad || Math.hypot(x - M.goal.x, z - M.goal.z) < 13 + rad) return false;
@@ -190,7 +239,11 @@ function* decorate(M, r, rnd, fbm) {
   const flat = (x, z, s) => { let a = 1e9, b = -1e9; for (const [p, q] of [[0, 0], [s, s], [-s, s], [s, -s], [-s, -s]]) { const h = height(M, x + p, z + q); a = Math.min(a, h); b = Math.max(b, h) } return b - a };
   // every island gets a landmark; bigger ones get hamlets
   for (const i of isl) {
+    if (i.r < 30 && isl.length > 90 && r() < .6) continue;   // on extreme maps most tiny islands stay clear to drive on
     const want = Math.max(1, Math.round(i.r * i.r / 520)), first = i.r > 40 ? pickOne(r, ['mill', 'barn', 'house', 'tower']) : pickOne(r, ['house', 'light', 'tent', 'tower', 'house']);
+    // packed little towns on some of the big ones
+    let town = null; if (i.r > 85 && r() < .7) for (let q = 0; q < 24 && !town; q++) { const a = rnd(0, 6.283), d = Math.sqrt(r()) * i.r * .7, x = i.x + Math.cos(a) * d, z = i.z + Math.sin(a) * d; if (flat(x, z, 14) < 7 && height(M, x, z) > 1.5) town = { x, z, a: rnd(0, 1.57) } }
+    if (town) for (let u = -4; u <= 4; u++) for (let v = -4; v <= 4; v++) { if (u * u + v * v > 17 || r() < .16) continue; const X = u * 11.5 + rnd(-1, 1), Z = v * 10 + rnd(-1, 1), x = town.x + X * Math.cos(town.a) + Z * Math.sin(town.a), z = town.z - X * Math.sin(town.a) + Z * Math.cos(town.a); if (!free(x, z, 3.9, 4) || flat(x, z, 3.4) > 3.4) continue; const p = put('house', x, z, rnd(.85, 1), town.a + (r() * 4 | 0) * Math.PI / 2); p.y = Math.min(p.y, height(M, x + 3, z + 3), height(M, x - 3, z - 3), height(M, x + 3, z - 3), height(M, x - 3, z + 3)); solid(p) }
     for (let t = 0, got = 0; t < want * 14 && got < want; t++) {
       const kind = got ? pickOne(r, biome === 'desert' ? ['house', 'tent', 'tower', 'house'] : ['house', 'house', 'house', 'barn', 'tent']) : first, b = BOXES[kind], R = Math.hypot(b[0], b[1]), a = rnd(0, 6.283), d = Math.sqrt(r()) * i.r * .9, x = i.x + Math.cos(a) * d, z = i.z + Math.sin(a) * d;
       if (!free(x, z, R, 5.5) || flat(x, z, b[0]) > 2.6) continue;
@@ -202,24 +255,23 @@ function* decorate(M, r, rnd, fbm) {
   }
   // woods and rocks, thicker in some places than others
   for (const i of isl) {
-    const area = 3.14 * i.r * i.r, nT = area / 95;
-    for (let t = 0; t < nT; t++) {
+    const area = 3.14 * i.r * i.r, nT = area / (isl.length > 90 && i.r < 30 ? 260 : 95);
+    for (let t = 0; t < nT; t++) { if (t % 60 === 59) yield;
       const a = rnd(0, 6.283), d = Math.sqrt(r()) * i.r * 1.05, x = i.x + Math.cos(a) * d, z = i.z + Math.sin(a) * d, w = fbm(x * .03 + 200, z * .03 + 90, 2);
       if (w < .43 && r() < .7) continue; if (!free(x, z, 1.1, 6.5)) continue;
       const k = r() < .16 ? 'rock' : pickOne(r, TREES[biome]); solid(put(k, x, z, k === 'rock' ? rnd(.6, 2) : rnd(.75, 1.4)));
     }
     // ground cover: nothing here can be bumped into
-    const cover = { meadow: ['grass', 'grass', 'flowers', 'lavender', 'mushroom', 'bush', 'reeds'], desert: ['grass', 'pebbles', 'pebbles', 'bush', 'bones', 'flowers'], snow: ['pebbles', 'grass', 'bush', 'reeds', 'stump'], autumn: ['grass', 'mushroom', 'mushroom', 'leaves', 'bush', 'stump', 'flowers'], tropic: ['grass', 'flowers', 'fern', 'fern', 'shell', 'bush', 'flowers'] }[biome];
-    for (let t = 0, nC = area / (i.r > 90 ? 22 : 13); t < nC; t++) {
+    const cover = { meadow: ['grass', 'grass', 'flowers', 'lavender', 'mushroom', 'bush', 'reeds'], desert: ['grass', 'pebbles', 'pebbles', 'bush', 'bones', 'flowers'], snow: ['pebbles', 'grass', 'bush', 'reeds', 'stump'], autumn: ['grass', 'mushroom', 'mushroom', 'leaves', 'bush', 'stump', 'flowers'], tropic: ['grass', 'flowers', 'fern', 'fern', 'shell', 'bush', 'flowers'], dusk: ['grass', 'mushroom', 'mushroom', 'lavender', 'bush', 'pebbles'] }[biome];
+    for (let t = 0, nC = area / (i.r > 90 ? 22 : 13); t < nC; t++) { if (t % 250 === 249) yield;
       const a = rnd(0, 6.283), d = Math.sqrt(r()) * i.r * 1.08; let x = i.x + Math.cos(a) * d, z = i.z + Math.sin(a) * d; const kk = clamp(Math.round((z - M.z0) / STEP), 0, M.NZ - 1) * M.NX + clamp(Math.round((x - M.x0) / STEP), 0, M.NX - 1);
       if (M.IN[kk] < 1.5 || M.RD[kk] < 5.6) continue; const k = pickOne(r, cover); put(k, x, z, rnd(.7, 1.35)); if (r() < .5) put(k, x + rnd(-1.6, 1.6), z + rnd(-1.6, 1.6), rnd(.6, 1.1));
     }
     yield;
   }
   // along the road: poles with lamps, fences, signs, stones
-  const n = path.length;
-  for (let i = 8; i < n - 6; i++) if (M.land[i] && M.land[i - 5] && M.land[Math.min(n - 1, i + 5)]) {
-    const [x, z] = path[i], dx = path[i + 1][0] - x, dz = path[i + 1][1] - z, l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l, yaw = Math.atan2(-dx, -dz), side = (i / 40 | 0) % 2 ? 1 : -1;
+  for (const { path, land, own } of M.routes) for (let i = 8, n = path.length; i < n - 6; i++) if (land[i] && own[i] && land[i - 5] && land[Math.min(n - 1, i + 5)]) {
+    if (i % 40 === 0) yield; const [x, z] = path[i], dx = path[i + 1][0] - x, dz = path[i + 1][1] - z, l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l, yaw = Math.atan2(-dx, -dz), side = (i / 40 | 0) % 2 ? 1 : -1;
     if (i % 17 === 0) { const X = x + nx * side * 7.2, Z = z + nz * side * 7.2; if (free(X, Z, .3, 6)) solid(put('pole', X, Z, 1, yaw + (side > 0 ? 0 : Math.PI))) }
     else if (i % 2 === 0 && (i / 26 | 0) % 3 === 1) { const X = x - nx * side * 6.8, Z = z - nz * side * 6.8; if (free(X, Z, .2, 5.6)) put('fence', X, Z, 1, yaw) }
     if (i % 5 === 0) { const s = r() < .5 ? 1 : -1, X = x + nx * s * rnd(5.4, 7), Z = z + nz * s * rnd(5.4, 7); if (height(M, X, Z) > 1.5) put(pickOne(r, ['pebbles', 'grass', 'flowers', 'grass']), X, Z, rnd(.7, 1.2)) }
@@ -231,7 +283,7 @@ const pickOne = (r, a) => a[r() * a.length | 0];
 
 // ---------- the car ----------
 // A springy box on four wheels. x right, y up, z back; it drives towards -z. One jump, ready again the moment anything touches the ground.
-const G = 24, REST = .5, WR = .58, WX = 1.02, WY = -.3, WZ = 1.42, KS = 46, CS = 4.1;
+const G = 24, REST = .5, WR = .58, WX = 1.02, WY = -.3, WZ = 1.42, KS = 44, CS = 6.6;
 const WHEELS = [[-WX, -WZ], [WX, -WZ], [-WX, WZ], [WX, WZ]];
 const CORNERS = []; for (const x of [-.95, .95]) for (const y of [-.42, 1.02]) for (const z of [-2, 2]) CORNERS.push([x, y, z * (y > 0 ? .62 : 1)]);
 export const JUMP = 10.2, VMAX = 36;
@@ -276,7 +328,7 @@ export function step(c, inp, M) {
     c.on++; c.comp[i] = Math.min(comp, REST + .1); c.surf = g.s; const feel = FEEL[g.s], { nx, ny, nz } = g;
     // where the tyre touches, and how that point moves
     const rx = px - m01 * l, ry = py - m11 * l, rz = pz - m21 * l, ux = c.vx + c.wy * rz - c.wz * ry, uy = c.vy + c.wz * rx - c.wx * rz, uz = c.vz + c.wx * ry - c.wy * rx, vn = ux * nx + uy * ny + uz * nz;
-    let N = KS * comp - CS * vn * (vn > 0 ? .75 : 1) + (comp > .42 ? (comp - .42) * 220 : 0); if (N < 0) N = 0; if (N > 90) N = 90;
+    let N = KS * comp - CS * vn * (vn > 0 ? 1.15 : .8) + (comp > .42 ? (comp - .42) * 130 : 0); if (N < 0) N = 0; if (N > 90) N = 90;
     push(px, py, pz, nx * N, ny * N, nz * N);
     // forwards and sideways along the ground
     let hx = -m02, hy = -m12, hz = -m22; if (i < 2) { const X = m00 * sn, Y = m10 * sn, Z = m20 * sn; hx = hx * cs + X; hy = hy * cs + Y; hz = hz * cs + Z }
@@ -300,9 +352,11 @@ export function step(c, inp, M) {
   for (const p of CORNERS) {
     const px = m00 * p[0] + m01 * p[1] + m02 * p[2], py = m10 * p[0] + m11 * p[1] + m12 * p[2], pz = m20 * p[0] + m21 * p[1] + m22 * p[2], g = ground(M, c.x + px, c.y + py + .3, c.z + pz), pen = (g.y - c.y - py) * g.ny; if (pen <= 0) continue;
     c.touch = true; const ux = c.vx + c.wy * pz - c.wz * py, uy = c.vy + c.wz * px - c.wx * pz, uz = c.vz + c.wx * py - c.wy * px, { nx, ny, nz } = g, vn = ux * nx + uy * ny + uz * nz; if (-vn > imp) imp = -vn;
-    const N = Math.max(0, Math.min(pen, .5) * 260 - vn * 11), tX = ux - vn * nx, tY = uy - vn * ny, tZ = uz - vn * nz, tl = Math.sqrt(tX * tX + tY * tY + tZ * tZ) || 1, f = Math.min(N * .35, tl * 8) / tl; push(px, py, pz, nx * N - tX * f, ny * N - tY * f, nz * N - tZ * f);
+    const N = Math.max(0, Math.min(pen, .5) * 200 - vn * (vn > 0 ? 22 : 13)), tX = ux - vn * nx, tY = uy - vn * ny, tZ = uz - vn * nz, tl = Math.sqrt(tX * tX + tY * tY + tZ * tZ) || 1, f = Math.min(N * .35, tl * 8) / tl; push(px, py, pz, nx * N - tX * f, ny * N - tY * f, nz * N - tZ * f);
   }
   if (c.on) c.touch = true;
+  // wheels down: soak up leftover rocking and rolling, so a landing settles instead of bucking
+  if (c.on) { const sp = c.wx * m01 + c.wy * m11 + c.wz * m21, k = c.on * .85; tx -= (c.wx - sp * m01) * k; ty -= (c.wy - sp * m11) * k; tz -= (c.wz - sp * m21) * k }
   // one jump: it's ready again as soon as anything touches the ground, but the car has to have left the ground first
   if (!c.touch) c.left = true; else if (c.left || c.t - c.jt > TPS * .3) c.can = true;
   if (!c.on) { // in the air: Q and E tilt, steering turns, gas and brake nudge the nose, and it slowly levels itself
@@ -341,20 +395,24 @@ export function step(c, inp, M) {
 }
 
 // ---------- Inky at the wheel: follows the road, to prove a map can be finished and to give everyone a ghost to race ----------
-export function driver(M) {
-  const { path, land } = M, n = path.length; let at = 0;
-  const jumps = M.gaps.filter(g => g.how !== 'bridge'), cur = new Float32Array(n), top = new Float32Array(n);
-  for (let i = 6; i < n - 6; i++) { const a = Math.atan2(path[i][0] - path[i - 6][0], path[i][1] - path[i - 6][1]), b = Math.atan2(path[i + 6][0] - path[i][0], path[i + 6][1] - path[i][1]); let d = Math.abs(a - b); if (d > Math.PI) d = 2 * Math.PI - d; cur[i] = d / 9; if (land[i - 6] && land[i + 6]) top[i] = Math.max(0, (2 * M.py[i] - M.py[i - 6] - M.py[i + 6]) / 81) }
+// styles: [how far ahead it looks, how fast it takes corners, how late it jumps]
+const STYLES = [[.32, 15, .07], [.24, 10, .05], [.4, 12, .1], [.2, 7, .03], [.28, 20, .12], [.34, 6, .07]];
+export function driver(M, R = M.routes[0], [AHEAD, CORNER, EARLY] = STYLES[0]) {
+  const { path, land } = R, n = path.length; let at = 0;
+  const jumps = R.gaps.filter(g => g.how !== 'bridge'), cur = new Float32Array(n), top = new Float32Array(n);
+  for (let i = 6; i < n - 6; i++) { const a = Math.atan2(path[i][0] - path[i - 6][0], path[i][1] - path[i - 6][1]), b = Math.atan2(path[i + 6][0] - path[i][0], path[i + 6][1] - path[i][1]); let d = Math.abs(a - b); if (d > Math.PI) d = 2 * Math.PI - d; cur[i] = d / 9; if (land[i - 6] && land[i + 6]) top[i] = Math.max(0, (2 * R.py[i] - R.py[i - 6] - R.py[i + 6]) / 81) }
   return c => {
     let best = 1e9; for (let i = Math.max(0, at - 5); i < Math.min(n, at + 40); i++) { const d = Math.hypot(path[i][0] - c.x, path[i][1] - c.z); if (d < best) { best = d; at = i } }
-    const v = Math.hypot(c.vx, c.vz), look = Math.min(n - 1, at + Math.round((6 + v * .32) / 1.5)), dx = path[look][0] - c.x, dz = path[look][1] - c.z, fx = -2 * (c.qx * c.qz + c.qy * c.qw), fz = -(1 - 2 * (c.qx * c.qx + c.qy * c.qy));
+    const v = Math.hypot(c.vx, c.vz), look = Math.min(n - 1, at + Math.round((6 + v * AHEAD) / 1.5)), dx = path[look][0] - c.x, dz = path[look][1] - c.z, fx = -2 * (c.qx * c.qz + c.qy * c.qw), fz = -(1 - 2 * (c.qx * c.qx + c.qy * c.qy));
     let a = Math.atan2(dx, dz) - Math.atan2(fx, fz); while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI;
-    let want = 40; for (let i = at; i < Math.min(n, at + 34); i++) { const k = cur[i], h = top[i]; if (h > .004) want = Math.min(want, Math.sqrt(24 / (h + k * 1.5) + Math.max(0, i - at - 2) * 1.5 * 14)); if (k > .004) want = Math.min(want, Math.sqrt(15 / k + Math.max(0, i - at - 4) * 1.5 * 16)) }
-    let jump = false; const j = jumps.find(g => g.to > at); if (j) { const d = (j.from - at) * 1.5; if (d < 30 && at <= j.from + 1) want = Math.max(want, 17); if (d <= Math.max(1.5, v * .07) && at >= j.from - 4 && c.on) jump = true }
+    let want = 40; for (let i = at; i < Math.min(n, at + 34); i++) { const k = cur[i], h = top[i]; if (h > .004) want = Math.min(want, Math.sqrt(24 / (h + k * 1.5) + Math.max(0, i - at - 2) * 1.5 * 14)); if (k > .004) want = Math.min(want, Math.sqrt(CORNER / k + Math.max(0, i - at - 4) * 1.5 * 16)) }
+    let jump = false; const j = jumps.find(g => g.to > at); if (j) { const d = (j.from - at) * 1.5; if (d < 30 && at <= j.from + 1) want = Math.max(want, 17); if (d <= Math.max(1.5, v * EARLY) && at >= j.from - 4 && c.on) jump = true }
     return { gas: v < want - 1 ? 1 : v > want + 3 ? -1 : .3, steer: clamp(-a * 2.6, -1, 1), tilt: 0, jump, slide: false };
   };
 }
-export function drive(M, max = TPS * 200) { const c = newCar(M), d = driver(M), log = []; while (!c.done && !c.wet && c.t < max) { if (c.t % GHOST_EVERY === 0) snap(c, log); step(c, d(c), M) } snap(c, log); return { t: c.t, done: c.done, wet: c.wet, x: c.x, z: c.z, ghost: log } }
+// a generator too: Inky's drive is worked out a little at a time
+export function* driving(M, R = M.routes[0], max = TPS * 200, styles = STYLES.length) { let r; for (const st of STYLES.slice(0, styles)) { const c = newCar(M), d = driver(M, R, st), log = []; while (!c.done && !c.wet && c.t < max) { if (c.t % GHOST_EVERY === 0) snap(c, log); step(c, d(c), M); if (c.t % 240 === 0) yield } snap(c, log); r = { t: c.t, done: c.done, wet: c.wet, x: c.x, z: c.z, ghost: log }; if (c.done) break } return r }
+export function drive(M, R, max) { const g = driving(M, R, max); let q; do q = g.next(); while (!q.done); return q.value }
 
 // ---------- ghosts: x, y, z and the way it's turned, five small numbers a snapshot ----------
 export function snap(c, log) { const s = c.qw < 0 ? -1 : 1, b = v => Math.round(v * s * 127) & 255; log.push(clamp(Math.round(c.x * 16), -32767, 32767), clamp(Math.round(c.y * 64), -32767, 32767), clamp(Math.round(c.z * 16), -32767, 32767), (b(c.qx) | b(c.qy) << 8) << 16 >> 16, (b(c.qz) | b(c.qw) << 8) << 16 >> 16) }
@@ -369,6 +427,10 @@ export function plausible(g, t, goal) {
 // ---------- which version of a day's map is used: worked out beforehand by tools/hopper-days.mjs, so every map is known to be finishable ----------
 // each day is [version digit][Inky's time in tenths of a second, 3 characters, base 36]
 export const DAY0 = '2026-12-21';
-export const DAYS = '20lk111x00oc10bh00fs00k300g210c100qs00ea10jf00gl10ha00hh10pg00h800tb00m300uz10nl10np00eq00pp00b400cw00na00o000yo10jj10h800n110mv00ks00t900kk10fm00oj00ji00xy00li00sl00wy00xr10nt30iz00r410xh20he00gy00tc10rb00ff00gy20f300x100dz20s100jw10wb00ej10kr00wx00jd20jl30il10zd10s900qg00c800hi10ed00d8111q00fa00w700m500y300jk00q110rm00l200jq00os00c000j900mb00ej00zb20h100qf00ss00kl10l600ty00v700ic00xh00ct10cx10j6011d10f5116g20wh00sx00sy00iv00kp00oo00fm00h400d000h800iz00it10e910lb20rc20v600jq20oi00lz00k300g640cr20s000cs00p210t200fa10n900j500o400re00d110cj20gm30oy00ap10yo20r500h600y900ne00ro00lr10tt00qt00pc00ie10dv00s900eu10es00n500m500p700hl10l610cm00fa10qw00rf10pd10f910oz00fj10f300vq011f00yh20xn10pz00nl00xu10fm00jf00wa00nu00p310o6312500n700i900hh00s020io00ni00wu00f300os10k810oj10s920h500ks10dx20jd10hz10ud00ou00qz20v200tt00d900d300va10x820dw10h010s510nl00g310n600rq00n900q900mq40rp00qs00m300la00t100ik00oa00xh00dm10cr00ry00ur00c500sa00i520x320yc00xb00hq010r00ep10uk10dx00rp20ot10fu00gk00om00ia00yg10nt20ee10su20ej00dz20k900p530j900c400sh00dl00bn10qi20wc20p600nw00t510xx00ln00ju00hs10g320ux10ne00uy10i400bk10l400l900sd00qo20gu00g910o700jo10i5114d10tf00kr00gm40i300xa00r100vr00e810gl00qn012800v300vt10yu10rv00bp10rr10jj00mg10gu20gh10zo00ff10wt00ol00en10h300dj10ia00gd00ov00o700l330rx00w100ep00xe00uw00xb00f6010600h500yf00iz00ju00y710ge10gc20jj10u500w310bk10uf20m510g500fp10nj00tj00u800my00fo00hc00fe00na00jt00pj00wm10rg20uw00n400lm00zm10fr00q720rt00np00kh00uj00fu00u800i500m200bt00qq10q000v400cd10hi110200l500f700x000pb00pd10ol00eq00wi00tj40ed20us00kf00e000tl00lf00s300y100ht10j420l410gk10c500rq00p310em00n700zl00gk10se00p600mq00c810oi00bg00m600mp00gs00dv00fp10b600pl00j420vs00g000h600du00ui00dq00ez00d130rm00i120k400p000fe10k800gd10yg10vg00nk10li00fo00sm00t300wj00gl00vk10l2310i00t600d8211600oi00ji50ut00ff20ff10n000wy00em013800nx30i100hk00rj00ih00vt10zw00u430x800xe10nw00hl10f020da00yt00ut10kl20zw00l900qa00v250s110q310d900kg00q300fc00vp00fr00k000pg00ph00tm10fo00xj00m600pk20gj30pk00el00xs00gk010n00vv10kz00eb10tx00v400jx00dg00v310j7010s00c700qb00tb00t200rz20vm00sl10qh012j50vi30dy10vc00h200tt00r120qs00u220f610r310ze00h200h9010w00eb00bt00ki10co00tr00qo00t200ny00ow10oz00v210xf00mm00ik212r00js00cr10fz20wv40by00tm00d220l200fp00o900sh10r920nd00ph00p000pn010d00ds00kn211l00fw00ow10ib10eo00fx20k000nh00zc10no00d010mq10y200gt20bk20le00o4012800xg00jd00ll00nw30ug00qk00k100p500l3010e00xz210810pr211d00vl00le00ug00lp00hc00e930sk00r000g100xx00dd10oo20kk00o200v000uu00fi00gb00z600ki00yd00v720hc00ua20qe00fg00ip10md10ws20yh00lp40e100mi00h9011d00hx00gq00vr00c200tt00pr00zp10hr00ll10uy10k600cw00k200jw20m910lt00jp00ql20gq00ww00nq00uc00oi00ud00rj012820kd00nv00x200gt00d610fg10ws10pa10ml00jv00sl00e000mk00eu00np10q800yk00hi00th00xx00bg00ct10h400e700na00os10oz00g910lp00qk00i010wa10gi00wf113210yu016e00bo00qo00vn00ne00ib00u400br10lr00lj00is10g300by00ro00eg00sg00ze20m620bi00b800cw10wj10fu00j620rd00bx40f500fy00u700p900qd00k310g910l300ge00sn10kr00p600yg00e910wg10s200lp10cs00e300tu00gt10fo00uu00qp011910d100qr00da30e300q500yv00ok00el00f710jk10dr00ji00ol10q400k800kh00fn00f400fg00nu012k00fd20r200sr00j410rj10hi10ic00fa00ms00m520bb00ey00j500mi10tf00fo10ui10na00mw10kk10ft10rs10hq10te00tu00qn012200e800mh00l300cs010s00pk10vk00hi00f210py00lu00ul10wi00vn00ju00dv00cr00ut00vp00dj00ha10jl00p200yp00z710rx00qp20dr00ws00ch00e200gi10db20qa214n20de10fw10bk20m400nx10io00i500ui00il00mn10qc10tu00h720mk20bt00n800xc00wc30i500si00w100uy10ob00rb20mt00ha10he50na00uy60z900bc10tb00gr10n100j950gd00pq00yx10ds00dh00v700qj00gz00hl10m000o300rf00jv00nq00gl00b500wr00d720w220jv10ec10h210uw10c410ku00qn10ko00i600xe00oj00ol20dd00j400fe00gt00s6112r00rh30m000pu00um00e900j100qb10r300ec00sw10x800y500mk015c10qe00de00ez10bx310n00dh00j800h710yq00hn60ql10qv00mv00lp10mt00sd00p000yb00nw00qc00lr00ql30t520ow10k100bg00fr00mg00e020e300wy00u320qc20l1118p20np00c800e300fm10i4016z30ry10p300nf00r000tt00na20i300q600q6012d10o030i500p200jo00hw10g310b030dk00hr00q300hl00i610qd10t910wi10k300yh00kb00kf00j910jf00kv00qn00ei00n800jv00fb10cn00hm00jf00fa00e0011p30jh00sk10dc10f700jm00k200le00k300no00eb20dt00z900rc20gv111c00nz00kg00sj10fu00wb10py00al10b330nd20fk10l400rw30vr00cf10jh00co00j220d500cn00fz00iy00ct10zz20fx20zr00b500go10o110fs00v510sm010u00yu00an10jh10qm20cz00pc00e020mr10is00f300u500ie00l900mq00wu011530w910gd00r900ke00op213l00cm20ex00q300iw00u800cn00d120fc00al10lw10uj00s700ib00k840xj00x300vv00dh00n100f700o800ok10ne10dq30l130it00jn00ph00o800gp00ph30if10ea00w210m900ib30w000tt00rz00pa00ri00l220mg00en00j200q200i210dn20wd30cq00xb010z00l010z500pc00v500mw00km00el00n640xn00l100mf20yc00kq10go00pq00eo00sy00q400iy10cx00um20ey00gb00go00p4212c00do00eh00gz10w010v600p410l600l730ce00l200dg00s700kn00e300l810xw00dn00om00fh00yl20kg20jb00db00hu00de00eu00n500lc00cp10fg10gi00tp10ls00f500qw10mx10oy10gm00zu10fr311t00tc00gz00cl00dj00ta10ei214i00cr00zi00s710rn00fk10i1010800t000y400x600gf20hr20g400lm00m400mm20kz00ko00bb00k610sq00m320mh10pc109j00gf10th00ks00os10dc00nn40i530kc00io10md40he00d2014d00nf00s300zb00ia00dr40se00fe00ct00w5212630p220ru10np10kz00y600hr20m120b820s3015800tx00o210h500we010d116a20ny10eu00mu00sa00hr30ia00n100n000fm00hm00p020o900wd10w310si00dt10q600l800fm00qz10t800dq00qi00d410nv00nx00dv00g210g000oc10sv10nq30j200p400qk00js00x300kj00no20yg00m010dz00vz00i3013n10dz00wz00hq00sy30h700sb10vr20yu00kc10ft00nl00jw10wy20e700jn00i400wx30vp10w020o400hm10x000el00uy20gc00g810gn20o010u400h300r220hy015610hk00ra00wf10id00i920e010dl00hx00di00ww00gt00ce00lq00vu10fp00nw00sy00l510r550xz00f200xy50dm00i900i910ki10e000wu10fy10jc00tj00e220rd10im00rr00yl00hi20e9313r00lc20ha00x100kw10fi00b000qn10lr10ic00d410m740fn20um20hu10fv00xv10tb00h210em10co10aw00nw00xk00o600fn10e800ri20cx10dg10lt00j220f010wr20vf10ij00lq20s210mk00ca10hq00wm011o00p1015b10v700hc00xx00i420zh20km00l300e400tb10ef00u300ds10bv20ms00qr00xq00zr10um110o30vv10ga00tf00cj00fb00ve40sa00mm00gs10pb40qi00ts00kp00y800v220x110b620l000e000xr00xf20o900oa00io00fz00l600os10wz00sa010a00r600mb00g800fz20z010f020gw10e010uj20xi00f110ea00r900dz30ne00qd00wp00k2111m00of10va00ln00ek00ca20qw00cm00ke00i100tx00rw30u400pp60d000ej00k800hi20e400gl10mk00yu10oz00b420mp10lf00bu00pv00te00n600qm00fy00zr00nc00qc10dj10i700ks00kn10t500y200rx00f420qi10ju00fz111200gy00i800do00u710kx10gv00rp00rt00qn10wn00kt00jl00i510ip00uk00m730u300pr00kc10zl10k200bb010n00ny00cw00vh210j00u820uk00lc00v500fo10eq10o720b200ur00fx00y940k300vg00qu00st00iw00gt00af00oa10vr00yq20pr00ip10yq00ft20ka10gj00ps00hv00dg00s800r600wq012f00pu00cp00ge00fe10q400ev00ct00iy014x10k500t400ie10lz112y00mh20w200gv10gi00p400dj00wp00mf00co10xz00p600my00ib10lx00cz00gn10nz00q110wz00gc00ig00fz10i420n300rk10gk00nc10s540hi00w000z300p900pl00lu10yi00m900g300ha00fx00e5410j00j800co10oe10j8011z00ea00lg30ua00e300dn00g500lm00i530rf00kj10fj10n310f600wf10vp30st10l210ju00k000dc00z010rh10ed00ly00bx00ub00gf00wj00e230i900g000eb30qp10du00va10le00n700uj00tx210b00y700zo20qe00kl00df00ij20kd00v100ci00cy00nb10le00w500eh00gv00vc00g910ls00mr00kn10jg00oo00cp20yf00pf00go10f400ee10lw00k700th00h210tc00rl00ne00gq00r700ll20lc10vz00h900j520vn10hd00ff00h900lu00ud00ym00nw00z810vx10xb00qh10t200u5010400un00t020bw10vr00pw20p800v000vx00m900d810oi00lv00xn10z130he00e400q600ua10xq00do50u600lk00ot00rq10iw10fh10qr10bc00pj10ed00tc00mf20x4012y00wk20nc00qe10gx00tc114900k100tv00q100h800tn00xt00lx00nv00uu10f220d220el00hf00pw10et00jd00hu00ly10bv00v810de10d300sg10ue00jo00p000i100fj00zc111v10qc00n100fw00h300mu10ew';
+export const DAYS = '00lya0c010l000j400fq00jl30fp10bv00rzk0kc10jj80hv30t520ul10o800ff10ht00mm80rs10n200fy40mg30tk30vj60j420t320gg10l210i100ew00im010y30it40en00gh10g820q440kx10ae00k520uk60wp20jv10po30kw00q100f320fn00hj20df20d700f900gl00qh10gy00d610jd20lw00nd20ej20cn00ud30zo00mj10sq20gv20em00q410fr30nz10ec10i730ew00f010ey00mj40k400k780fa20hv60op30og20cq00ce30n730ln00bg60od00p730n800tv00kc00bz00qt10hk20ve10nh00dc00m100e760ef60as20l730e140hm10yv00ks10ft00n800dv10h300cr00gf10pp00i500od00vi00fj00h310wk50jy30p500iw00gq10fm40ie00c130oa00qm10bv20br00hs10mo60ty20f530un00a030q710fi30ff20rx00hb20qo20lh30i820ss10qy70ri30hm30n010d900qy30k320hv00kg00mq00on50ir20o310cya0kw40f430fe60ue10ef90p820r600wb60dg00y310ev30rr30mt10ct40fh00cr10jj10c410gq00ow20ut00cr00nf20fk20bz00ql40hx00oh00vv00e320jj20dx10nl40i910gw00lb00l020hg00q120ll00na50rj00t120mq00da00do10ii00ei30po10g340wo30mq20f800qi10cg00mw10tv00fu00ny90h7a0rp10jj20ob40tk40cj20kl40pg40qm20kt30qy00c010gy30e000ou90fv00vl00ht30uy00dc60qr10d520j910sk20ko00en00nz00eu20w020fj10ba10qa00f430dve0mx40in20nh10up50fs00db30di50bn00mg10n900n950eu30rw00m800jj30w920fr70sl10n650lr20x500bm30lk00jb90d000qt30hw00gw10kv10r440gn60io00n810mw00g120jka0fc00oz00w200e710h810oe30vp60qw00w140kg10s020rt10pg10ir00o420im00th40ek90px20xi50je00ej00ig30xl30kw00ec60n400p310iq30u710nj10ke20d400mu10os00ds10q000hf40h160jv10q850gl30od50qx70fn30bu10fb10cv00ct00u600e700fp00v230fi10lb10op00hj00hk00cu30h600hy00sh90me10tk20sp40pu00jd00vs10fa30t100hx30kj00l000ug40dr00sy00iv00il00dp10mx10oe10nj20ne00q520py80ul70ls10p210o700oc20bm00co20jk00uu20ge00ep00k300cg40pd00lw20nu00v000fi10g410dr20mg30ih00pq10sr70lk00tf10n600gc20s900od10bc00cb00ug00c800lv00mv10g600c120il00ru10dk10fg00dn00h010gz00eb60k730oe00ei10st30ln00ek40g320f900ez90e330tz20kk00q600lb10kf30c400nq00uo00sy00dq30jh10kt00of20us30mpe0i100ol00jt00o700fl10b400jr40ni60f7010l30pz80ju00i030dd10qx20pk10us10ca40wp10nc70gz10ei10co60f840mb00v100m340or00l500nx00w600ct00su10at00js20h900fk00s520p510md20p120nm10id20ph20mp10oa00ne00xx70p930cc00wf20hn10qs40qg00jd50pw40fg30rk20e700dj00ti10hc10qh00c520iu20ox30gn10e230ds20z110rl00pk60xr00ih50nq00ey00sx20pf20pc00uu30hm10pz50rv00gg20ej60rd20td00bx70la10cd30qq00s640iy40ko00o010pd20mn40t210no50dj10dr10s230mv10h340ev00g130l020c220la20rd00nu00sm20bw20im20d360rz10lc40t230mg30dj50fr00cd10vn10ed00et00g720km00mn30d610lc20f830uq20gr10jv30c010dd00l470jcc0jq20rt00ja00o040k000rw00hk40ld70j230l550he40gt30o670c030hq00lt30hu10j210ay50fq10hx00m900fo20dz00dd40pf20iw50ya10mhb0vn10cy40rq30no60kb00ts00wf20hv00p740ex30ok10rz00ge50np40h860h950d830if00gz60hg20hmc0gl10lm00dx20br10k120ny00iy10pi20ju50qf20fs20kq50x190dl20ot10bz10pq70dt20et10s640n120ng10dj10l910tp10ht00j120cs00h410fw20mk40fu10m070qf20cq30n300e000nr00gb00m600h000vh00fz30g140gx00bz00b410ha20hs10e1c0nk10pd10ol40h130rc10st70l210gx10id30dl40gp00sq00crd0en30rt20iw10hy80ei10eq10kt10dc00im10g610j220u110ez00qj40l910ip00uf30q710js20ng20rl10hi00jn10bp20vd20bz00uvb0r320fw00jr20ty10hw00es20r710mo30ei20d410v510vb00q330k810bx10do20ue30pm10fg60q200q010jn10e620bf00dx00k500oj50tb00rm40d930ih10l100wy00jp10ja10s500ky00ib00fi10px20ii10qh00ow00gda0hj50ie30hzc0dr10ig10im60qn10id20op30v200fb30l610g940hp00fc30ac10i110cr10kh10et20oh00sf20ss20h300mw40m120h400lr70do00cl10g300om30lu10qy10ge90e4b0nv10iv40lu10oq30oo40n610jb90lo10lq00d840ad10ix60i310kc40qo10pf20ib00tx10l700dg10nf20p720de30ga00tp40d210g520ej30ck00ob30oj00i710j230gz00mdg0lm00oc00ez60oy30kj10g310iw30lp40n440s810d730ev00h020jf20ll00gc20f930jb10ig00eu00bs20cr00gp10km30e810hz30dk20ix00jf00cz00x500od00gn10e120lm00ms10rh00lb10l500gb00ca30pf30g680oq00hq20hn00s620cn10cm10j610k210hr00lg20oz10p850mf00pd00i910kj00g620ij40np00ph50ee80rq50f900d200kr40rx00tl00d6a0rx40g020gt20gn30h700hc00e300fb00y400m310hy10p300dz40im00i600ih10o700jq40n010nx60lw00gz20d600q000q500lk20qv40g220p800mg00ca00e980rz10je20h610ru00xs00h600tj00u4e0bp90fs90nt00fb20ew10rx20k640fq00n240kw20g260s020h610iu00pr10ib10nb40ct00plb0m210bs00pp10b160oy00jo30mxf0uo10ly10mk40ly10yc00wa10dk70lz00k510na20ry00jq10gp00fk10sw00kt00d8011s00eqa0sf00fa00f320dp10lo10qb10cg00tc70el00l700mw30h430tl00dz00v820h710dc40di00qo00oc00jp00og10en30h200wp00bm40kx10ln60hna0m050f840jj70hf30kh00cf00g720f300db10jh30dz00c180t820dw20wo30bg00ex00p240ji10f200pq40rv00tz50cx10j020hq20cy10o6c0cz50m360js60eo00u500e000jc60m430gv10gp20cz00mq00rx00is30lm90yq10vw20fi10c800ha70g200d820r020h020n230tq00e510ni20jz00jpa0dg20bq30it10lq00pb00ey00o730ki60jd10dn20l550nr50ku00pr00l360do20gu50g300ff20b800lu60ml10me30fh00rb10p500r900l700jl00ew40kx80qs00hz10c400bf40i140fg90cy10b700gi00od20dm20ce10gq00fa10hx30s530pm00ml10da00kr20m700ml20rf10o810cb00i510cr80i800vm00gg00ez00jc10lr00d830dj30k430fz50cv00oy30gm00ko00sz70nc00fb10jk10bq00d440v910vx00dx20es30kt20ir50wl00j300ec10o540df20oc00p410ik00bc30g090gp10dt00w630il40qc00v370j500so10ee20rd00wf10qp10iw00ce30o010jp30el50na00cta0hl10n510rc80nt10gv30gr20ce40mb20q300dk10u200id10do00nr00lg10vt00l220i710nd30hu00kz10km40c4109c10qt20di30gt00pm30cx00p840gg00it00i170hn50vv00dj10g800pr40ju30gx30hf50qr20sq20oi30p8e0iy30ts20qp30g120na20f850nb00fv20mk20bj40ws60xl00u200p210hn20dc00x240gr30ro10dw00lc10cy50jf10d600mi10c400gb10qf00lna0lt30dv40f920t220iq10rk00l520rqb0g320on70pz20d700bx10ok30mp00e120lq10gq00lm10pp30r220or30ec00pk00l820ja40in20d400ux00j210da40eh00i910pb10dr10p810js10q510re00sd00iq80rx60k420mc00mi40jj30bw20d930j200g5a0d900kd30mn10sd20qr90nu00fb40st40qx10ph50kb20ld20gi00ej10il30am20eb10ct20d730fo60n200il60e410do40d2d0k7c0lk00ib00be30qo20nyb0dn10ml30eq00lk30f060kz90f010g550ed70l420iq10ld10cu80ci10f310jk00rp00ed20p700dq00q410e100eb80tx20nr00kd30iq30j210hi10ir30hn60qv90cz10ig00e700e610dg60to00kr60ly40q610om00gf00sd10en10av30r930cp10lt00fu00cz00s620e200l340ph00lx10hi10xl00nl30q220p520ty00g700bm30h710eo30el10jq10sd30kn00h820fw10bn00ce00cp00k940g710pe60ce00xmb0b740iw20ny60r410cv60n470mf10xtb0l450xz00s210fg00eb10fs90pn40u510lx40cz10su10m080i300xj00vh00kn00i920jw10kx40k620rs00c000nw50l400go70gp80nz00mt30st00xi10oh00kq20j840bn10ic00pn00dr10ce20tp10id00fb00rh70mg20dx10o010do30eg00jy20ly20g500vp00kd20jn00bk20ps00bu00j530i740c200sr40h310njd0gc50ih00is00f420h920gz40lv00vq50ed60je90q200nn00ag10fn30rt30kh00qk00ft10cq10hd50ld40lg10fa00j200mw00cw40ok20th00ek50gn10j300fm00gf20nq30m400c240gw10ok40d800pj00ola0h220n200kp40wd00hj00kj10id00im00wn00nn20dk40fl30p260q3d0e030su50ki00sz30f810jv10vl10ol50cx20mp30r450xy10sh30g900g610qs10pj10iha0fo20r100im10h600bg10hs40zm00xi90ck00ii30y100cp50cj10f300pw00h930en20nm00p020hp00z450gu00bw50ru50l2d0ba20ii00ct10q510bx10k740k550rn10ld30bd60k700d900fw40oa00pc10ok00wt10oe50pr40jh00r100nra0cc10lj00dk10y210n770b630jt80qw00g630ik20ge10qe40et20gd10g000h900y520o480mg10ca10wp00mu30ame0vc80hg00gm20j620b060wn00it00cn20ki10hp60j930ez00jd20dg50er10jt90r900k150fo20pu10gl80gg00qf20h200t600qy00gd10j100kf20gi40bg70k220rb10gt20rt00ct50gu00g820l410r130k010vs40w500kt10dp10n100dv00nt10eg10h830i060g610e4012810lv00e700hd30fz30g700d740r300ni00l520ow60i610rw20cq30bp610e10q610wk40hs00n310u110p400o700gm10fo10an10mf40f400ql00d710qg10r240es00eu00qe10er60lf00id00iy00h0m0ll00lp20hd00ht00m200xm10kj00nl00tv40kh20sy10k130v400ti50d600ud00tw20b010u000mq20q380d410sd00mv40u080ch20cn00xh30sb30jc30dp00n910hb00n300cw40vl60i000o810km30mv10eq10qx10az30i6a0fx40cu00ko40v960iv00vn10j330fs00nu20nh20hs00i260v600mr00fj10da911v00is40k730f730r120cy70k510ef10std0nl00jv10ne20f630rc20wq00h000z400si10sh00hu10iz10p600fa50d000nf30cn60h430h520h200nv00jy';
 export function dayInfo(day) { const i = Math.round((Date.parse(day) - Date.parse(DAY0)) / 864e5) * 4, s = i >= 0 ? DAYS.slice(i, i + 4) : ''; return s ? { variant: parseInt(s[0], 36), par: parseInt(s.slice(1), 36) / 10 } : { variant: 0, par: 0 } }
+// ---------- numbered maps, for random mode and parties. Any number makes a map; the ones below are known to be finishable (one character each) ----------
+export const POOL = { n: '0183020415715100000d001100300300303044521112271000420181033192020001003202005182201434001011600331000130322202802060000111102000202330024241c250a002020523070303210133205511213358050341322021252002134431902d012401171721057a11012000004014002230110002131e01124002211040205101102600058433010703511400010410501000211303000041052000100010400444010110412441120321112037212020031121320030600180400103020102255130121000422001004013070042100502230083010001010300321113125105633117217311102400151036000020041191', x: '0010000000010000000000000000000002100000000012000000010000000000000100010000000110110001000000000120000000000100100000000011000000000000000000000000100000000000000000010000000000010000000000000000000101000000000000100000100001000000000010200000000001100100000000000000001000000011000100100000000000100100000000000000001000121010000000000120000000100010101000000000000000000000000100000100000000000000', p: '0010002000203100100000100000000000001002000002011110123010030400000100000000000010001000210000100020000000001120000002000110000300000000000200000000000101100000000110101001000000012220100110000000001020000000000100000000111000101010000030010110001003200001000010000001101103010200200100000101001001011000001000121200020000010000120500000001020120100020310201001104010261001000000000100001101010010000' };
+export const mapNo = (level, k, v = parseInt(POOL[level][k], 36)) => hashStr('hopper-map:' + level + k) % 27000000 * 36 + v;
+export const anyMap = (level, x) => mapNo(level, Math.min(POOL[level].length - 1, Math.floor(x * POOL[level].length)));
 export const goalOf = day => plan(day, dayInfo(day).variant).goal;

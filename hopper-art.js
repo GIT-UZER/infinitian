@@ -1,13 +1,16 @@
 // Island Hopper's looks: the jeep, every prop, the ground, the sea and the sky. All of it is made here from simple shapes, so there are no model files to download.
-import { height, GRASS, SAND, ROAD, ROCK, ICE, MUD, STEP, BOXES } from './hopper-core.js?v=2';
+import { height, GRASS, SAND, ROAD, ROCK, ICE, MUD, STEP, BOXES } from './hopper-core.js?v=3';
 
+// the look: turquoise sea, soft plains, and steep ground in one deep colour, so every ridge and crater reads from far away
 export const LOOK = {
-  meadow: { sky: ['#3f7fc0', '#cfe3ee'], sea: ['#174d70', '#3f9aa0'], g: ['#6f9a48', '#658f42', '#7ba552'], hill: '#5d7f42', road: '#b5976c', fog: '#c9dce6', sun: '#ffedd0', name: 'Meadow' },
-  desert: { sky: ['#4d8cc4', '#ecd9bd'], sea: ['#17536f', '#4a9d9c'], g: ['#9a9a58', '#8f8f50', '#a6a562'], hill: '#a87a50', road: '#b58a5e', fog: '#e4d4bb', sun: '#ffe0b0', name: 'Desert' },
-  snow: { sky: ['#5585b5', '#dbe6ee'], sea: ['#1d4866', '#4f8ea2'], g: ['#e6ecf0', '#dbe4ea', '#eff3f5'], hill: '#c3cfda', road: '#978775', fog: '#d6e1e9', sun: '#ffeedb', name: 'Snow' },
-  autumn: { sky: ['#5583b2', '#ead6bf'], sea: ['#1c4a60', '#4a8c8c'], g: ['#9a8c46', '#8d803f', '#a69850'], hill: '#80703e', road: '#9f7d58', fog: '#dfd0bd', sun: '#ffd9a8', name: 'Autumn' },
-  tropic: { sky: ['#2f86c8', '#cbe8ec'], sea: ['#0f5f80', '#45b3ae'], g: ['#5b9b50', '#528f49', '#67a85a'], hill: '#437d45', road: '#cdb283', fog: '#c6e0e4', sun: '#fff0cf', name: 'Tropical' },
+  meadow: { sky: ['#4f9fd0', '#dcf0ec'], sea: ['#2b8f9c', '#7fd2cb'], g: ['#91ad50', '#86a248', '#9fba5c'], sand: ['#ecd9a4', '#e4cf98', '#f3e3b4'], spot: ['#c4b184', '#b8a478', '#cfbd92'], mud: ['#a98058', '#9c744e', '#b58c64'], cliff: '#5f567f', road: '#d2aa7c', fog: '#cfe6e4', sun: '#ffedd0', name: 'Meadow' },
+  desert: { sky: ['#55a2cc', '#f0e2c4'], sea: ['#339d9f', '#86d4ca'], g: ['#c3b75c', '#b7ab52', '#cfc46a'], sand: ['#e2c96f', '#d9be64', '#ead47f'], spot: ['#dca281', '#d29673', '#e6b090'], mud: ['#a86a44', '#9c603c', '#b4764e'], cliff: '#8c4227', road: '#d58f62', fog: '#dde4cc', sun: '#ffe3b4', name: 'Desert' },
+  snow: { sky: ['#5ba4cb', '#dfeff0'], sea: ['#2f97a4', '#80d3d0'], g: ['#e9e7ef', '#dfdeea', '#f3f1f5'], sand: ['#ecdfd8', '#e4d5d0', '#f3e8e2'], spot: ['#dcc4d4', '#d0b7ca', '#e6d1de'], mud: ['#a98f86', '#9c837b', '#b49c92'], cliff: '#4d559f', road: '#c9a795', fog: '#d3e8ec', sun: '#fff0dc', name: 'Snow' },
+  autumn: { sky: ['#5a9fc4', '#f0dfc6'], sea: ['#2c8a94', '#7ccac2'], g: ['#c79445', '#b98639', '#d5a454'], sand: ['#e8d29c', '#dfc78f', '#f0ddac'], spot: ['#b8674a', '#aa5b40', '#c57657'], mud: ['#96603c', '#895534', '#a26b46'], cliff: '#6d2f3a', road: '#e6c69c', fog: '#dfe0d0', sun: '#ffdcae', name: 'Autumn' },
+  tropic: { sky: ['#3f9ed4', '#d8f2ee'], sea: ['#1f93a4', '#7fdcd2'], g: ['#66ad5b', '#5aa150', '#76ba69'], sand: ['#f1dfae', '#ead5a0', '#f7e9c0'], spot: ['#d6ae8a', '#caa07c', '#e0bc9a'], mud: ['#a9744c', '#9c6943', '#b58058'], cliff: '#3f5f80', road: '#d3aa7a', fog: '#cbeae8', sun: '#fff2d2', name: 'Tropical' },
+  dusk: { sky: ['#69407f', '#f2aa88'], sea: ['#592450', '#a94f70'], g: ['#7d8650', '#717a47', '#8a935c'], sand: ['#e0a284', '#d69678', '#e9b094'], spot: ['#c9a7b8', '#bd9aad', '#d5b5c5'], mud: ['#8a4a3c', '#7e4134', '#965547'], cliff: '#46285f', road: '#e0a27c', fog: '#d48a86', sun: '#ffb888', name: 'Sunset', regions: [['#b05b3c', '#a45234', '#bd6847'], ['#ddd3e8', '#d2c7df', '#e8dff1']] },
 };
+
 
 export function makeArt(THREE, lite) {
   const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), S = new THREE.Vector3(), COL = {};
@@ -113,27 +116,56 @@ export function makeArt(THREE, lite) {
   const sails = () => [0, 1, 2, 3].flatMap(i => { const a = i * Math.PI / 2, s = Math.sin(a), c = Math.cos(a); return [box(.16, 4.4, .12, '#8a5a3a', -s * 2.2, c * 2.2, 0, 0, 0, a), box(.95, 3.2, .06, '#ffffff', -s * 2.6 + c * .5, c * 2.6 + s * .5, 0, 0, 0, a)] });
 
   // ---------- the ground: one set of triangles for every 24 squares, so only what's in view is drawn ----------
-  function* ground(M, scene, mat) {
-    const L = LOOK[M.biome], c = h => rgb(h), PAL = { [GRASS]: L.g, [SAND]: M.biome === 'desert' ? ['#f2c67c', '#ecbd70', '#f7d08a'] : ['#fbe3a4', '#f6da96', '#ffeab4'], [ROAD]: M.biome === 'desert' ? ['#f2c67c', '#ecbd70', '#f7d08a'] : L.g, [ROCK]: { meadow: ['#b3adbd', '#a59fb0', '#c0bac9'], desert: ['#d98a5c', '#cb7b4f', '#e39a6c'], snow: ['#a9bad2', '#9aabc5', '#b8c8dd'], autumn: ['#b0a6a8', '#a1979a', '#beb4b5'], tropic: ['#aaa7b5', '#9c99a8', '#b8b5c2'] }[M.biome], [ICE]: ['#9fe2fb', '#8fd8f6', '#b4ebff'], [MUD]: ['#a2714a', '#956642', '#ae7c54'] }, hill = c(L.hill), CH = 24;
-    const rgbs = {}; for (const k in PAL) rgbs[k] = PAL[k].map(c); const N3 = [0, 0, 0], at = k => [M.x0 + k % M.NX * STEP, M.H[k], M.z0 + (k / M.NX | 0) * STEP], rock = c({ meadow: '#8d8a88', desert: '#a96d49', snow: '#7f8b9a', autumn: '#85796f', tropic: '#807d7c' }[M.biome]);
-    const shade = k => { const i = k % M.NX, j = k / M.NX | 0, dx = M.H[k - (i ? 1 : 0)] - M.H[k + (i < M.NX - 1 ? 1 : 0)], dz = M.H[k - (j ? M.NX : 0)] - M.H[k + (j < M.NZ - 1 ? M.NX : 0)], l = Math.hypot(dx, 2 * STEP, dz); N3[0] = dx / l; N3[1] = 2 * STEP / l; N3[2] = dz / l;
-      const w = ((i * 73856093 ^ j * 19349663) >>> 0) % 1000 / 1000, s = M.SF[k], R = rgbs[s][w * 3 | 0], h = M.H[k], u = s === GRASS ? Math.min(.85, Math.max(0, (h - 8) / 45)) : 0, steep = Math.min(1, Math.max(0, (.86 - N3[1]) / .16)) * (s === ROCK ? .5 : .9), v = .93 + w * .12, wet = h < .7 && s === SAND ? .74 : 1;
-      return [0, 1, 2].map(q => { let a = R[q] + (hill[q] - R[q]) * u; a += (rock[q] - a) * steep; return Math.min(255, a * v * wet * 255) }) };
-    let pos, nor, col; const tri = (a, b, d) => { const P = [at(a), at(b), at(d)], ux = P[1][0] - P[0][0], uy = P[1][1] - P[0][1], uz = P[1][2] - P[0][2], vx = P[2][0] - P[0][0], vy = P[2][1] - P[0][1], vz = P[2][2] - P[0][2], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = Math.hypot(nx, ny, nz);
-      [a, b, d].forEach((k, t) => { const C = shade(k), x = nx / l * .4 + N3[0] * .6, y = ny / l * .4 + N3[1] * .6, z = nz / l * .4 + N3[2] * .6, q = Math.hypot(x, y, z); pos.push(...P[t]); nor.push(x / q * 127, y / q * 127, z / q * 127, 0); col.push(...C, 255) }) };
-    for (let cz = 0; cz < M.NZ - 1; cz += CH) { for (let cx = 0; cx < M.NX - 1; cx += CH) {
-      pos = []; nor = []; col = [];
-      for (let j = cz; j < Math.min(M.NZ - 1, cz + CH); j++) for (let i = cx; i < Math.min(M.NX - 1, cx + CH); i++) {
-        const k = j * M.NX + i, a = M.H[k], b = M.H[k + 1], d = M.H[k + M.NX], e = M.H[k + M.NX + 1]; if (Math.max(a, b, d, e) < -1.4) continue;
-        tri(k, k + M.NX, k + 1); tri(k + 1, k + M.NX, k + M.NX + 1);
-      }
-      if (!pos.length) continue; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(nor), 4, true)); g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(col), 4, true));
-      g.computeBoundingSphere(); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.userData.land = true; scene.add(m);
-    } yield }
+  // the colour and slope of every spot on the map, worked out once and used for the ground and for the map picture
+  const vn = (x, y) => { const h = (i, j) => { let n = Math.imul(i, 374761393) + Math.imul(j, 668265263) | 0; n = Math.imul(n ^ n >>> 13, 1274126177); return ((n ^ n >>> 16) >>> 0) / 4294967296 }, i = Math.floor(x), j = Math.floor(y); let u = x - i, v = y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); const a = h(i, j), b = h(i + 1, j), c = h(i, j + 1), d = h(i + 1, j + 1); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v };
+  function* tones(M) {
+    const L = LOOK[M.biome], raw = h => { const k = new THREE.Color(h); return [k.r * .95, k.g * .95, k.b * .95] }, { NX, NZ, H, SF, RD, IN } = M, N = NX * NZ, rgbs = { [GRASS]: L.g.map(raw), [SAND]: L.sand.map(raw), [ROAD]: L.g.map(raw), [ROCK]: L.spot.map(raw), [ICE]: ['#93d8e2', '#87cdd9', '#a5e2ea'].map(raw), [MUD]: L.mud.map(raw) }, cliff = raw(L.cliff), verge = raw(L.road), regions = L.regions?.map(r => r.map(raw));
+    if (M.biome === 'desert') rgbs[ROAD] = rgbs[SAND]; const C = new Uint8Array(N * 3), Q = new Float32Array(N * 3);
+    for (let j = 0; j < NZ; j++) { for (let i = 0; i < NX; i++) {
+      const k = j * NX + i, h = H[k]; if (h < -4) { Q[k * 3 + 1] = 1; continue }
+      const dx = H[i ? k - 1 : k] - H[i < NX - 1 ? k + 1 : k], dz = H[j ? k - NX : k] - H[j < NZ - 1 ? k + NX : k], l = Math.sqrt(dx * dx + 4 * STEP * STEP + dz * dz), ny = 2 * STEP / l; Q[k * 3] = dx / l; Q[k * 3 + 1] = ny; Q[k * 3 + 2] = dz / l;
+      const w = ((i * 73856093 ^ j * 19349663) >>> 0) % 1000 / 1000, s = SF[k]; let R = (rgbs[s] || rgbs[GRASS])[w * 3 | 0]; if (regions && (s === GRASS || s === ROAD || s === MUD)) { const v = vn(i * .02 + 3, j * .02 + 8); if (v > .56) R = regions[1][w * 3 | 0]; else if (v > .4) R = regions[0][w * 3 | 0] }
+      // steep ground takes the deep colour, in soft bands like a painted map
+      let st = Math.min(1, Math.max(0, (.93 - ny) / .2)); st = Math.min(.92, st * (.75 + vn(i * .11, h * .22) * .5)); const v = (.95 + w * .08) * (.94 + vn(i * .07, j * .07) * .12) * (h < .7 && s === SAND ? .82 : 1), rd = RD[k] > 4.5 && RD[k] < 10 ? .45 * (1 - (RD[k] - 4.5) / 5.5) : 0;
+      for (let q = 0; q < 3; q++) { let a = R[q]; a += (verge[q] - a) * rd; a += (cliff[q] - a) * st; C[k * 3 + q] = Math.min(255, a * v * 255) }
+    } if (j % 12 === 11) yield } return { C, Q };
+  }
+  // the map from above, lit from the top left, as on the menu and in the corner while driving
+  function* picture(M, T, w) {
+    // land only, without the empty sea around it; a tall map is turned on its side, so the picture is always filled
+    const { NX, NZ, H, IN } = M, L = LOOK[M.biome], hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), h = Math.round(w * .7); let a0 = NX, a1 = 0, b0 = NZ, b1 = 0; for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) if (H[j * NX + i] > 0) { if (i < a0) a0 = i; if (i > a1) a1 = i; if (j < b0) b0 = j; if (j > b1) b1 = j } yield;
+    const turn = b1 - b0 > a1 - a0, wide = turn ? b1 - b0 : a1 - a0, tall = turn ? a1 - a0 : b1 - b0, S = Math.min(w * .92 / wide, h * .9 / tall), ca = (a0 + a1) / 2, cb = (b0 + b1) / 2, at = (x, z) => { const i = (x - M.x0) / STEP - ca, j = (z - M.z0) / STEP - cb; return turn ? [w / 2 + j * S, h / 2 - i * S] : [w / 2 + i * S, h / 2 + j * S] };
+    const cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.width = w; cv.height = h; const im = g.createImageData(w, h), D = im.data, deep = hex(L.sea[0]), shal = hex(L.sea[1]), G = new Uint8Array(256).map((_, i) => Math.pow(i / 255, 1 / 2.2) * 255), lx = -.5, ly = .74, lz = turn ? .44 : -.44, SS = Math.max(1, Math.min(3, Math.ceil(1 / S))), col = [0, 0, 0];
+    for (let y = 0; y < h; y++) { for (let x = 0; x < w; x++) {
+      const o = (y * w + x) * 4; col[0] = col[1] = col[2] = 0; D[o + 3] = 255;
+      for (let u = 0; u < SS; u++) for (let v = 0; v < SS; v++) { const X = (x + (u + .5) / SS - w / 2) / S, Y = (y + (v + .5) / SS - h / 2) / S, i = Math.round((turn ? -Y : X) + ca), j = Math.round((turn ? X : Y) + cb), in_ = i >= 0 && j >= 0 && i < NX && j < NZ, k = j * NX + i;
+        if (in_ && H[k] > 0) { const li = Math.max(.42, .3 + 1.02 * (T.Q[k * 3] * lx + T.Q[k * 3 + 1] * ly + T.Q[k * 3 + 2] * lz)); for (let q = 0; q < 3; q++) col[q] += Math.min(255, G[T.C[k * 3 + q]] * li) }
+        else { const e = in_ ? Math.max(0, Math.min(1, (IN[k] + 9) / 9)) : 0, m = 1 - .2 * Math.min(1, Math.hypot(x / w - .5, y / h - .5) * 1.5), t = .5 + .5 * e * e; for (let q = 0; q < 3; q++) col[q] += (deep[q] + (shal[q] - deep[q]) * t) * m } }
+      for (let q = 0; q < 3; q++) D[o + q] = col[q] / (SS * SS);
+    } if (y % 10 === 9) yield } g.putImageData(im, 0, 0);
+    const U = S / STEP; g.lineJoin = g.lineCap = 'round';
+    for (const [c, W, al] of [[L.cliff, 13, .35], [L.road, 9, 1]]) { g.strokeStyle = c; g.globalAlpha = al; g.lineWidth = Math.max(W > 9 ? 2.6 : 1.5, W * U); for (const { path, land } of M.routes) { g.beginPath(); let on = false; for (let i = 0; i < path.length; i += 3) { if (land[i]) { on ? g.lineTo(...at(...path[i])) : g.moveTo(...at(...path[i])); on = true } else on = false } g.stroke() } } yield;
+    const DOT = { pine: '#2f6e57', oak: M.biome === 'autumn' ? '#a5502c' : '#3f7a3c', palm: '#2f7d4a', cactus: '#4f8048', dead: '#7a5a48', house: '#f3ead8', barn: '#a83a32', mill: '#fff6e4', light: '#e0483e', tower: '#8a5a3a', tent: '#eba03c' };
+    M.props.forEach((p, i) => { const c = DOT[p.k]; if (!c) return; const home = p.hit?.box, r = Math.max(home ? 1.1 : .55, (home ? 3.8 : 1.6) * U), [X, Y] = at(p.x, p.z); g.globalAlpha = home ? 1 : .75; g.fillStyle = c; g.fillRect(X - r, Y - r, r * 2, r * 2) }); g.globalAlpha = 1;
+    for (const d of M.decks) { g.save(); g.translate(...at(d.x, d.z)); g.rotate(-d.yaw - (turn ? Math.PI / 2 : 0)); g.fillStyle = d.kind === 'ramp' ? '#e2673a' : '#6e4a34'; const a = Math.max(1.6, d.hw * 2 * U), b = Math.max(1.6, d.hl * 2 * U); g.fillRect(-a / 2, -b / 2, a, b); g.restore() }
+    return { cv, at };
+  }
+  function* ground(M, scene, mat, T) {
+    const L = LOOK[M.biome], c = h => rgb(h), CH = 24, { NX, NZ, H } = M; let pos, col;
+    for (let cz = 0; cz < NZ - 1; cz += CH) { for (let cx = 0; cx < NX - 1; cx += CH) {
+      const cells = [], j1 = Math.min(NZ - 1, cz + CH), i1 = Math.min(NX - 1, cx + CH); for (let j = cz; j < j1; j++) for (let i = cx; i < i1; i++) { const k = j * NX + i; if (Math.max(H[k], H[k + 1], H[k + NX], H[k + NX + 1]) >= -1.4) cells.push(k) }
+      if (!cells.length) continue; const n = cells.length * 6, P3 = new Float32Array(n * 3), N4 = new Int8Array(n * 4), C4 = new Uint8Array(n * 4); let o = 0;
+      const tri = (a, b, d) => { const ax = a % NX, az = a / NX | 0, ux = (b % NX - ax) * STEP, uz = ((b / NX | 0) - az) * STEP, uy = H[b] - H[a], vx = (d % NX - ax) * STEP, vz = ((d / NX | 0) - az) * STEP, vy = H[d] - H[a], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = .35 / Math.sqrt(nx * nx + ny * ny + nz * nz);
+        for (let t = 0; t < 3; t++) { const k = t === 0 ? a : t === 1 ? b : d, x = nx * l + T.Q[k * 3] * .65, y = ny * l + T.Q[k * 3 + 1] * .65, z = nz * l + T.Q[k * 3 + 2] * .65, q = 127 / Math.sqrt(x * x + y * y + z * z); P3[o * 3] = M.x0 + k % NX * STEP; P3[o * 3 + 1] = H[k]; P3[o * 3 + 2] = M.z0 + (k / NX | 0) * STEP; N4[o * 4] = x * q; N4[o * 4 + 1] = y * q; N4[o * 4 + 2] = z * q; C4[o * 4] = T.C[k * 3]; C4[o * 4 + 1] = T.C[k * 3 + 1]; C4[o * 4 + 2] = T.C[k * 3 + 2]; C4[o * 4 + 3] = 255; o++ } };
+      for (const k of cells) { tri(k, k + NX, k + 1); tri(k + 1, k + NX, k + NX + 1) }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P3, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N4, 4, true)); g.setAttribute('color', new THREE.BufferAttribute(C4, 4, true));
+      g.computeBoundingSphere(); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.userData.land = true; scene.add(m); yield;
+    } }
     // the road: a smooth ribbon laid over the ground, with two lighter wheel tracks
-    const rc = c(L.road), lt = rc.map(v => Math.min(1, v * 1.16)), dk = rc.map(v => v * .82), W = [-4.7, -4.2, -2.5, -1.2, 1.2, 2.5, 4.2, 4.7], C = [dk, rc, lt, rc, lt, rc, dk]; pos = []; col = [];
-    const n = M.path.length, edge = i => { const p = M.path[Math.max(0, i - 2)], q = M.path[Math.min(n - 1, i + 2)], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, nx = -(q[1] - p[1]) / l, nz = (q[0] - p[0]) / l; return W.map(w => { const x = M.path[i][0] + nx * w, z = M.path[i][1] + nz * w; return [x, height(M, x, z) + .13, z] }) };
-    let last = null; for (let i = 0; i < n; i++) { const e = M.land[i] ? edge(i) : null; if (e && last) for (let k = 0; k < 7; k++) { const a = last[k], b = last[k + 1], d = e[k], f = e[k + 1]; if (Math.min(a[1], b[1], d[1], f[1]) < .4) continue; pos.push(...a, ...b, ...d, ...b, ...f, ...d); for (let t = 0; t < 6; t++) col.push(...C[k]) } last = e }
+    const rc = c(L.road), lt = rc.map(v => Math.min(1, v * 1.14)), dk = rc.map(v => v * .8), W = [-4.7, -4.2, -2.5, -1.2, 1.2, 2.5, 4.2, 4.7], C = [dk, rc, lt, rc, lt, rc, dk];
+    pos = []; col = [];
+    for (const { path, land, own } of M.routes) { const n = path.length, edge = i => { const p = path[Math.max(0, i - 2)], q = path[Math.min(n - 1, i + 2)], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, nx = -(q[1] - p[1]) / l, nz = (q[0] - p[0]) / l; return W.map(w => { const x = path[i][0] + nx * w, z = path[i][1] + nz * w; return [x, height(M, x, z) + .13, z] }) };
+      let last = null; for (let i = 0; i < n; i++) { if (i % 80 === 79) yield; const e = land[i] && (own[i] || own[Math.min(n - 1, i + 3)] || own[Math.max(0, i - 3)]) ? edge(i) : null; if (e && last) for (let k = 0; k < 7; k++) { const a = last[k], b = last[k + 1], d = e[k], f = e[k + 1]; if (Math.min(a[1], b[1], d[1], f[1]) < .4) continue; pos.push(...a, ...b, ...d, ...b, ...f, ...d); for (let t = 0; t < 6; t++) col.push(...C[k]) } last = e } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(col), 3)); g.computeVertexNormals(); const N = g.attributes.normal; for (let i = 0; i < N.count; i++) if (N.getY(i) < 0) N.setXYZ(i, -N.getX(i), -N.getY(i), -N.getZ(i));
     const road = new THREE.Mesh(g, matte({ side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); road.receiveShadow = true; scene.add(road); yield;
   }
@@ -169,9 +201,9 @@ export function makeArt(THREE, lite) {
           float foam = smoothstep(-2.4,-.1,d+wob*.8+sin(t*.8+w.x*.05)*.5); c = mix(c, vec3(.93,.97,.97), foam*(.35+.5*n(w.xz*1.4+t*.3)));
           c = mix(c, fog, smoothstep(250.,1500.,far)); gl_FragColor = vec4(c,1.); #include <colorspace_fragment>
         }`.replace('; #include', ';\n#include') });
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(4200, 4200).rotateX(-Math.PI / 2), m); mesh.frustumCulled = false; return mesh;
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000).rotateX(-Math.PI / 2), m); mesh.frustumCulled = false; return mesh;
   }
   function sky(M) { const L = LOOK[M.biome]; const m = new THREE.Mesh(new THREE.SphereGeometry(1900, 24, 12), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { a: { value: new THREE.Color(L.sky[0]) }, b: { value: new THREE.Color(L.fog) }, s: { value: new THREE.Vector3(-.5, .55, -.6).normalize() } }, vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec3 d; uniform vec3 a,b,s; void main(){ vec3 n = normalize(d); vec3 c = mix(b,a,pow(smoothstep(-.02,.75,n.y),.7)); float k = dot(n,s); c += vec3(1.,.86,.62)*(pow(max(k,0.),12.)*.16+pow(max(k,0.),900.)*1.4); gl_FragColor = vec4(c,1.);\n#include <colorspace_fragment>\n}' })); m.frustumCulled = false; m.renderOrder = -1; return m }
   const cloud = () => [ball(9, 1, '#ffffff', 0, 0, 0, 0, 0, 0, [1.3, .6, 1]), ball(7, 1, '#ffffff', 10, -1, 2, 0, 0, 0, [1.2, .55, 1]), ball(6.5, 1, '#ffffff', -10, -1, -1, 0, 0, 0, [1.2, .55, 1]), ball(5.5, 1, '#ffffff', 3, 3, -2)];
-  return { join, matte, paint, jeep, lamps, wheel, props, sails, ground, decks, checks, gate, sea, sky, cloud, box, cyl };
+  return { tones, picture, join, matte, paint, jeep, lamps, wheel, props, sails, ground, decks, checks, gate, sea, sky, cloud, box, cyl };
 }
