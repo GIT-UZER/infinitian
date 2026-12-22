@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4125872061932966" crossorigin="anonymous"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Island Hopper — Infinitian</title>
+<meta name="description" content="A new map of islands every day. Drive, jump and drift a little jeep from the start to the goal, race the ghosts of other players and climb the daily leaderboard.">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+:root{--line:#4fd6b8;--gold:#ffc857;--text:#eafff8}
+html,body{margin:0;height:100%;background:#3fa9f5;overflow:hidden}
+/* menu (same as the other games) */
+#burger{position:fixed;top:8px;left:8px;z-index:20;width:42px;height:42px;padding:0;font:700 1.4rem/1 'Pixelify Sans',monospace;border:3px solid var(--gold);background:var(--gold);color:#2a1a00;cursor:pointer;box-shadow:0 5px 0 #8a6414}
+#scrim{position:fixed;inset:0;z-index:21;background:#0009;display:none}
+#side{position:fixed;top:0;left:0;bottom:0;z-index:22;width:240px;background:#0b2a30;border-right:3px solid var(--line);padding:14px;transform:translateX(-105%);transition:transform .2s steps(4);display:flex;flex-direction:column;gap:6px;font-family:'Pixelify Sans',monospace;letter-spacing:1.5px;color:var(--text)}
+body.menu #side{transform:none}#side{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}#side>*{flex:none}body.menu #scrim{display:block}
+#side h3{margin:0 0 8px;display:flex;align-items:center;gap:8px;color:var(--gold)}
+#side a{color:var(--text);text-decoration:none;padding:8px;border:2px solid transparent}
+#side a:hover,#side a[aria-current]{border-color:var(--line);background:#4fd6b822}
+#side #close{align-self:flex-end;width:36px;height:36px;padding:0;background:none;border:0;box-shadow:none;color:var(--text);font-size:1.6rem;cursor:pointer}
+.blankbtn{margin-top:auto;font:inherit;font-size:.85rem;padding:8px;background:none;color:#9fcfc4;border:2px solid #4fd6b855;box-shadow:none;cursor:pointer}
+.octo{width:calc(14px*var(--s,4));height:calc(14px*var(--s,4));image-rendering:pixelated}
+
+body #pcount,body #pinv{font-family:'Pixelify Sans',monospace}body.driving #pcount{top:58px;left:8px}body.driving #pinv{display:none!important}
+#game{position:relative;width:100%;height:100vh;height:100dvh;overflow:hidden;outline:none;font-family:'Pixelify Sans',"Trebuchet MS",sans-serif;letter-spacing:1px;color:#eafff8;user-select:none;-webkit-user-select:none;--ink:#0a1c22;--sun:#ffc857;--red:#ffc857}
+#game canvas:not(#hmap){position:absolute;inset:0;display:block;width:100%;height:100%}
+#game button{font:inherit;font-weight:700;letter-spacing:1px;color:#eafff8;background:#0d2a33e6;border:2px solid #4fd6b877;border-radius:6px;padding:9px 16px;cursor:pointer}
+#game button:active{transform:translateY(1px)}#game button:focus-visible{outline:3px solid #fff;outline-offset:2px}#game button:disabled{opacity:.6;cursor:default}
+#game [hidden]{display:none!important}
+.hcard{position:absolute;z-index:2;background:#0a2028ee;border:2px solid #4fd6b866;border-radius:10px;box-shadow:0 14px 40px #0007;padding:20px 22px;max-height:calc(100dvh - 84px);overflow:auto;overscroll-behavior:contain;box-sizing:border-box;width:min(400px,calc(100vw - 24px))}
+#hmenu{left:clamp(12px,6vw,90px);top:50%;transform:translateY(-50%)}#hend{left:50%;top:50%;transform:translate(-50%,-50%);text-align:center}
+#game h1{margin:0;font-size:clamp(2.2rem,5vw,3rem);line-height:.95;color:var(--red);letter-spacing:2px}#hehead{font-size:1.9rem!important}
+.hcard p{margin:6px 0;line-height:1.4}#hkind{font-weight:700;color:#7fd8ff}.hcard small,.hnext{color:#9fcfc4;font-size:.85rem}
+#game .big{display:block;width:100%;font-size:1.35rem;background:var(--sun);border-color:var(--sun);color:#2a1a00;margin:12px 0 10px;padding:13px}
+#hetime{font-size:3rem;font-weight:700;line-height:1;margin:8px 0}.hrow{display:flex;gap:8px;margin-top:10px}.hrow button{flex:1}
+.hboard{list-style:none;margin:8px 0 4px;padding:0;max-height:min(34vh,250px);overflow:auto;text-align:left;border:2px solid #4fd6b844;border-radius:6px;background:#06171c}
+.hboard li{display:grid;grid-template-columns:34px 1fr auto auto;align-items:center;gap:8px;padding:5px 8px;border-bottom:2px solid #4fd6b822}.hboard li:last-child{border:0}.hboard li>span:only-child{grid-column:1/-1}.hboard em{font-style:normal;text-align:center}.hboard span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hboard .me{background:#ffc85726}
+#game .hboard button{padding:3px 8px;font-size:.75rem;border-width:1px;border-radius:5px}#game .hboard button[aria-pressed=true]{background:#7ee081;color:#06210f;border-color:#7ee081}
+#hname{font:inherit;width:100%;box-sizing:border-box;padding:8px 10px;border:2px solid #4fd6b866;border-radius:6px;background:#06171c;color:#eafff8;user-select:text;-webkit-user-select:text}
+.hkeys{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.85rem;margin-top:8px}.hkeys kbd,#hhint kbd{font:inherit;font-weight:700;background:#143a44;border:1px solid #4fd6b866;border-radius:4px;padding:0 6px}
+#game[data-s=menu] #hhud,#game[data-s=end] #hhud,#game:not([data-s=menu]) #hmenu,#game:not([data-s=end]) #hend{display:none}#game:not([data-s=play]) #htouch{display:none}
+#hhud{position:absolute;inset:0;pointer-events:none}#hhud button{pointer-events:auto}
+#htime{position:absolute;top:8px;left:50%;transform:translateX(-50%);font-size:clamp(1.7rem,4vw,2.5rem);font-weight:700;color:#fff;text-shadow:0 2px 6px #000b;font-variant-numeric:tabular-nums}
+#hgoal{position:absolute;top:calc(8px + clamp(2.2rem,5vw,3.2rem));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:#0a2028cc;border:1px solid #4fd6b866;border-radius:99px;padding:3px 14px 3px 8px;font-weight:700}#harrow{width:24px;height:24px}
+#hbar{position:absolute;top:8px;left:58px;display:flex;gap:6px}#game #hbar button{padding:7px 10px;font-size:.85rem}
+#hmap{position:absolute;right:10px;top:10px;max-width:min(170px,30vw);background:#0a2028aa;border:1px solid #4fd6b866;border-radius:8px;padding:5px}
+#hspeed{position:absolute;right:14px;bottom:12px;text-align:right;color:#fff;font-weight:700;text-shadow:0 2px 5px #000c;line-height:1.1}#hspeed b{font-size:2.8rem}#hjump{display:inline-block;text-shadow:none;color:#eafff8;background:#0a2028cc;border:1px solid #4fd6b866;border-radius:5px;padding:3px 8px;margin-top:5px;opacity:.7}#hjump.on{background:#7ee081;color:#06210f;opacity:1}
+#hhint{position:absolute;left:50%;top:21%;transform:translateX(-50%);background:#0a2028dd;border:1px solid #4fd6b866;border-radius:8px;padding:10px 16px;text-align:center;width:max-content;max-width:calc(100vw - 40px);box-sizing:border-box;line-height:1.7}
+#htoast{position:absolute;left:50%;top:27%;transform:translateX(-50%);font-size:1.6rem;font-weight:700;color:var(--sun);text-shadow:0 2px 8px #000c;text-align:center;width:max-content;max-width:92vw}
+#htouch{display:none}@media (hover:none) and (pointer:coarse){#htouch{display:block}.hkeys,#hhint .k{display:none}#hspeed{bottom:auto;top:min(calc(30vw + 24px),200px)}#hbar{flex-wrap:wrap;max-width:44vw}}@media not all and (hover:none) and (pointer:coarse){#hhint .f{display:none}}
+#game #htouch button{position:absolute;touch-action:none;width:64px;height:64px;padding:0;border-radius:50%;background:#0a2028b0;font-size:.8rem;z-index:2}#game #htouch .on{background:var(--sun);color:#2a1a00}
+@media (max-width:640px){#hmenu,#hend{left:50%;top:54px;transform:translateX(-50%);max-height:calc(100dvh - 66px)}#htime{top:80px}#hgoal{top:126px}#game #hbar button{padding:5px 7px;font-size:.72rem}#hhint{top:180px}body.driving #pcount{display:none}#htoast{top:34%}}
+</style><script data-goatcounter="https://logdegret.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script></head><body><!--boot: the loading screen. It comes before everything heavy, so it shows even while the page is still downloading--><div id="boot" role="status"><svg viewBox="0 0 14 14" width="98" height="98" shape-rendering="crispEdges" aria-hidden="true"><path fill="#e23d3d" d="M4 0h6v1h-6zM2 1h2v1h-2zM6 1h6v1h-6zM1 2h2v1h-2zM5 2h9v1h-9zM1 3h12v1h-12zM0 4h2v1h-2zM4 4h5v1h-5zM11 4h3v1h-3zM0 5h2v1h-2zM4 5h5v1h-5zM11 5h3v1h-3zM0 6h2v1h-2zM4 6h5v1h-5zM11 6h3v1h-3zM0 7h5v1h-5zM8 7h5v1h-5zM1 8h12v1h-12zM2 9h10v1h-10zM1 10h2v1h-2zM4 10h2v1h-2zM8 10h2v1h-2zM11 10h2v1h-2zM0 11h2v1h-2zM4 11h2v1h-2zM8 11h2v1h-2zM12 11h2v1h-2zM0 12h1v1h-1zM4 12h1v1h-1zM9 12h1v1h-1zM13 12h1v1h-1zM0 13h2v1h-2zM4 13h2v1h-2zM8 13h2v1h-2zM12 13h2v1h-2z"/><path fill="#ff8a80" d="M4 1h2v1h-2zM3 2h2v1h-2z"/><path fill="#fff" d="M2 4h2v1h-2zM9 4h2v1h-2zM2 5h1v1h-1zM9 5h1v1h-1zM2 6h2v1h-2zM9 6h2v1h-2z"/><path fill="#17060c" d="M3 5h1v1h-1zM10 5h1v1h-1z"/><path fill="#7a1020" d="M5 7h3v1h-3z"/></svg><b></b><div><i></i></div><p>Loading…</p></div><style>
+#boot{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center;background:linear-gradient(#0f4650,#06171c 75%);color:#eafff8;font-family:'Pixelify Sans',ui-monospace,monospace}
+#boot b{font-size:2rem;letter-spacing:3px;color:#ffc857}#boot p{margin:0;min-height:3em;max-width:340px;line-height:1.5}
+#boot div{width:min(260px,70vw);height:16px;border:3px solid #4fd6b8;padding:2px;overflow:hidden}#boot i{display:block;width:30%;height:100%;background:#ffc857;animation:boot 1.6s steps(12) infinite alternate}
+@keyframes boot{to{transform:translateX(233%)}}
+#boot button{font:inherit;font-weight:700;border:0;background:#ffc857;color:#2a1a00;padding:10px 18px;cursor:pointer}
+</style><script>
+(()=>{const b=document.getElementById('boot'),p=b.querySelector('p');b.querySelector('b').textContent=document.title.split(' — ')[0];
+const again=t=>{p.textContent=t;if(!b.querySelector('button')){const r=document.createElement('button');r.textContent='TRY AGAIN';r.onclick=()=>location.reload();b.append(r)}};
+const t=[[4e3,()=>p.textContent='Getting everything ready…'],[9e3,()=>p.textContent="Your connection is slow, but it's still loading. Nothing is broken!"],[22e3,()=>p.textContent='Still going! This is only slow the first time.'],[30e3,()=>again('This is taking too long. The download may have stopped: try again, or keep waiting.')]].map(([ms,f])=>setTimeout(f,ms));
+// the page is ready once its last line has arrived and the game has drawn something; a download that was cut off gets a button instead of a blank page
+addEventListener('DOMContentLoaded',()=>setTimeout(()=>{t.forEach(clearTimeout);const a=document.getElementById('app');window.PAGE_END&&(!a||a.children.length)?b.remove():again("The page didn't load all the way. Check your connection.")},0))})();
+</script><!--/boot-->
+<button id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="side">&#9776;</button>
+<div id="scrim"></div>
+<nav id="side" aria-label="Games"><button type="button" id="close" aria-label="Close menu">&times;</button><h3><img id="menuocto" class="octo" alt="" style="--s:2">GAMES</h3>
+<a href="./">All games</a><a href="infinitian.html">Infinitian</a><a href="geo.html">Geo Dive</a><a href="wordle.html">Infinite Wordle</a><a href="erk-phone.html">Erk-Phone</a><a href="plot.html">Draw the Plot</a><a href="arch-strike.html">Arch Strike</a><a href="hopper.html" aria-current="page">Island Hopper</a><a href="minecrafinian.html">Minecrafinian</a><a href="cheminian.html">Cheminian</a><a href="aerospacian.html">Aerospacian</a><a href="englinian.html">Englinian</a><button type="button" id="blank" class="blankbtn">Open in about:blank</button></nav>
+<script src="lobby.js?v=12176"></script>
+<script>
+// ---------- Inky (menu picture and tab icon) ----------
+const HEAD=['....oooooo....','..oolloooooo..','.oollooooooooo','.oooooooooooo.','oowwooooowwooo','oowkooooowkooo','oowwooooowwooo','ooooommmooooo.','.oooooooooooo.','..oooooooooo..'];
+const ARMS=[['.oo.oo..oo.oo.','oo..oo..oo..oo','o...o....o...o','oo..oo..oo..oo'],['.oo.oo..oo.oo.','.oo.oo..oo.oo.','..o..o..o..o..','.oo.oo..oo.oo.']];
+const FACES={
+  idle:[[2,4,['ww','wk','ww']],[9,4,['ww','wk','ww']],[5,7,['mmm']]],
+  think:[[2,4,['wk','ww','ww']],[9,4,['wk','ww','ww']],[6,7,['mm']]],
+  happy:[[1,5,['.kk.','k..k']],[8,5,['.kk.','k..k']],[5,7,['m..m','.mm.']],[1,7,['cc']],[11,7,['cc']]],
+  wow:[[1,3,['www','wkw','www']],[9,3,['www','wkw','www']],[6,7,['mm','mm']]],
+  star:[[1,3,['.y.','yyy','.y.']],[9,3,['.y.','yyy','.y.']],[5,7,['m..m','.mm.']],[1,7,['cc']],[11,7,['cc']]],
+  sad:[[2,4,['ww','ww','wk']],[9,4,['ww','ww','wk']],[5,8,['.mm.','m..m']],[2,7,['t']]]
+};
+const OPAL={o:'#e5383b',l:'#ff8f8f',w:'#fff',k:'#17122b',m:'#6e0d1a',c:'#ff7b7b',t:'#7fd8ff',y:'#ffc857'};
+const faces={},faceOf=m=>faces[m]||(faces[m]=(()=>{const r=HEAD.map(x=>x.replace(/[^.l]/g,'o').split(''));
+  for(const [x,y,rows] of FACES[m]||FACES.idle)rows.forEach((row,j)=>[...row].forEach((c,i)=>{if(c!=='.')r[y+j][x+i]=c}));return r.map(a=>a.join(''))})());
+const octoURL={};
+function octoSrc(m,f){const key=m+f;if(octoURL[key])return octoURL[key];
+  const c=document.createElement('canvas');c.width=c.height=14;const g=c.getContext('2d');
+  const put=(rows,y)=>rows.forEach((row,j)=>[...row].forEach((ch,i)=>{if(OPAL[ch]){g.fillStyle=OPAL[ch];g.fillRect(i,y+j,1,1)}}));
+  put(faceOf(m),0);put(ARMS[f],10);return octoURL[key]=c.toDataURL()}
+{const $=id=>document.getElementById(id),B=document.body,bg=$('burger'),set=o=>{B.classList.toggle('menu',o);bg.setAttribute('aria-expanded',o)};
+bg.onclick=()=>{document.exitPointerLock?.();set(true)};$('scrim').onclick=$('close').onclick=()=>set(false);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&B.classList.contains('menu'))set(false)});
+const mi=$('menuocto');mi.src=octoSrc('happy',0);
+const l=document.createElement('link');l.rel='icon';l.href=octoSrc('happy',0);document.head.appendChild(l)}
+Lobby.setup({game:'hopper',where:()=>'hopper'});
+
+</script>
+<div id="game" tabindex="-1" data-s="menu">
+<div id="hmenu" class="hcard"><h1>ISLAND HOPPER</h1><p><b id="hday"></b> · <span id="hkind"></span></p>
+<p>Get your jeep from the start to the goal as fast as you can. Any route counts. Fall in the sea and it's back to the start!</p>
+<p id="hload" role="status">Building today's islands…</p><button id="hgo" class="big" type="button" hidden disabled>DRIVE!</button>
+<b id="hbest"></b><ol class="hboard" aria-label="Today's fastest"></ol><small>Tap RACE to drive against someone's ghost.</small><p id="hbnote" role="status"></p>
+<label><small>Your name on the board</small><input id="hname" maxlength="14" autocomplete="off" placeholder="Driver"></label>
+<div class="hkeys"><span><kbd>WASD</kbd> drive</span><span><kbd>Space</kbd> jump</span><span><kbd>Shift</kbd> drift</span><span><kbd>Q</kbd> <kbd>E</kbd> tilt</span><span><kbd>C</kbd> camera</span><span><kbd>R</kbd> restart</span></div><p class="hnext"></p></div>
+<div id="hhud"><div id="hbar"><button id="hquit" type="button">MENU</button><button id="hre" type="button">RESTART</button><button id="hcam" type="button">CAMERA</button><button id="hmute" type="button">SOUND ON</button></div>
+<div id="htime">0:00.00</div><div id="hgoal"><svg id="harrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 18-8-5-8 5z" fill="#e8443f" stroke="#1b1430" stroke-width="2" stroke-linejoin="round"/></svg><span id="hdist"></span></div><canvas id="hmap" width="10" height="10" aria-label="Map"></canvas>
+<div id="hspeed"><b id="hspd">0</b> km/h<br><span id="hsurf"></span><br><span id="hjump" class="on">JUMP READY</span></div><div id="htoast" role="status" hidden></div>
+<div id="hhint"><b>The clock starts when you move</b><br><span class="k"><kbd>WASD</kbd> or arrows · <kbd>Space</kbd> jump · <kbd>Shift</kbd> drift · <kbd>Q</kbd><kbd>E</kbd> tilt</span><span class="f">Hold GO and steer. JUMP over the water!</span></div></div>
+<div id="htouch"><button data-t="left" type="button" style="left:14px;bottom:26px" aria-label="Left">◀</button><button data-t="right" type="button" style="left:92px;bottom:26px" aria-label="Right">▶</button><button data-t="tl" type="button" style="left:14px;bottom:104px;width:54px;height:54px">TILT ↶</button><button data-t="tr" type="button" style="left:92px;bottom:104px;width:54px;height:54px">TILT ↷</button><button data-t="gas" type="button" style="right:14px;bottom:26px;width:76px;height:76px">GO</button><button data-t="jump" type="button" style="right:102px;bottom:26px;width:70px;height:70px">JUMP</button><button data-t="brake" type="button" style="right:18px;bottom:114px;width:54px;height:54px">BRAKE</button><button data-t="slide" type="button" style="right:100px;bottom:108px;width:54px;height:54px">DRIFT</button></div>
+<div id="hend" class="hcard"><h1 id="hehead"></h1><div id="hetime"></div><p id="hevs"></p><p><b id="herank" role="status"></b></p><button id="heagain" class="big" type="button">AGAIN (R)</button><ol class="hboard" aria-label="Today's fastest"></ol><small id="hestreak"></small><div class="hrow"><button id="hshare" type="button">SHARE</button><button id="hemenu" type="button">MENU</button></div><p class="hnext"></p></div>
+</div>
+<script type="module" src="hopper.js?v=2"></script>
+<script>window.PAGE_END=1</script></body></html>

@@ -13,6 +13,7 @@
 // GET  /arch/CODE   <- WebSocket: an Arch Strike match, two players; the room just passes messages between them
 // GET  /judge-stats      -> today's judge counts: answers the engine settled without AI, then answers the AI checked, approved, missed (judge unavailable), caught up later, still waiting
 import { blocked, isWrong, tidyEntry } from './blocked.js';
+import { TPS, goalOf, plausible } from './hopper-core.js';
 const CATEGORIES = ["A US state", "A country in Africa", "A country in Europe", "A country in Asia", "A country in South America", "A US state capital", "A chemical element", "A Greek letter", "A NATO phonetic alphabet word", "A constellation", "An NFL team (nickname)", "An NBA team (nickname)", "An MLB team (nickname)", "A Canadian province or territory", "A Shakespeare play", "A US president (last name)", "A bone in the human body", "A musical instrument", "A fruit", "A programming language", "A landlocked country", "A Summer Olympics host city", "A type of pepper", "A cheese", "A vegetable", "A dog breed", "A bird", "A shark", "A dinosaur", "A Greek god or goddess", "A planet or dwarf planet", "A gemstone", "A tree", "A herb or spice", "A pasta shape", "A car brand", "A currency", "A European capital city", "A US national park", "A board game", "A dance style", "A martial art", "A type of bread", "A type of cloud", "A country in North America or the Caribbean", "A Pixar movie", "A Disney animated movie", "A Marvel superhero", "A DC superhero", "A Harry Potter character", "A Star Wars character", "A Simpsons character", "A Pokemon", "A Mario character", "A video game console", "A video game franchise", "A Broadway musical", "A music genre", "A fast food chain", "A soft drink or beverage brand", "A candy", "A breakfast cereal", "A pizza topping", "A sandwich", "A cocktail", "A coffee drink", "A type of tea", "A breakfast food", "A dessert", "A Japanese dish", "A Mexican dish", "An Italian dish", "An Indian dish", "A Chinese dish", "A nut", "A flower", "A farm animal", "A wild cat", "An insect", "A reptile", "A sea creature", "A primate", "A river", "A famous mountain", "A desert", "An ocean or sea", "A lake", "A US city", "A famous landmark", "A tech company", "A social media app", "A color", "A shape", "A fabric", "A language", "A unit of measurement", "A rock or mineral", "A weather event", "A human organ", "A muscle in the human body", "A type of doctor", "A job", "A tool", "A kitchen item", "A piece of furniture", "A room in a house", "An item of clothing", "A type of shoe", "A type of boat or ship", "An aircraft", "A famous painter", "A classical composer", "A philosopher", "A Roman emperor", "A king or queen of England", "A Norse god", "An Egyptian god or goddess", "A Chinese zodiac animal", "A cat breed", "A horse breed", "A fish", "A snake", "A whale or dolphin", "A mythical creature", "A comic book villain", "A Minecraft mob", "A SpongeBob character", "An anime series", "A Lord of the Rings character", "A TV sitcom", "A cartoon show", "A horror movie", "A Studio Ghibli movie", "A Taylor Swift song", "A rock band", "A rapper", "A Beatles song", "A sport", "An NHL team (nickname)", "A soccer club", "A famous soccer player", "A famous scientist", "A famous explorer", "An ancient civilization", "A war", "A moon in our solar system", "A school subject", "A card game", "A fairy tale or nursery story", "A classic novel", "A capital city in Africa", "A capital city in Asia", "An island", "A volcano", "An airline", "A clothing brand", "A store or supermarket chain", "An ice cream flavor", "A soup", "A type of cake", "A sauce or condiment", "A mushroom", "A computer part or accessory", "A holiday", "A family member", "A feeling or emotion", "A body part", "A piece of jewelry", "A type of hat", "A meat", "A metal", "A vehicle", "A bird of prey", "A dairy product", "A religion", "A rodent", "A water sport", "A winter sport", "A makeup or beauty product", "A type of building", "A building material", "A book genre", "Something you take camping", "A gardening tool", "A kitchen appliance", "A royal or noble title", "A type of science", "A landform or natural feature", "A citrus fruit", "An art form", "Something you plug into a wall outlet that isn't a phone charger", "Something a teacher might take away from a student", "Something you'd find in a junk drawer", "An animal people keep as a pet that isn't a cat or dog", "Something you do while waiting in a long line", "Something that has buttons but isn't clothing", "Something you'd hear at a baseball game", "A job where you usually wear a uniform", "Something that comes in a pair", "Something you can find at a birthday party", "Something that melts", "Something with wheels that isn't a car", "A reason someone might be late to school", "A food you usually eat with your hands", "Something you need a ticket to get into", "An animal with stripes or spots", "Something that can float on water", "Something you would find at the beach", "Something people collect as a hobby", "Something that beeps", "Something that has a screen", "Something you'd find in a doctor's office", "Something people are afraid of", "A word that rhymes with cat", "Something you'd pack for a sleepover", "Something that has a lot of keys", "Something you do on a rainy day", "Something that can be folded", "Something kids beg their parents for", "Something that grows", "Something you'd see at a farm", "Something that goes up and down", "Something you do every morning", "Something that's sticky", "Something you'd find in a garage", "Something that has a shell", "Something that's hard to do with your eyes closed", "Something you can find in the sky", "A country with the letter L in its name", "A skincare brand", "A fruit with a part inside that people usually don’t eat (or eat separately from the flesh)", "Something people forget to bring on a trip", "An animal that comes out mostly at night", "Something that gets smaller the more you use it", "A food that is usually yellow", "Something you might see from a train window", "A job that didn't exist 100 years ago", "Something that has a handle", "Something you would find in a wizard's house", "Something that is hard to say quickly", "An animal that can live both on land and in water", "Something people line up for", "Something you can find in a pencil case", "A food that comes in a can", "Something that makes people cry", "Something you would put on top of ice cream", "Something that is always cold", "A reason to call the fire department", "Something with a tail that isn't an animal", "Something you would not want to find in your bed", "A thing you can catch that isn't a ball", "Something in a classroom that isn't furniture", "A sound that keeps people awake at night", "Something that has rings", "Something you would see in a cowboy movie", "A kind of line", "Something people do to fall asleep", "A game you can play without any equipment", "A word people use to say something is good", "Something you would find in a haunted house", "Something that is sold by weight", "Something a superhero might need", "A food that can be spicy", "Something that can fly but isn't a bird", "Something that has a password", "Something you could build a house out of", "Something you do at a campsite", "Something you can spread on toast", "An animal that builds its own home", "Something you might find between the couch cushions", "Something that needs water to work", "Something people do with snow", "Something that has teeth but isn't an animal", "Something that smells really bad", "Something a pirate would own", "A way to say goodbye", "Something you need to make a movie", "Something you would find in an elevator", "Something you can do with one hand", "A thing that gets better with age", "Something you would bring to a snowy mountain", "Something in the kitchen that can hurt you", "A place where you have to be quiet", "Something you would find in a toolbox", "Something you can't do underwater", "Something that people put in their hair", "A thing people do for good luck", "Something a dog would say if it could talk", "Something that has a lid", "An animal that people think is scary", "Something you would see at an airport", "Something that people hang on a wall", "Something you do with your friends that you wouldn't do with your parents", "A thing that comes in many flavors", "Something you would find in a spaceship", "Something a baby does", "Something people find in their pocket", "A bad place to fall asleep", "Something that can be long or short", "Something that has a button you shouldn't press", "A food people argue about", "Something Santa might need on Christmas Eve", "Something you would hang on a Christmas tree", "Something that happens in a Christmas movie", "A Christmas gift nobody wants", "Something you do when you're too excited to sleep", "Something warm and cozy", "Something that's only fun in winter", "Something you might hear on Christmas morning", "Something people eat at Christmas dinner", "Something you can make out of paper", "Something a snowman might say", "Something people do on a family holiday", "Something that has a bow on it", "A person you would want to be stuck in the snow with", "Something you return to a store", "A food made from leftovers", "Something you can do with an empty box", "A reason to wake up early", "Something that has numbers on it", "Something you can't buy in a store", "A word you would use to describe a cat", "Something you would find in an old castle", "A thing that makes a good first impression", "Something you can stack", "A sound a kitchen makes", "Something people say they will start in the new year", "A tiny thing that can ruin your day", "An animal you could easily outrun", "A Roman god or goddess", "A Formula 1 driver", "A famous tennis player", "A famous basketball player", "A type of apple", "A city in Japan", "A famous poet", "A famous inventor", "A mountain range", "A French dish", "A Thai dish", "A Korean dish", "A Spanish dish", "A Greek dish", "A Winter Olympics host city", "A country in Oceania", "A James Bond movie", "A Premier League club", "A Batman villain", "A Christmas song", "A Disney princess", "A Marvel movie", "A Star Wars movie", "A Best Picture winner", "A Christmas movie", "A superhero movie", "An animated movie", "A Tom Hanks movie", "A famous movie director", "A famous actor or actress", "A city in Canada", "A city in Australia", "A city in Italy", "A city in Germany", "A city in France", "A city in Spain", "A city in Mexico", "A city in Brazil", "A city in India", "A city in China", "A city in the UK"];
 const hits = new Map();        // best-effort per-player rate limit
 // AI services, tried in order; when one fails or is out of requests (or over budget) the next is tried.
@@ -84,6 +85,7 @@ export default {
     }
     if (req.method === 'POST' && url.pathname === '/check') return check(req, env, cors).catch(() => new Response(null, { status: 503, headers: cors }));
     if (req.method === 'POST' && url.pathname === '/daily') return daily(req, env, cors);
+    if (url.pathname === '/hopper' || url.pathname === '/hopper/ghost') return hopper(req, url, env, cors);
     if (req.method === 'POST' && url.pathname === '/online') {
       if (env.ALLOWED_ORIGIN && req.headers.get('origin') !== env.ALLOWED_ORIGIN) return new Response(null, { status: 403, headers: cors });
       let id = null, g = 'spree'; try { ({ id = null, g = 'spree' } = JSON.parse((await req.text()).slice(0, 200))) } catch {}
@@ -446,6 +448,66 @@ async function daily(req, env, cors) {
   return new Response(r.body, { status: r.status, headers: { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' } });
 }
 
+// ---------- Island Hopper: one board of times and ghosts per day ----------
+// GET /hopper?day&id -> the top 50 and your place. GET /hopper/ghost?day&n -> one ghost. POST /hopper {day, id, name, t, g} -> save a time.
+// t is in physics steps; g is the drive itself (base64), which has to go from the start to that day's goal at speeds a car can reach.
+async function hopper(req, url, env, cors) {
+  const done = (status, body = null) => new Response(body && JSON.stringify(body), { status, headers: { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' } });
+  const now = Date.now(), okDay = d => d === nyDay(now) || d === nyDay(now - 86400e3), okId = i => typeof i === 'string' && /^[a-z0-9]{12,40}$/.test(i);
+  const board = (day, m) => env.HOPPER.get(env.HOPPER.idFromName(day)).fetch('https://hopper/', { method: 'POST', body: JSON.stringify(m) });
+  if (req.method === 'GET') {
+    const day = url.searchParams.get('day'); if (!okDay(day)) return done(400);
+    if (url.pathname === '/hopper') { const id = url.searchParams.get('id'); return done(200, await (await board(day, { op: 'top', id: okId(id) ? id : '' })).json()) }
+    const n = Number(url.searchParams.get('n')); if (!Number.isInteger(n) || n < 1) return done(400);
+    const g = await (await board(day, { op: 'ghost', n })).json(); return g ? done(200, g) : done(404);
+  }
+  if (req.method !== 'POST' || url.pathname !== '/hopper') return done(405);
+  if (env.ALLOWED_ORIGIN && req.headers.get('origin') !== env.ALLOWED_ORIGIN) return done(403);
+  const who = 'h' + await sha((req.headers.get('cf-connecting-ip') || '?') + (env.SALT || '')), recent = (hits.get(who) || []).filter(t => now - t < 3600e3);
+  if (recent.length >= 400) return done(429);   // a whole school can share one address
+  hits.set(who, [...recent, now]); if (hits.size > 5000) hits.clear();
+  let b; try { const t = await req.text(); if (t.length > 60000) return done(413); b = JSON.parse(t) } catch { return done(400) }
+  const { day, id, t, g } = b || {};
+  if (!okDay(day) || !okId(id) || !Number.isInteger(t) || t < TPS * 4 || t > TPS * 600 || typeof g !== 'string') return done(400);
+  let a; try { const s = atob(g); if (s.length % 10) return done(400); const u = Uint8Array.from(s, c => c.charCodeAt(0)); a = new Int16Array(u.buffer) } catch { return done(400) }
+  if (!plausible(a, t, goalOf(day))) return done(422);
+  const nm = cleanName(b.name).slice(0, 14), name = !nm || blocked(nm, '') ? 'Driver' : nm;
+  const r = await board(day, { op: 'save', id, name, t, g, ip: who }); return done(r.status, r.status === 200 ? await r.json() : null);
+}
+
+export class HopperBoard {
+  constructor(state) {
+    this.state = state; this.sql = state.storage.sql;
+    this.sql.exec('CREATE TABLE IF NOT EXISTS runs (n INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT UNIQUE NOT NULL, name TEXT NOT NULL, t INTEGER NOT NULL, g TEXT NOT NULL)');
+    this.sql.exec('CREATE INDEX IF NOT EXISTS by_t ON runs (t, n)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS ips (ip TEXT PRIMARY KEY, n INTEGER NOT NULL)');
+  }
+  // ids are never sent out: a row number names a ghost
+  top(id) {
+    const mine = id ? this.sql.exec('SELECT n, name, t FROM runs WHERE id = ?', id).toArray()[0] : null, place = t => this.sql.exec('SELECT COUNT(*) AS c FROM runs WHERE t < ?', t).one().c + 1;
+    const top = []; let i = 0, r = 0, was = -1; for (const x of this.sql.exec('SELECT n, name, t FROM runs ORDER BY t, n LIMIT 50')) { i++; if (x.t !== was) r = i; was = x.t; top.push({ n: x.n, name: x.name, t: x.t, r, ...(mine?.n === x.n ? { me: true } : {}) }) }
+    const rank = mine ? place(mine.t) : 0; if (mine && !top.some(x => x.me)) top.push({ n: mine.n, name: mine.name, t: mine.t, r: rank, me: true });
+    return { count: this.sql.exec('SELECT COUNT(*) AS c FROM runs').one().c, rank, mine: mine ? { t: mine.t } : null, top };
+  }
+  async fetch(req) {
+    const m = await req.json();
+    if (m.op === 'top') return Response.json(this.top(m.id));
+    if (m.op === 'ghost') return Response.json(this.sql.exec('SELECT name, t, g FROM runs WHERE n = ?', m.n).toArray()[0] || null);
+    const old = this.sql.exec('SELECT t FROM runs WHERE id = ?', m.id).toArray()[0];
+    if (!old) {
+      // one address can add at most 60 players a day (a school), so made-up players can't flood the board
+      if ((this.sql.exec('SELECT n FROM ips WHERE ip = ?', m.ip).toArray()[0]?.n || 0) >= 60) return new Response(null, { status: 429 });
+      this.sql.exec('INSERT INTO runs (id, name, t, g) VALUES (?, ?, ?, ?)', m.id, m.name, m.t, m.g);
+      this.sql.exec('INSERT INTO ips (ip, n) VALUES (?, 1) ON CONFLICT(ip) DO UPDATE SET n = n + 1', m.ip);
+    } else if (m.t < old.t) this.sql.exec('UPDATE runs SET name = ?, t = ?, g = ? WHERE id = ?', m.name, m.t, m.g, m.id);
+    else this.sql.exec('UPDATE runs SET name = ? WHERE id = ?', m.name, m.id);
+    if (!(await this.state.storage.getAlarm())) await this.state.storage.setAlarm(Date.now() + 4 * 86400e3);
+    return Response.json(this.top(m.id));
+  }
+  // the board is thrown away a few days later
+  async alarm() { await this.state.storage.deleteAll(); }
+}
+
 export class Budget {
   constructor(state) { this.state = state; }
   async fetch(req) {
@@ -703,7 +765,7 @@ const label = s => String(s || '').replace(/[^\p{L}\p{N} _.,'’&()·-]/gu, '').
 
 // The list of open public rooms (a single instance named "index").
 // Where a tab can be when it checks in: a game page (Infinitian's own modes counted apart) or the homepage.
-const PLACES = ['spree', 'golf', 'dive', 'geo', 'wordle', 'phone', 'plot', 'arch', 'home'];
+const PLACES = ['spree', 'golf', 'dive', 'geo', 'wordle', 'phone', 'plot', 'arch', 'minecraft', 'chemistry', 'aerospace', 'english', 'hopper', 'home'];
 const NEW_PARTY_MS = 3 * 60e3;   // a public party this young is announced to everyone online
 const ARCH_WAIT_MS = 25e3;        // an Arch Strike quick-match wait lasts this long without a "still here"
 
@@ -747,7 +809,7 @@ export class LobbyIndex {
       // someone waiting for an Arch Strike quick match (not offered to the person waiting)
       const w = this.archWait;
       if (w && now - w.t < ARCH_WAIT_MS && now - w.born < NEW_PARTY_MS && w.id !== id) parties.unshift({ code: w.code, game: 'arch', host: w.host, n: 1, max: 2 });
-      return Response.json({ n: by.spree || 0, golf: by.golf || 0, all, parties });
+      return Response.json({ n: by.spree || 0, golf: by.golf || 0, all, by, parties });   // n and golf: for copies of the pages from before by
     }
     // Arch Strike quick match, in memory only: one person waits in a room and the next one who asks is sent there.
     // The waiting tab asks again every 10 s with its code ("still here"); a wait not renewed for ARCH_WAIT_MS is dropped.

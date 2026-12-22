@@ -61,7 +61,7 @@ const Golf = (() => {
 #golf .big{font-size:2.4rem;color:var(--c,#ffc857);margin:4px 0}
 #golf table{width:100%;border-collapse:collapse;margin:8px 0;font-size:.9rem}#golf td,#golf th{border:2px solid #ffffff22;padding:3px 2px}#golf th{color:#9fcfc4;font-weight:400}
 #golf.party .gquit,#golf.party .gtop,#golf.rev .gcard{display:none}#golf.party .gcard{bottom:8px}
-#golf .nogl p{position:absolute;z-index:1;top:54px;left:20px;right:20px;margin:0;text-align:center;color:#cfeee6;text-shadow:1px 1px 0 #000}#golf .nogl p button{font-size:.9rem;padding:4px 10px}
+#golf .nogl p{position:absolute;z-index:1;top:92px;left:20px;right:20px;margin:0;text-align:center;color:#cfeee6;text-shadow:1px 1px 0 #000}#golf .nogl p button{font-size:.9rem;padding:4px 10px}
 #golf .nogl{position:absolute;inset:0;background:linear-gradient(#1a6d8a,#0b2a4e 60%,#06171c)}
 @media (max-height:560px){#golf .gcard h2{font-size:1.05rem}#golf .pin b{font-size:1.5rem}}`;
   document.head.appendChild(css);
@@ -104,7 +104,7 @@ const Golf = (() => {
     if (!root) return;
     run++; clearInterval(clock); party = null; View.stop(); root.remove(); root = null; busy = false;
   }
-  function close() { if (!root) return; hide(); home() }
+  function close() { if (!root) return; hide(); home(); Lobby.ping() }
 
   // ---- parties: lobby.js runs the room; each hole is one round, everyone plays the same course from the room's seed.
   // A hole scores Stableford points: par 2, birdie 3, eagle 4..., bogey 1, worse (or picked up) 0. Most points wins.

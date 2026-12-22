@@ -76,6 +76,10 @@ body.inparty #pstrip{display:flex}body.inparty #app{padding-top:58px}
 #ptip button+button,#pinv button+button{background:none;border:0;color:#9fcfc4;font-weight:400;text-decoration:underline}
 #pcount{position:fixed;z-index:6;top:14px;left:62px;display:flex;align-items:center;gap:5px;padding:4px 10px;font:inherit;font-size:.78rem;line-height:1.2;white-space:nowrap;background:#06171cd9;border:2px solid #7ee08166;color:#b8f5bb;pointer-events:none}
 #pcount[hidden],body.inparty #pcount{display:none}#pcount b{color:#eafff8}
+#pcount em{font-style:normal}#pcount em+em{display:none}
+@media (max-width:640px){#pcount{gap:4px;padding:4px 6px;letter-spacing:0;word-spacing:0;font-size:.72rem}#pcount em{display:none}#pcount em+em{display:inline}}
+body:has(#golf) #pcount{top:54px;left:8px}
+#side a small.pn{float:right;margin:.15em 0 0 8px;font-size:.78rem;letter-spacing:0;word-spacing:0;color:#7ee081;white-space:nowrap}
 #pcount i{width:7px;height:7px;border-radius:50%;background:#7ee081;box-shadow:0 0 6px #7ee081;animation:pcpulse 1.4s ease-in-out infinite}
 @keyframes pcpulse{50%{opacity:.35}}@media (prefers-reduced-motion:reduce){#pcount i{animation:none}}
 @keyframes tipin{from{transform:translateX(calc(100% + 30px))}}
@@ -228,15 +232,27 @@ body.inparty #pstrip{display:flex}body.inparty #app{padding-top:58px}
   const oid = (() => { let v = get('dc-oid', ''); if (!/^[a-z0-9]{8,40}$/.test(v)) { v = [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join(''); put('dc-oid', v) } return v })();
   const offered = new Set((() => { try { return JSON.parse(sessionStorage.getItem('dc-offered')) || [] } catch { return [] } })());
   let lastPing = 0;
+  // which games each page in the side menu holds, as the server names them
+  const PAGE = { 'infinitian.html': ['dive', 'spree', 'golf'], 'minecrafinian.html': ['minecraft'], 'cheminian.html': ['chemistry'], 'aerospacian.html': ['aerospace'], 'englinian.html': ['english'], 'geo.html': ['geo'], 'wordle.html': ['wordle'], 'erk-phone.html': ['phone'], 'plot.html': ['plot'], 'arch-strike.html': ['arch'], 'hopper.html': ['hopper'] };
+  // the numbers: this game and everyone beside the menu button, and every game's own count in the menu
+  function counts(j, g) {
+    const all = j.all | 0, by = j.by || {}, here = by[g] | 0;
+    count.hidden = all < 1; count.innerHTML = `<i></i>${here && here < all ? `<span><b>${here}</b> here · <b>${all}</b><em> in all games</em><em> total</em></span>` : `<span><b>${all}</b> playing now</span>`}`;
+    document.querySelectorAll('#side a[href]').forEach(a => {
+      const n = (PAGE[a.getAttribute('href')] || []).reduce((t, k) => t + (by[k] | 0), 0); let e = a.querySelector('.pn');
+      if (!n) return void e?.remove();
+      if (!e) { e = document.createElement('small'); e.className = 'pn'; a.append(e) }
+      e.textContent = n + ' playing';
+    });
+  }
   async function ping(now) {
     if (!cfg || document.hidden || (!now && Date.now() - lastPing < 20e3)) return;
-    lastPing = Date.now();
+    lastPing = Date.now(); const g = (cfg.where && cfg.where()) || cfg.game;
     try {
-      const r = await fetch(API + '/online', { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ id: oid, g: (cfg.where && cfg.where()) || cfg.game }) });
+      const r = await fetch(API + '/online', { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ id: oid, g }) });
       if (!r.ok) return; const j = await r.json();
       if (cfg.online) cfg.online(j);
-      // everyone with a game open right now, you included
-      const all = j.all | 0; count.hidden = all < 1; count.innerHTML = `<i></i><b>${all}</b> playing now`;
+      counts(j, g);
       invite(Array.isArray(j.parties) ? j.parties : []);
     } catch {}
   }
