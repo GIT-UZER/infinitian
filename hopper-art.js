@@ -1,5 +1,5 @@
 // Island Hopper's looks: the jeep, every prop, the ground, the sea and the sky. All of it is made here from simple shapes, so there are no model files to download.
-import { height, ribbon, GRASS, SAND, ROAD, ROCK, ICE, MUD, STEP, BOXES } from './hopper-core.js?v=8';
+import { height, ribbon, GRASS, SAND, ROAD, ROCK, ICE, MUD, STEP, BOXES } from './hopper-core.js?v=9';
 
 // the look: turquoise sea, soft plains, and steep ground in one deep colour, so every ridge and crater reads from far away
 export const LOOK = {
@@ -16,6 +16,13 @@ export const LOOK = {
 };
 
 
+// the season shifts a theme's colours: fresh greens in spring, gold in autumn, a dusting of snow in winter. Summer is the theme as it is
+const SEASON = { spring: { g: ['#8fd45f', .22], spot: ['#f0b8d0', .16] }, autumn: { g: ['#d08a34', .42], spot: ['#b8583a', .3], sand: ['#e0b878', .15] }, winter: { g: ['#f1f3f8', .62], sand: ['#f0eef4', .45], spot: ['#d5dbe8', .5], mud: ['#b0a6ac', .3], road: ['#d8cdc8', .3], sky: ['#cfe4f0', .25] } }, looks = new Map();
+export function lookOf(M, w = M.biome) {
+  const S = SEASON[M.season]; if (!S) return LOOK[w]; const id = w + M.season; if (looks.has(id)) return looks.get(id);
+  const part = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), mix = (a, [b, t]) => { const p = part(a), q = part(b), k = w === 'lava' ? t * .35 : w === 'sands' || w === 'desert' ? t * .6 : t; return '#' + p.map((v, i) => Math.round(v + (q[i] - v) * k).toString(16).padStart(2, '0')).join('') }, L = { ...LOOK[w] };
+  for (const k in S) L[k] = Array.isArray(L[k]) ? L[k].map(c => mix(c, S[k])) : mix(L[k], S[k]); looks.set(id, L); return L;
+}
 export function makeArt(THREE, lite) {
   const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), S = new THREE.Vector3(), COL = {};
   const rgb = c => COL[c] || (COL[c] = (k => { const l = k.r * .3 + k.g * .59 + k.b * .11; return [k.r, k.g, k.b].map(v => (l + (v - l) * .8) * .86) })(new THREE.Color(c)));
@@ -88,7 +95,7 @@ export function makeArt(THREE, lite) {
     ...[-1, 1].flatMap(s => [box(.14, 1.2, 1.3, '#ffffff', s * (hw - .1), 1.9, 0), box(.18, .95, 1.05, '#7fd3f7', s * (hw - .1), 1.9, 0)]), box(.7, 1.8, .7, '#a86a5a', 1.9, 5, -.8), box(.9, .2, .9, '#7d4a40', 1.9, 5.9, -.8)] }
   const RK = { meadow: '#a9a3b5', desert: '#d1845a', snow: '#9fb0c9', autumn: '#a3989a', tropic: '#9d9aa8' };
   // the stone each world is built from: [walls, darker walls, trim, roofs, flags, the light in its windows]
-  const STONE = { sands: ['#dcae6c', '#c4934f', '#f0cf94', '#3f8f9c', '#e4574c', '#5a3a28'], lava: ['#45404c', '#332f3a', '#5c5462', '#a8381f', '#ff7a2c', '#ff9a3c'], frost: ['#a9cdea', '#86b0d8', '#e6f5ff', '#4a6fd0', '#7a5ad6', '#d6f6ff'], jungle: ['#8d9a7a', '#74816a', '#a9b592', '#4f8a3c', '#e0a23c', '#2c3a30'] };
+  const STONE = { sands: ['#dcae6c', '#c4934f', '#f0cf94', '#3f8f9c', '#e4574c', '#5a3a28'], lava: ['#45404c', '#332f3a', '#5c5462', '#a8381f', '#ff7a2c', '#ff9a3c'], frost: ['#a9cdea', '#86b0d8', '#e6f5ff', '#4a6fd0', '#7a5ad6', '#d6f6ff'], jungle: ['#8d9a7a', '#74816a', '#a9b592', '#4f8a3c', '#e0a23c', '#2c3a30'], plain: ['#c9bfb4', '#a99f98', '#e6ddd0', '#c8463c', '#3f7fd0', '#5a4636'] };
   function forts(w) {
     const [a, d, t, f, g, lit] = STONE[w], moss = w === 'jungle', ice = w === 'frost', hot = w === 'lava';
     const teeth = (n, r, y, c = t) => [...Array(n).keys()].map(i => { const q = i / n * 6.283; return box(.7, .8, .5, c, Math.sin(q) * r, y, Math.cos(q) * r, 0, q) });
@@ -117,10 +124,10 @@ export function makeArt(THREE, lite) {
   // houses with flat mud roofs, for the desert; dark stone and thatch for the other worlds
   function hut(w) { const [a, d, t, f] = STONE[w], [hw, hd] = BOXES.house, wood = '#7a4d34'; return i => [box(hw * 2 + .2, 4, hd * 2 + .2, d, 0, -1.7, 0), box(hw * 2 - .3, 3.1, hd * 2 - .3, i % 2 ? a : t, 0, 1.8, 0), ...(w === 'jungle' ? [wedge(hw * 2 + 1.1, 2.8, hd * 2 + 1.2, hw * 2 - 3, .2, i % 2 ? '#b8974e' : '#a5853f', 0, 4.6, 0)] : [box(hw * 2 + .1, .4, hd * 2 + .1, d, 0, 3.4, 0), ...[-1, 1].flatMap(q => [box(hw * 2, .6, .3, t, 0, 3.8, q * (hd - .15)), box(.3, .6, hd * 2, t, q * (hw - .15), 3.8, 0)]), box(2.6, 1.9, 2.6, a, -1.4 + i * .5, 4.3, -.6), w === 'sands' && i % 2 ? ball(1.3, 1, f, -1.4 + i * .5, 5.2, -.6) : box(2.8, .3, 2.8, d, -1.4 + i * .5, 5.3, -.6)]), box(1.2, 2.1, .16, wood, -1.2, 1.3, hd - .1), ...[[1.4, hd - .1], [1.4, -hd + .1], [-1.4, -hd + .1]].map(([x, z]) => box(1, 1.1, .16, w === 'lava' ? '#ff9a3c' : '#4a3a34', x, 2, z)), ...(w === 'sands' ? [box(2.2, .1, 1.3, f, 1.4, 2.95, hd + .5, .3)] : [])] }
   const SKIN = { sands: 'desert', lava: 'dusk', frost: 'snow', jungle: 'tropic' };
-  function props(world) {
-    const b = SKIN[world] || world;
-    const snow = b === 'snow', rk = STONE[world]?.[world === 'sands' ? 1 : 0] || RK[b], P = {
-      pine: pine(...(snow ? ['#4d9c86', '#5bb096', 1] : ['#3f9e58', '#4fb566'])), oak: b === 'autumn' ? leafy('#f08a3c', '#f7a93f', '#e2603c') : leafy('#5cc04a', '#6fd257', '#4eb046'),
+  function props(world, season) {
+    const b = SKIN[world] || world, fall = season === 'autumn' && b !== 'desert', bloom = season === 'spring' && b !== 'desert' && b !== 'snow';
+    const snow = b === 'snow' || season === 'winter' && b !== 'desert' && world !== 'lava', rk = STONE[world]?.[world === 'sands' ? 1 : 0] || RK[b], P = {
+      pine: pine(...(snow ? ['#4d9c86', '#5bb096', 1] : ['#3f9e58', '#4fb566'])), oak: b === 'autumn' || fall ? leafy('#f08a3c', '#f7a93f', '#e2603c') : bloom ? leafy('#f7a8c8', '#ffc4dc', '#f08db4') : season && snow ? leafy('#dfe9f2', '#f6f9fc', '#c9d8e6') : leafy('#5cc04a', '#6fd257', '#4eb046'),
       palm: [0, 1, 2, 3, 4].map(i => cyl(.2 - i * .02, .25 - i * .02, 1.25, 6, i % 2 ? '#b98654' : '#a87546', .06 * i * i, .6 + i * 1.12, 0, 0, 0, -.1 * i)).concat([0, 1, 2, 3, 4, 5, 6].flatMap(i => { const a = i * .9, x = 1.1, c = i % 2 ? '#3fbf5a' : '#54d169'; return [box(1.5, .09, .55, c, x + Math.cos(a) * .7, 6.05, -Math.sin(a) * .7, 0, a, 0), box(1.2, .08, .4, c, x + Math.cos(a) * 1.85, 5.65, -Math.sin(a) * 1.85, 0, a, -.65)] }), [ball(.22, 0, '#7a4a2a', .9, 5.75, .25), ball(.22, 0, '#7a4a2a', 1.3, 5.7, -.2)]),
       cactus: [cyl(.36, .42, 3, 8, '#4fae62', 0, 1.5, 0), ball(.37, 1, '#4fae62', 0, 3, 0), cyl(.2, .2, .8, 7, '#4fae62', .6, 1.5, 0, 0, 0, Math.PI / 2), cyl(.2, .2, 1, 7, '#5cc070', .95, 1.95, 0), cyl(.2, .2, .7, 7, '#4fae62', -.55, 1.1, 0, 0, 0, Math.PI / 2), cyl(.2, .2, .8, 7, '#5cc070', -.85, 1.45, 0), cyl(.16, .08, .16, 5, '#ff6fa8', 0, 3.4, 0)],
       dead: [cyl(.1, .3, 3, 6, '#9a7a64', 0, 1.5, 0), cyl(.05, .12, 1.7, 5, '#9a7a64', .6, 2.6, 0, 0, 0, -.9), cyl(.04, .1, 1.4, 5, '#a8886f', -.45, 2.3, .1, .2, 0, .8), cyl(.03, .08, 1, 5, '#a8886f', .1, 3.3, .3, .7)],
@@ -151,7 +158,7 @@ export function makeArt(THREE, lite) {
       boat: [wedge(1.5, .9, 3.8, 2, 4.6, '#d9804a', 0, .25, 0), box(1.6, .1, 3.8, '#f2d3a0', 0, .62, 0), cyl(.08, .1, 4.6, 6, '#8a5a3a', 0, 2.8, -.2), wedge(.06, 3.4, 2.3, .06, .1, '#ffffff', 0, 2.9, .95, -1), box(.06, .5, .8, '#e8443f', 0, 4.9, .2)],
       buoy: [cyl(.7, .9, .6, 9, '#e8443f', 0, .1, 0), cyl(.3, .6, 1.1, 9, '#ffffff', 0, .9, 0), cyl(.12, .3, .5, 9, '#e8443f', 0, 1.65, 0), ball(.18, 0, '#ffe066', 0, 2, 0)],
     };
-    delete P.house; for (let i = 0; i < 4; i++) P['house' + i] = SKIN[world] && !snow ? hut(world)(i) : house(i, snow); if (SKIN[world]) Object.assign(P, forts(world)); return P;
+    delete P.house; for (let i = 0; i < 4; i++) P['house' + i] = SKIN[world] && b !== 'snow' ? hut(world)(i) : house(i, snow); if (SKIN[world]) Object.assign(P, forts(world)); else if (season) Object.assign(P, forts('plain')); return P;
   }
   const sails = () => [0, 1, 2, 3].flatMap(i => { const a = i * Math.PI / 2, s = Math.sin(a), c = Math.cos(a); return [box(.16, 4.4, .12, '#8a5a3a', -s * 2.2, c * 2.2, 0, 0, 0, a), box(.95, 3.2, .06, '#ffffff', -s * 2.6 + c * .5, c * 2.6 + s * .5, 0, 0, 0, a)] });
 
@@ -160,7 +167,7 @@ export function makeArt(THREE, lite) {
   const vn = (x, y) => { const h = (i, j) => { let n = Math.imul(i, 374761393) + Math.imul(j, 668265263) | 0; n = Math.imul(n ^ n >>> 13, 1274126177); return ((n ^ n >>> 16) >>> 0) / 4294967296 }, i = Math.floor(x), j = Math.floor(y); let u = x - i, v = y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); const a = h(i, j), b = h(i + 1, j), c = h(i, j + 1), d = h(i + 1, j + 1); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v };
   function* tones(M) {
     const raw = h => { const k = new THREE.Color(h); return [k.r * .95, k.g * .95, k.b * .95] }, { NX, NZ, H, SF, RD, IN, BI } = M, N = NX * NZ;
-    const sets = (M.themes || [M.biome]).map(w => { const L = LOOK[w], rgbs = { [GRASS]: L.g.map(raw), [SAND]: L.sand.map(raw), [ROAD]: L.g.map(raw), [ROCK]: L.spot.map(raw), [ICE]: (w === 'frost' ? ['#8fd8f4', '#a2e2f8', '#80cdee'] : ['#93d8e2', '#87cdd9', '#a5e2ea']).map(raw), [MUD]: L.mud.map(raw) }; if (w === 'desert' || w === 'sands') rgbs[ROAD] = rgbs[SAND]; return { rgbs, cliff: raw(L.cliff), verge: raw(L.road), regions: L.regions?.map(r => r.map(raw)) } });
+    const sets = (M.themes || [M.biome]).map(w => { const L = lookOf(M, w), rgbs = { [GRASS]: L.g.map(raw), [SAND]: L.sand.map(raw), [ROAD]: L.g.map(raw), [ROCK]: L.spot.map(raw), [ICE]: (w === 'frost' ? ['#8fd8f4', '#a2e2f8', '#80cdee'] : ['#93d8e2', '#87cdd9', '#a5e2ea']).map(raw), [MUD]: L.mud.map(raw) }; if (w === 'desert' || w === 'sands') rgbs[ROAD] = rgbs[SAND]; return { rgbs, cliff: raw(L.cliff), verge: raw(L.road), regions: L.regions?.map(r => r.map(raw)) } });
     const C = new Uint8Array(N * 3), Q = new Float32Array(N * 3);
     for (let j = 0; j < NZ; j++) { for (let i = 0; i < NX; i++) {
       const k = j * NX + i, h = H[k]; if (h < -4) { Q[k * 3 + 1] = 1; continue }
@@ -174,7 +181,7 @@ export function makeArt(THREE, lite) {
   // the map from above, lit from the top left, as on the menu and in the corner while driving
   function* picture(M, T, w) {
     // land only, without the empty sea around it
-    const { NX, NZ, H, IN } = M, L = LOOK[M.biome], hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), h = w; let a0 = NX, a1 = 0, b0 = NZ, b1 = 0; for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) if (H[j * NX + i] > 0) { if (i < a0) a0 = i; if (i > a1) a1 = i; if (j < b0) b0 = j; if (j > b1) b1 = j } yield;
+    const { NX, NZ, H, IN } = M, L = lookOf(M), hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), h = w; let a0 = NX, a1 = 0, b0 = NZ, b1 = 0; for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) if (H[j * NX + i] > 0) { if (i < a0) a0 = i; if (i > a1) a1 = i; if (j < b0) b0 = j; if (j > b1) b1 = j } yield;
     const turn = false, wide = turn ? b1 - b0 : a1 - a0, tall = turn ? a1 - a0 : b1 - b0, S = Math.min(w * .92 / wide, h * .9 / tall), ca = (a0 + a1) / 2, cb = (b0 + b1) / 2, at = (x, z) => { const i = (x - M.x0) / STEP - ca, j = (z - M.z0) / STEP - cb; return turn ? [w / 2 + j * S, h / 2 - i * S] : [w / 2 + i * S, h / 2 + j * S] };
     const cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.width = w; cv.height = h; const im = g.createImageData(w, h), D = im.data, deep = hex(L.sea[0]), shal = hex(L.sea[1]), G = new Uint8Array(256).map((_, i) => Math.pow(i / 255, 1 / 2.2) * 255), lx = -.5, ly = .74, lz = turn ? .44 : -.44, SS = Math.max(1, Math.min(3, Math.ceil(1 / S))), col = [0, 0, 0];
     const lit = k => Math.max(.42, .3 + 1.02 * (T.Q[k * 3] * lx + T.Q[k * 3 + 1] * ly + T.Q[k * 3 + 2] * lz));
@@ -192,11 +199,11 @@ export function makeArt(THREE, lite) {
     for (const [c, W, al] of [[L.cliff, 13, .35], [L.road, 9, 1]]) { g.strokeStyle = c; g.globalAlpha = al; g.lineWidth = Math.max(W > 9 ? 2.6 : 1.5, W * U); for (const { path, land } of M.routes) { g.beginPath(); let on = false; for (let i = 0; i < path.length; i += 3) { if (land[i]) { on ? g.lineTo(...at(...path[i])) : g.moveTo(...at(...path[i])); on = true } else on = false } g.stroke() } } yield;
     const DOT = { pine: '#2f6e57', oak: M.biome === 'autumn' ? '#a5502c' : '#3f7a3c', palm: '#2f7d4a', cactus: '#4f8048', wall: '#f0e2c4', bastion: '#fff2d8', keep: '#fff2d8', pyramid: '#f2dca8', obelisk: '#ffe08a', giant: '#1f5a2c', crystal: '#e8fbff', vent: '#ff7a2c', idol: '#d8dcc0', dead: '#7a5a48', house: '#f3ead8', barn: '#a83a32', mill: '#fff6e4', light: '#e0483e', tower: '#8a5a3a', tent: '#eba03c' };
     M.props.forEach((p, i) => { const c = DOT[p.k]; if (!c) return; const home = p.hit?.box, r = Math.max(home ? 1.1 : .55, (home ? 3.8 : 1.6) * U), [X, Y] = at(p.x, p.z); g.globalAlpha = home ? 1 : .75; g.fillStyle = c; g.fillRect(X - r, Y - r, r * 2, r * 2) }); g.globalAlpha = 1;
-    for (const d of M.decks) { g.save(); g.translate(...at(d.x, d.z)); g.rotate(-d.yaw - (turn ? Math.PI / 2 : 0)); g.fillStyle = d.kind === 'ramp' ? '#e2673a' : '#6e4a34'; const a = Math.max(1.6, d.hw * 2 * U), b = Math.max(1.6, d.hl * 2 * U); g.fillRect(-a / 2, -b / 2, a, b); g.restore() }
+    for (const d of M.decks) { g.save(); g.translate(...at(d.x, d.z)); g.rotate(-d.yaw - (turn ? Math.PI / 2 : 0)); g.fillStyle = d.bank ? '#4f8fd8' : d.kind === 'ramp' ? '#e2673a' : '#6e4a34'; const a = Math.max(1.6, d.hw * 2 * U), b = Math.max(1.6, d.hl * 2 * U); g.fillRect(-a / 2, -b / 2, a, b); g.restore() }
     return { cv, at };
   }
   function* ground(M, scene, mat, T) {
-    const L = LOOK[M.biome], c = h => rgb(h), CH = 24, { NX, NZ, H } = M; let pos, col;
+    const L = lookOf(M), c = h => rgb(h), CH = 24, { NX, NZ, H } = M; let pos, col;
     for (let cz = 0; cz < NZ - 1; cz += CH) { for (let cx = 0; cx < NX - 1; cx += CH) {
       const cells = [], j1 = Math.min(NZ - 1, cz + CH), i1 = Math.min(NX - 1, cx + CH); for (let j = cz; j < j1; j++) for (let i = cx; i < i1; i++) { const k = j * NX + i; if (Math.max(H[k], H[k + 1], H[k + NX], H[k + NX + 1]) >= -1.4) cells.push(k) }
       if (!cells.length) continue; const n = cells.length * 6, P3 = new Float32Array(n * 3), N4 = new Int8Array(n * 4), C4 = new Uint8Array(n * 4); let o = 0;
@@ -207,8 +214,8 @@ export function makeArt(THREE, lite) {
       g.computeBoundingSphere(); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.userData.land = true; scene.add(m); yield;
     } }
     // the road: a smooth ribbon laid over the ground, with two lighter wheel tracks
-    const rc = c(L.road), lt = rc.map(v => Math.min(1, v * 1.14)), dk = rc.map(v => v * .8), C = [dk, rc, lt, rc, lt, rc, dk];
-    pos = []; col = []; yield* ribbon(M, (a, b, d, f, k) => { pos.push(...a, ...b, ...d, ...b, ...f, ...d); for (let t = 0; t < 6; t++) col.push(...C[k]) });
+    const rc = c(L.road), lt = rc.map(v => Math.min(1, v * 1.14)), dk = rc.map(v => v * .8), OVER = { [MUD]: [c('#6b4630'), c('#7a5238')], [ICE]: [c('#a8e2f0'), c('#c4eef8')], [SAND]: [c('#edd595'), c('#e2c680')], [ROCK]: [c('#8f8b98'), c('#a5a1ae')] }, C = [dk, rc, lt, rc, lt, rc, dk];
+    pos = []; col = []; yield* ribbon(M, (a, b, d, f, k) => { pos.push(...a, ...b, ...d, ...b, ...f, ...d); let q = C[k]; if (M.G && k && k < 6) { const s = M.SF[Math.round(((b[2] + d[2]) / 2 - M.z0) / STEP) * NX + Math.round(((b[0] + d[0]) / 2 - M.x0) / STEP)]; if (OVER[s]) q = OVER[s][(k + (pos.length / 18 | 0)) % 2] } for (let t = 0; t < 6; t++) col.push(...q) });
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(col), 3)); g.computeVertexNormals(); const N = g.attributes.normal; for (let i = 0; i < N.count; i++) if (N.getY(i) < 0) N.setXYZ(i, -N.getX(i), -N.getY(i), -N.getZ(i));
     const road = new THREE.Mesh(g, matte({ side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); road.receiveShadow = true; scene.add(road); yield;
   }
@@ -223,11 +230,15 @@ export function makeArt(THREE, lite) {
   // ramps and bridges
   function decks(M) {
     const p = []; for (const d of M.decks) {
-      const l = Math.hypot(d.hl * 2, d.y1 - d.y0), tilt = Math.atan2(d.y1 - d.y0, d.hl * 2), n = Math.max(4, Math.round(l / 1.1)), q = [], ramp = d.kind === 'ramp';
-      for (let i = 0; i < n; i++) { const z = l / 2 - (i + .5) * l / n; q.push(box(d.hw * 2, .16, l / n * .92, ramp ? (i % 3 === 2 ? '#ffcf3f' : '#e8743c') : i % 2 ? '#c98f55' : '#b87f49', 0, -.08, z)) }
+      const l = Math.hypot(d.hl * 2, d.y1 - d.y0), tilt = Math.atan2(d.y1 - d.y0, d.hl * 2), n = Math.max(4, Math.round(l / 1.1)), q = [], ramp = d.kind === 'ramp', wall = d.bank, W2 = wall ? d.hw * Math.hypot(1, d.bank) : d.hw;
+      for (let i = 0; i < n; i++) { const z = l / 2 - (i + .5) * l / n; q.push(box(W2 * 2, .16, l / n * (wall ? 1 : .92), wall ? (i % 2 ? '#4f8fd8' : '#e9eef6') : ramp ? (i % 3 === 2 ? '#ffcf3f' : '#e8743c') : i % 2 ? '#c98f55' : '#b87f49', 0, -.08, z)) }
       if (ramp) { q.push(box(.24, .3, l, '#ffffff', -d.hw, 0, 0), box(.24, .3, l, '#ffffff', d.hw, 0, 0)); for (const x of [-d.hw + .3, d.hw - .3]) q.push(box(.3, 3, .3, '#9b6636', x, -1.6, -l / 2 + .5)) }
+      else if (wall) { const e = Math.sign(d.bank); q.push(box(.26, .3, l, '#ffcf3f', e * W2, .04, 0)) }
+      else if (d.kind === 'deck') { for (const x of [-d.hw, d.hw]) q.push(box(.18, .26, l, '#f2d9a8', x, .02, 0)); if (d.end !== 1 || d.hl > 5) for (let i = 1; i < n; i += 4) for (const x of [-d.hw + .25, d.hw - .25]) { const z = l / 2 - i * l / n, up = d.y0 + (d.y1 - d.y0) * (i / n) - height(M, d.x, d.z); if (up > .9) q.push(box(.26, up + .8, .26, '#7a4d34', x, -up / 2 - .45, z)) } }
       else for (let i = 0; i <= n; i += 3) for (const x of [-d.hw, d.hw]) q.push(box(.2, 1.2, .2, '#8a5a3a', x, .4, l / 2 - i * l / n)), i + 3 <= n && q.push(box(.09, .09, 3 * l / n, '#f2d9a8', x, .85, l / 2 - (i + 1.5) * l / n)), i % 6 === 0 && q.push(box(.34, 9, .34, '#7a4d34', x * .9, -4.6, l / 2 - i * l / n));
-      M4.compose(V.set(d.x, (d.y0 + d.y1) / 2, d.z), Q.setFromEuler(E.set(tilt, d.yaw, 0, 'YXZ')), S.setScalar(1)); E.order = 'XYZ'; const m = M4.clone(); for (const x of q) { x.g.applyMatrix4(m); p.push(x) }
+      M4.compose(V.set(d.x, (d.y0 + d.y1) / 2, d.z), Q.setFromEuler(E.set(tilt, d.yaw, wall ? Math.atan(d.bank) : 0, 'YXZ')), S.setScalar(1)); E.order = 'XYZ'; const m = M4.clone(); for (const x of q) { x.g.applyMatrix4(m); p.push(x) }
+      // a wall stands on straight posts under its top edge
+      if (wall) { const e = Math.sign(d.bank), up = (d.y0 + d.y1) / 2 + Math.abs(d.bank) * d.hw, X = d.x + Math.cos(d.yaw) * e * (d.hw - .2), Z = d.z - Math.sin(d.yaw) * e * (d.hw - .2), h = Math.max(.6, up - height(M, X, Z) + .5); p.push(box(.32, h, .32, '#7a4d34', X, up - .35 - h / 2, Z)) }
     } return p.length ? join(p) : null;
   }
   const checks = (w, d, y = 0) => { const p = [], n = Math.round(w / .9); for (let i = 0; i < n; i++) for (let j = 0; j < d; j++) p.push(box(w / n, .1, .9, (i + j) % 2 ? '#ffffff' : '#241d33', (i + .5) * w / n - w / 2, y, (j - (d - 1) / 2) * .9)); return p };
@@ -236,7 +247,7 @@ export function makeArt(THREE, lite) {
   // ---------- the sea: foam rings around every island ----------
   function sea(M, lite) {
     const t = new Uint8Array(M.NX * M.NZ); for (let i = 0; i < t.length; i++) t[i] = Math.max(0, Math.min(255, (M.IN[i] + 9) / 12 * 255));
-    const tex = new THREE.DataTexture(t, M.NX, M.NZ, THREE.RedFormat); tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.unpackAlignment = 1; tex.needsUpdate = true; const L = LOOK[M.biome], col = c => new THREE.Color(c);
+    const tex = new THREE.DataTexture(t, M.NX, M.NZ, THREE.RedFormat); tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.unpackAlignment = 1; tex.needsUpdate = true; const L = lookOf(M), col = c => new THREE.Color(c);
     const m = new THREE.ShaderMaterial({ uniforms: { map: { value: tex }, o: { value: new THREE.Vector4(M.x0, M.z0, M.NX * STEP, M.NZ * STEP) }, t: { value: 0 }, deep: { value: col(L.sea[0]) }, shal: { value: col(L.sea[1]) }, fog: { value: col(L.fog) }, eye: { value: new THREE.Vector3() } },
       vertexShader: 'varying vec3 w; void main(){ vec4 p = modelMatrix*vec4(position,1.); w = p.xyz; gl_Position = projectionMatrix*viewMatrix*p; }',
       fragmentShader: `varying vec3 w; uniform sampler2D map; uniform vec4 o; uniform float t; uniform vec3 deep, shal, fog, eye;
@@ -254,7 +265,7 @@ export function makeArt(THREE, lite) {
         }`.replace('; #include', ';\n#include') });
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000).rotateX(-Math.PI / 2), m); mesh.frustumCulled = false; return mesh;
   }
-  function sky(M) { const L = LOOK[M.biome]; const m = new THREE.Mesh(new THREE.SphereGeometry(1900, 24, 12), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { a: { value: new THREE.Color(L.sky[0]) }, b: { value: new THREE.Color(L.fog) }, s: { value: new THREE.Vector3(-.5, .55, -.6).normalize() } }, vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec3 d; uniform vec3 a,b,s; void main(){ vec3 n = normalize(d); vec3 c = mix(b,a,pow(smoothstep(-.02,.75,n.y),.7)); float k = dot(n,s); c += vec3(1.,.86,.62)*(pow(max(k,0.),12.)*.16+pow(max(k,0.),900.)*1.4); gl_FragColor = vec4(c,1.);\n#include <colorspace_fragment>\n}' })); m.frustumCulled = false; m.renderOrder = -1; return m }
+  function sky(M) { const L = lookOf(M); const m = new THREE.Mesh(new THREE.SphereGeometry(1900, 24, 12), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { a: { value: new THREE.Color(L.sky[0]) }, b: { value: new THREE.Color(L.fog) }, s: { value: new THREE.Vector3(-.5, .55, -.6).normalize() } }, vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec3 d; uniform vec3 a,b,s; void main(){ vec3 n = normalize(d); vec3 c = mix(b,a,pow(smoothstep(-.02,.75,n.y),.7)); float k = dot(n,s); c += vec3(1.,.86,.62)*(pow(max(k,0.),12.)*.16+pow(max(k,0.),900.)*1.4); gl_FragColor = vec4(c,1.);\n#include <colorspace_fragment>\n}' })); m.frustumCulled = false; m.renderOrder = -1; return m }
   const cloud = () => [ball(9, 1, '#ffffff', 0, 0, 0, 0, 0, 0, [1.3, .6, 1]), ball(7, 1, '#ffffff', 10, -1, 2, 0, 0, 0, [1.2, .55, 1]), ball(6.5, 1, '#ffffff', -10, -1, -1, 0, 0, 0, [1.2, .55, 1]), ball(5.5, 1, '#ffffff', 3, 3, -2)];
   return { tones, picture, join, matte, paint, jeep, lamps, ring, ringGlow, spring, wheel, props, sails, ground, pools, decks, checks, gate, sea, sky, cloud, box, cyl };
 }
