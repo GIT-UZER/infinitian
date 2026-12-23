@@ -12,6 +12,8 @@
 <style>
 body{margin:0;background:#0e0b2e}
 .oc{background-image:url(img/ocean.png);background-repeat:no-repeat;image-rendering:pixelated}
+.moving .oc{background-image:url(img/ocean-bg.png)}
+.desk main,.phone{overflow-x:clip}
 @keyframes sink{from{transform:translateY(-14px)}to{transform:translateY(10px)}}
 .phone{display:none}
 @media (max-width:900px){.desk{display:none}.phone{display:block}}
@@ -195,6 +197,7 @@ footer a{color:inherit}
     </section>
 </div>
 <footer><span id="liveall" hidden></span>Made by Logdegret · <a href="credits.html">Credits</a> · <a href="https://logdegret.github.io/">More from Logdegret</a></footer>
+<script src="ocean.js"></script>
 <script>
 // how many people are playing right now, in all games, refreshed every minute. The first hello carries this browser's
 // random code (dc-oid, the same one the games use) so it counts as today's visit; the homepage itself isn't counted as playing
