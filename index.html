@@ -1,277 +1,210 @@
-<!DOCTYPE html>
-<html lang="en"><head>
+<!doctype html>
+<html lang="en">
+<head>
 <script>/* old invite links (?lobby=, ?room=) were for Infinitian, which now lives on infinitian.html */if(/[?&](lobby|room)=/.test(location.search))location.replace('infinitian.html'+location.search+location.hash)</script>
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4125872061932966" crossorigin="anonymous"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4125872061932966" crossorigin="anonymous"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Infinitian — games with Inky</title>
-<meta name="description" content="Free browser games with Inky the octopus: Infinitian, Fishing Spree, Deep Golf, Geo Dive, Infinite Wordle, Erk-Phone and Draw the Plot. Play alone or with friends.">
-<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<meta name="description" content="Free browser games with Inky the octopus: Infinitian, Fishing Spree, Deep Golf, Geo Dive, Island Hopper, Arch Strike, Infinite Wordle, Erk-Phone and Draw the Plot. Play alone or with friends.">
+<link rel="icon" href="img/inky.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Karla:wght@400;700&display=swap">
 <style>
-:root{--ink:#06171c;--line:#4fd6b8;--gold:#ffc857;--text:#eafff8;--soft:#9fcfc4}
-*{box-sizing:border-box}
-html,body{margin:0;min-height:100%;background:var(--ink);color:var(--text);font-family:'Pixelify Sans',ui-monospace,monospace;letter-spacing:1px}
-body{background:radial-gradient(1200px 700px at 50% -10%,#14525c 0%,#0a2f37 40%,var(--ink) 80%) fixed;overflow-x:hidden}
-#sea{position:fixed;inset:0;z-index:0;pointer-events:none}
-.ray{position:absolute;top:-20vh;width:14vw;height:130vh;background:linear-gradient(#bff7ee22,#bff7ee00 70%);transform:rotate(16deg);filter:blur(6px);animation:sway 9s ease-in-out infinite alternate}
-@keyframes sway{to{transform:rotate(10deg) translateX(4vw)}}
-.bub{position:absolute;bottom:-20px;border-radius:50%;border:1.5px solid #cffff455;background:radial-gradient(circle at 35% 35%,#ffffff55,#cffff411 60%);animation:rise linear infinite}
-@keyframes rise{to{transform:translateY(-115vh) translateX(var(--dx))}}
-main{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:34px 16px 30px}
-header{text-align:center;margin-bottom:26px}
-header .octo{width:84px;height:84px;image-rendering:pixelated;animation:bob 1.6s steps(4) infinite;filter:drop-shadow(0 8px 0 #0006)}
-@keyframes bob{50%{transform:translateY(-6px)}}
-h1{margin:6px 0 4px;font-size:clamp(2.4rem,9vw,4.2rem);line-height:1;letter-spacing:4px;text-shadow:5px 5px 0 #0009}
-h1 span{color:var(--gold)}
-header p{margin:6px auto 0;max-width:560px;color:var(--soft);font-size:1.05rem;line-height:1.5}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
-.game{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;padding:16px 16px 18px;text-align:center;text-decoration:none;color:var(--text);
-  background:linear-gradient(160deg,#0f3a42ee,#0a252cee);border:3px solid #4fd6b866;border-radius:22px;box-shadow:0 10px 0 #0007,0 18px 40px #0006;
-  transition:transform .25s cubic-bezier(.2,.9,.3,1.3),border-color .2s,box-shadow .25s;overflow:hidden;isolation:isolate}
-.game:before{content:'';position:absolute;inset:-40% -60%;z-index:-1;background:linear-gradient(105deg,transparent 40%,#ffffff1c 50%,transparent 60%);transform:translateX(-60%);transition:transform .7s}
-.game:hover,.game:focus-visible{transform:translateY(-8px) rotate(-.6deg);border-color:var(--c,var(--line));box-shadow:0 16px 0 #0007,0 26px 50px #0008,0 0 0 4px color-mix(in srgb,var(--c,#4fd6b8) 25%,transparent);outline:none}
-.game:hover:before,.game:focus-visible:before{transform:translateX(60%)}
-.game:active{transform:translateY(-2px)}
-.art{display:block;width:100%;aspect-ratio:64/40;image-rendering:pixelated;border-radius:14px;border:3px solid #04121699;box-shadow:0 6px 0 #0006,inset 0 0 0 1px #fff2;background:#0a2f37;transition:transform .35s cubic-bezier(.2,.9,.3,1.4)}
-.game:hover .art,.game:focus-visible .art{transform:scale(1.03)}
-.game h2{margin:2px 0 0;font-size:1.5rem;letter-spacing:2px;color:var(--c,var(--gold));text-shadow:3px 3px 0 #0008}
-.game p{margin:0;color:#cfeee6;line-height:1.45;font-size:.98rem}
-.tags{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:auto;padding-top:6px}
-.tag{font-size:.75rem;padding:3px 9px;border-radius:999px;background:#ffffff14;border:1.5px solid #ffffff22;color:#cfeee6}
-.sec{grid-column:1/-1;margin:14px 0 -4px;font-size:1.3rem;letter-spacing:3px;color:var(--gold);text-shadow:3px 3px 0 #0009;text-align:left}
-.sec:first-child{margin-top:0}
-.tag.fav{background:#ffc85726;border-color:#ffc85788;color:var(--gold)}
-.tag.new{background:var(--gold);color:#2a1a00;border-color:var(--gold);font-weight:700}
-.tag.live{background:#7ee08122;border-color:#7ee08166;color:#b8f5bb}
-#liveall{margin-top:12px;font-size:.85rem}#liveall:not([hidden]){display:inline-block}#liveall b{color:#eafff8}
-.tag.live i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#7ee081;margin-right:5px;box-shadow:0 0 6px #7ee081;animation:pulse 1.4s ease-in-out infinite}
-@keyframes pulse{50%{opacity:.35}}
-.game.hero{grid-column:1/-1;flex-direction:row;text-align:left;gap:24px;padding:24px 28px}
-.game.hero .art{width:min(46%,384px);aspect-ratio:96/48;flex:none}
-.game.hero h2{font-size:2.2rem}
-.game.hero .tags{justify-content:flex-start}
-.game.hero .txt{display:flex;flex-direction:column;gap:8px;min-width:0}
-@media (max-width:620px){.game.hero{flex-direction:column;text-align:center}.game.hero .tags{justify-content:center}.game.hero .art{width:100%}}
-footer{margin-top:30px;text-align:center;color:var(--soft);font-size:.85rem;line-height:1.6}
-footer a{color:var(--soft)}
-@media (prefers-reduced-motion:reduce){.ray,.bub,header .octo,.tag.live i{animation:none}.bub{display:none}.game,.art,.game:before{transition:none}}
-</style><script data-goatcounter="https://logdegret.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script></head><body>
-<div id="sea" aria-hidden="true"></div>
-<main>
-<header><img class="octo" id="inky" alt="Inky the octopus"><h1>INFINI<span>TIAN</span></h1><p>Games with Inky the octopus. Every one is free, works on your phone, and most can be played with friends.</p><p class="tag live" id="liveall" hidden></p></header>
-<div class="grid">
-
-<h2 class="sec">★ FAN FAVORITES</h2>
-<a class="game hero" href="infinitian.html" style="--c:#ffc857">
-<canvas class="art" data-art="infinitian" aria-hidden="true"></canvas>
-<div class="txt"><h2>INFINITIAN</h2><p>Name the rarest answer you can think of. The rarer it is, the deeper Inky sinks. Play the daily dive or keep going forever.</p>
-<div class="tags"><span class="tag">Daily dive</span><span class="tag">Solo</span><span class="tag">Multiplayer</span><span class="tag live" data-k="dive" hidden><i></i><b></b> playing</span></div></div></a>
-
-<a class="game" href="plot.html" style="--c:#ff7ac3">
-<canvas class="art" data-art="plot" aria-hidden="true"></canvas>
-<h2>DRAW THE PLOT</h2><p>See how often people searched for something, then finish the line: what happened next?</p>
-<div class="tags"><span class="tag new">NEW</span><span class="tag">Solo</span><span class="tag">Multiplayer</span><span class="tag live" data-k="plot" hidden><i></i><b></b> playing</span></div></a>
-
-<a class="game" href="infinitian.html#spree" style="--c:#ffb347">
-<canvas class="art" data-art="spree" aria-hidden="true"></canvas>
-<h2>FISHING SPREE</h2><p>Take turns naming answers with no repeats. Too slow and the hook gets you.</p>
-<div class="tags"><span class="tag">Up to 8 players</span><span class="tag live" data-k="spree" hidden><i></i><b></b> playing</span></div></a>
-
-<a class="game" href="infinitian.html#golf" style="--c:#7ee081">
-<canvas class="art" data-art="golf" aria-hidden="true"></canvas>
-<h2>DEEP GOLF</h2><p>Your answer's rarity is how far Inky hits the ball. Six underwater courses.</p>
-<div class="tags"><span class="tag">3D</span><span class="tag">Solo</span><span class="tag">Multiplayer</span><span class="tag live" data-k="golf" hidden><i></i><b></b> playing</span></div></a>
-
-<a class="game" href="arch-strike.html" style="--c:#ff9a5a">
-<canvas class="art" data-art="arch" aria-hidden="true"></canvas>
-<h2>ARCH STRIKE</h2><p>A 3D tank duel in a red-rock canyon. Fire a missile, then fly it yourself through the arches to hit the other tank.</p>
-<div class="tags"><span class="tag new">NEW</span><span class="tag">3D</span><span class="tag">Vs bot</span><span class="tag">1v1 online</span><span class="tag live" data-k="arch" hidden><i></i><b></b> playing</span></div></a>
-
-<a class="game" href="hopper.html" style="--c:#5fd4ff">
-<canvas class="art" data-art="hopper" aria-hidden="true"></canvas>
-<h2>ISLAND HOPPER</h2><p>A new map of islands every day. Drive, jump and drift a little jeep to the goal, and race other players' ghosts.</p>
-<div class="tags"><span class="tag new">NEW</span><span class="tag">3D</span><span class="tag">Daily map</span><span class="tag">Random maps</span><span class="tag">Party</span><span class="tag live" data-k="hopper" hidden><i></i><b></b> playing</span></div></a>
-
-<h2 class="sec">MORE GAMES</h2>
-<a class="game" href="geo.html" style="--c:#7fd8ff">
-<canvas class="art" data-art="geo" aria-hidden="true"></canvas>
-<h2>GEO DIVE</h2><p>Inky surfaces somewhere on Earth. Read the clues and drop your pin.</p>
-<div class="tags"><span class="tag">Solo</span><span class="tag">Multiplayer</span><span class="tag live" data-k="geo" hidden><i></i><b></b> playing</span></div></a>
-
-<a class="game" href="wordle.html" style="--c:#b79bff">
-<canvas class="art" data-art="wordle" aria-hidden="true"></canvas>
-<h2>INFINITE WORDLE</h2><p>Guess the word in six tries, then the next one, as long as you like.</p>
-<div class="tags"><span class="tag">Solo</span><span class="tag">Multiplayer</span><span class="tag live" data-k="wordle" hidden><i></i><b></b> playing</span></div></a>
-
-<a class="game" href="erk-phone.html" style="--c:#e2aa6a">
-<canvas class="art" data-art="erk" aria-hidden="true"></canvas>
-<h2>ERK-PHONE</h2><p>Telephone with tunes on a cello. Copy what you heard, pass it on, and laugh at the end.</p>
-<div class="tags"><span class="tag">Pass the device</span><span class="tag">Online</span><span class="tag live" data-k="phone" hidden><i></i><b></b> playing</span></div></a>
-
-</div>
-<footer>Made by Logdegret · <a href="credits.html">Credits</a> · <a href="https://logdegret.github.io/">More from Logdegret</a></footer>
-</main>
-<script>
-// Inky, the same pixel octopus as in the games
-const HEAD=['....oooooo....','..oolloooooo..','.oollooooooooo','.oooooooooooo.','oowwooooowwooo','oowkooooowkooo','oowwooooowwooo','ooooommmooooo.','.oooooooooooo.','..oooooooooo..'];
-const ARMS=[['.oo.oo..oo.oo.','oo..oo..oo..oo','o...o....o...o','oo..oo..oo..oo'],['.oo.oo..oo.oo.','.oo.oo..oo.oo.','..o..o..o..o..','.oo.oo..oo.oo.']];
-const HAPPY=[[1,5,['.kk.','k..k']],[8,5,['.kk.','k..k']],[5,7,['m..m','.mm.']],[1,7,['cc']],[11,7,['cc']]];
-const OPAL={o:'#e5383b',l:'#ff8f8f',w:'#fff',k:'#17122b',m:'#6e0d1a',c:'#ff7b7b'};
-function inky(f){const c=document.createElement('canvas');c.width=c.height=14;const g=c.getContext('2d');
-  const face=HEAD.map(x=>x.replace(/[^.l]/g,'o').split(''));
-  for(const [x,y,rows] of HAPPY)rows.forEach((row,j)=>[...row].forEach((ch,i)=>{if(ch!=='.')face[y+j][x+i]=ch}));
-  [face.map(r=>r.join('')),ARMS[f]].forEach((rows,k)=>rows.forEach((row,j)=>[...row].forEach((ch,i)=>{if(OPAL[ch]){g.fillStyle=OPAL[ch];g.fillRect(i,j+k*10,1,1)}})));return c}
-const INKY=[inky(0),inky(1)],fr=INKY.map(c=>c.toDataURL()),img=document.getElementById('inky');img.src=fr[0];
-const l=document.createElement('link');l.rel='icon';l.href=fr[0];document.head.appendChild(l);
-const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-if(!calm){let f=0;setInterval(()=>img.src=fr[f^=1],420)}
-// pixel-art scenes for each game, drawn at 4x so they stay crisp
-const Z=4;
-function kit(g,W,H){
-  const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)},P=(x,y,c)=>R(x,y,1,1,c);
-  const D=[[0,.5],[.75,.25]];
-  const bands=(y0,y1,cols)=>{const n=cols.length-1;for(let y=y0;y<y1;y++){const v=(y-y0)/Math.max(1,y1-y0-1)*n,i=Math.floor(v),f=v-i;for(let x=0;x<W;x++)P(x,y,cols[Math.min(n,i+(f>D[y&1][x&1]?1:0))])}};
-  const E=(cx,cy,rx,ry,c)=>{for(let y=-ry;y<=ry;y++){const h=Math.round(rx*Math.sqrt(Math.max(0,1-(y/ry)**2)));R(cx-h,cy+y,2*h+1,1,c)}};
-  const S=(rows,pal,x,y)=>rows.forEach((r,j)=>[...r].forEach((ch,i)=>{if(pal[ch])P(x+i,y+j,pal[ch])}));
-  const ray=(x,sl,w,a)=>{for(let y=0;y<H;y++)R(x+y*sl,y,w,1,`rgba(200,255,245,${a*(1-y/H)})`)};
-  const inky=(x,y,t)=>g.drawImage(INKY[Math.floor(t*2.4)%2],Math.round(x),Math.round(y));
-  const weed=(x,h,t,y0=H)=>{for(let k=0;k<h;k++)P(x+Math.round(Math.sin(k*.55+t*2+x)*1.2),y0-1-k,k&2?'#3fbf7f':'#2f9e6a')};
-  const fish=(x,y,c)=>S(['.ccc.c','ckcccc','.ccc.c'],{c,k:'#17122b'},x,y);
-  const bub=(x,y)=>{P(x,y,'#dffcf6');P(x+1,y,'#dffcf699');P(x,y+1,'#dffcf699')};
-  return{R,P,bands,E,S,ray,inky,weed,fish,bub,W,H};
+body{margin:0;background:#0e0b2e}
+.oc{background-image:url(img/ocean.png);background-repeat:no-repeat;image-rendering:pixelated}
+@keyframes sink{from{transform:translateY(-14px)}to{transform:translateY(10px)}}
+.phone{display:none}
+@media (max-width:900px){.desk{display:none}.phone{display:block}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+/* tablets get the phone layout, so its text and buttons grow with the art */
+@media (min-width:500px) and (max-width:900px){
+.phone{font-size:3.8vw!important}
+.phone h2{font-size:8.8vw!important}
+.phone a{font-size:4.8vw!important;min-height:10.8vw!important}
+.phone section>div:not(.oc){padding-left:4vw!important;padding-right:4vw!important}
+.phone section:first-of-type{padding:5.2vw 4vw 6vw!important}
+.phone section:first-of-type>div{padding:0!important}
+.phone section img{width:25.2vw!important}
 }
-const SEA=['#6fe8d6','#45c8c4','#2aa3b4','#1d7f9a','#155f80','#0f4566','#0a3152','#07213a'];
-const SCENES={
-infinitian:{W:96,H:48,bg(k){const{R,bands,E,ray}=k;bands(0,48,SEA);ray(8,.5,4,.14);ray(36,.5,7,.1);ray(70,.5,3,.13);
-  E(14,48,11,3,'#0f3242');E(82,49,16,4,'#0f3242');E(52,48,7,2,'#0c2a38');R(4,3,1,42,'#bff7ee44');for(let y=3;y<=45;y+=4)R(4,y,(y-3)%12?2:4,1,'#bff7ee88')},
-  fg(k,t){const{R,S,inky,weed,fish,bub}=k;[[18,12],[22,8],[26,10],[72,15],[78,9],[88,12]].forEach(([x,h])=>weed(x,h,t,46));
-    fish(100-(t*9)%124,10,'#ffc857');fish(100-(t*6+60)%124,33,'#ff9ec4');fish(100-(t*7+20)%124,40,'#9ff2ff');
-    const y=16+Math.round(Math.sin(t*1.4)*2);inky(41,y,t);
-    S(['k..','kk.','kkk','kk.','k..'],{k:'#ffc857'},6,y+5);for(let x=11;x<38;x+=3)R(x,y+7,2,1,'#ffc85766');
-    for(let i=0;i<6;i++){const p=(t*.45+i/6)%1;bub(44+(i%3)*3+Math.round(Math.sin(t*3+i)),y-1-p*(y-1))}
-    for(let i=0;i<4;i++){const p=(t*.3+i/4)%1;bub(62+i*7,46-p*46)}}},
-spree:{W:64,H:40,bg(k){const{R,bands,E}=k;bands(0,16,['#4b3a7e','#8a4f8f','#d06878','#f58a6a','#ffbf7a']);E(48,15,6,6,'#ffe2a0');E(48,15,4,4,'#fff4cf');
-  E(9,16,10,2,'#5a3f78');bands(16,40,['#45b4c8','#2a86a8','#1d6890','#134d74','#0c365a','#08263f']);R(0,16,64,1,'#9fe8f4');
-  R(43,18,10,1,'#ffe9a8aa');R(45,20,6,1,'#ffe9a877');R(46,22,4,1,'#ffe9a855');R(47,24,2,1,'#ffe9a833')},
-  fg(k,t){const{R,P,S,inky,weed,fish,bub}=k;const b=Math.round(Math.sin(t*2));
-    for(let i=0;i<7;i++){const x=(i*10+Math.floor(t*5))%64;R(x,17,2,1,'#d8fbff')}
-    R(13,12+b,22,1,'#b8773a');R(14,13+b,20,1,'#8a5528');R(15,14+b,18,1,'#6d4223');R(17,15+b,14,1,'#4e2f18');
-    R(23,2+b,1,10,'#3d2412');for(let j=0;j<9;j++){R(24,3+j+b,1+Math.floor(j*.8),1,'#fff6e6');P(24+Math.floor(j*.8),3+j+b,'#e2d2b8')}
-    let x0=31,y0=11+b;for(let j=0;j<=13;j++)P(x0+j,y0-Math.round(j*8/13),'#3d2412');
-    const hy=27+Math.round(Math.sin(t*1.3)*2);for(let y=4+b;y<hy;y++)P(44,y,'#e8f6ffaa');S(['..h','..h','h.h','.h.'],{h:'#e3e8ee'},42,hy);
-    weed(4,7,t);weed(8,5,t);weed(58,8,t);weed(61,5,t);
-    fish(70-(t*8)%80,33,'#ffc857');inky(25,22+Math.round(Math.sin(t*1.7)),t);
-    for(let i=0;i<3;i++){const p=(t*.4+i/3)%1;bub(30+i*3,36-p*18)}}},
-golf:{W:64,H:40,bg(k){const{R,P,bands,E,ray}=k;bands(0,40,['#6fe8d6','#45c8c4','#2aa3b4','#1d7f9a','#155f80']);ray(12,.4,4,.16);ray(40,.4,3,.12);
-  for(let y=28;y<40;y++){const h=Math.round(48*Math.sqrt(Math.max(0,1-((y-44)/16)**2)));for(let x=32-h;x<=32+h;x++)P(x,y,((x+(y>>1))>>2)&1?'#3aa865':'#2f9558')}
-  E(46,31,12,3,'#7fe8a0');E(46,30,10,1,'#9ff2b8');E(18,35,6,2,'#e8d49a');E(18,34,4,1,'#f6e6b8');E(46,31,2,1,'#0a3324');R(46,9,1,22,'#eafff8');
-  [[58,30],[60,28],[61,31]].forEach(([x,y])=>{R(x,y-4,1,4,'#ff7b9c');P(x-1,y-5,'#ff9eb8');P(x+1,y-5,'#ff9eb8')})},
-  fg(k,t){const{R,P,inky,bub}=k;
-    for(let c=0;c<9;c++){const w=Math.round(Math.sin(t*5-c*.7)*.7),h=Math.max(1,6-Math.floor(c*.65));R(47+c,9+Math.floor((6-h)/2)+w,1,h,c%2?'#ffc857':'#ffd77a');P(47+c,8+Math.floor((6-h)/2)+h+w,'#d99a2a')}
-    inky(3,15+Math.round(Math.sin(t*1.6)),t);for(let j=0;j<7;j++)P(15+Math.round(j*.6),23+j,'#b8c4cc');R(18,30,3,1,'#eef4f8');
-    const p=(t%3)/3;if(p<.8){const q=p/.8,bx=20+q*26,by=29-Math.sin(q*Math.PI)*15+q*1.5;R(bx,by,2,2,'#ffffff');P(bx+1,by+1,'#b8c8d2')}
-    else{const s=Math.floor(p*20)%2;P(44-s,27,'#fff6c0');P(48+s,27,'#fff6c0');P(46,25-s,'#fff6c0')}
-    for(let i=0;i<3;i++){const q=(t*.35+i/3)%1;bub(8+i*4,14-q*14)}}},
-plot:{W:64,H:40,bg(k){const{R,P,bands}=k;bands(0,40,['#2e3d94','#24307c','#1b2566','#141c50','#10163f']);
-  for(let x=14;x<62;x+=8)R(x,3,1,31,'#9aa6ff22');for(let y=10;y<34;y+=8)R(7,y,55,1,'#9aa6ff22');R(6,3,1,32,'#cfd6ff');R(6,34,56,1,'#cfd6ff');
-  for(let x=10;x<62;x+=5)R(x,35,1,2,'#cfd6ff88');
-  const G=[[7,30],[14,27],[22,25],[30,14],[38,19],[46,27],[54,22],[61,24]];for(let i=1;i<G.length;i++){const[a,b]=G[i-1],[c,d]=G[i];for(let x=a;x<c;x++)if(x%3<2)P(x,Math.round(b+(d-b)*(x-a)/(c-a)),'#7fd8ff')}},
-  fg(k,t){const{R,P,S}=k;const pts=[[7,30],[12,29],[18,28],[24,29],[29,22],[34,6],[38,21],[44,25],[50,22],[56,24],[61,23]];
-    const yAt=x=>{for(let i=1;i<pts.length;i++)if(x<=pts[i][0]){const[a,b]=pts[i-1],[c,d]=pts[i];return b+(d-b)*(x-a)/(c-a)}return pts.at(-1)[1]};
-    const xm=7+Math.min(1,(t%7)/4.5)*54;let prev=Math.round(yAt(7));
-    for(let x=7;x<=xm;x++){const y=Math.round(yAt(x));R(x,y+1,1,33-y,'#ffc85722');R(x,Math.min(y,prev),1,Math.abs(y-prev)+1,'#ffc857');R(x,Math.min(y,prev)+1,1,Math.abs(y-prev)+1,'#e0a030');prev=y}
-    if(xm>=34){const tw=Math.floor(t*4)%2;S(tw?['..s..','.sss.','sssss','.sss.','..s..']:['..s..','..s..','sssss','..s..','..s..'],{s:'#fff3c4'},32,0)}
-    if(xm<61){const x=Math.round(xm),y=Math.round(yAt(xm));P(x,y,'#17122b');P(x+1,y-1,'#f3d2a2');P(x+2,y-1,'#f3d2a2');P(x+1,y-2,'#f3d2a2');
-      for(let j=2;j<9;j++){P(x+j,y-j,'#ff7ac3');P(x+j+1,y-j,'#c0459a');P(x+j,y-j-1,'#ffb0de')}P(x+9,y-9,'#ffd0e0');P(x+10,y-9,'#e8a0b8');P(x+9,y-10,'#ffe0ea')}}},
-geo:{W:64,H:40,bg(k){const{P,bands}=k;bands(0,40,['#143f78','#0f3366','#0b2853','#081d3e','#05152e']);
-  [[4,5],[12,30],[58,6],[60,33],[52,14],[8,18],[44,3],[22,36]].forEach(([x,y])=>P(x,y,'#cfe6ff99'))},
-  fg(k,t){const{P,E,S,inky}=k;[[4,5],[58,6],[52,14],[22,36]].forEach(([x,y],i)=>{if((Math.floor(t*2)+i)%3==0){P(x-1,y,'#cfe6ff66');P(x+1,y,'#cfe6ff66');P(x,y-1,'#cfe6ff66');P(x,y+1,'#cfe6ff66')}});
-    const cx=28,cy=20,r=15;E(cx,cy,r+2,r+2,'#7fd8ff18');E(cx,cy,r+1,r+1,'#7fd8ff22');
-    const L=[[4,-7,5],[8,1,4],[6,9,3],[18,-9,4],[22,-2,5],[20,8,3],[31,-5,4],[35,4,5],[28,11,2],[13,4,2]];
-    for(let dy=-r;dy<=r;dy++){const w=Math.sqrt(r*r-dy*dy);for(let dx=-Math.floor(w);dx<=Math.floor(w);dx++){
-      const lon=Math.asin(Math.max(-1,Math.min(1,dx/(w+.3)))),mx=((lon*40/(2*Math.PI)+t*2.2)%40+40)%40;
-      let land=Math.abs(dy)>12;if(!land)for(const[lx,ly,lr]of L){let ddx=Math.abs(mx-lx);ddx=Math.min(ddx,40-ddx);if(ddx*ddx+(dy-ly)**2<=lr*lr){land=true;break}}
-      const lit=(-dx-dy)/r,ice=Math.abs(dy)>12;let c=ice?'#e8f6ff':land?'#5fd08a':'#2a7fc0';
-      if(lit>.7)c=ice?'#ffffff':land?'#9af0b4':'#5fb4ec';else if((dx+dy*.4)/r>.62)c=ice?'#b8d0e0':land?'#3a9a62':'#1a5a98';P(cx+dx,cy+dy,c)}}
-    const bo=Math.round(Math.abs(Math.sin(t*3))*3);P(34,14,'#0006');P(35,14,'#0006');
-    S(['.rrr.','rrwrr','rrrrr','.rrr.','..r..','..r..'],{r:'#e5383b',w:'#fff'},32,8-bo);P(33,9-bo,'#ff9a9a');
-    inky(47,20+Math.round(Math.sin(t*1.5)*2),t)}},
-wordle:{W:64,H:40,bg(k){k.bands(0,40,['#1f2c33','#162127','#10181d'])},
-  fg(k,t){const{R,S}=k;const F={C:['111','100','100','100','111'],O:['111','101','101','101','111'],R:['110','101','110','101','101'],A:['010','101','111','101','101'],L:['100','100','100','100','111'],E:['111','100','110','100','111'],N:['101','111','111','111','101']};
-    const W=['CORAL','CLEAN','OCEAN'],M=['yyxgx','yxggg','ggggg'],COL={g:['#58c45a','#8ae88a','#3a8f3e'],y:['#e0b13a','#ffd77a','#a87a1c'],x:['#5b666c','#7d8a92','#3f484d']};
-    const T=t%11;
-    for(let r=0;r<3;r++){const rs=.8+r*2.6;for(let c=0;c<5;c++){const x=5+c*11,y=2+r*12,ty=rs-1+c*.15,tf=rs+c*.3,ch=W[r][c];
-      const L=col=>S(F[ch].map(s=>s.replace(/1/g,'k')),{k:col},x+3,y+3);
-      if(T<ty){R(x,y,10,10,'#34414a');R(x+1,y+1,8,8,'#141d22')}
-      else if(T<tf){R(x,y,10,10,'#7d8a92');R(x+1,y+1,8,8,'#141d22');L('#eafff8')}
-      else if(T<tf+.24){const q=(T-tf)/.24,h=Math.max(1,Math.round(10*Math.abs(Math.cos(q*Math.PI)))),yy=y+Math.floor((10-h)/2),cc=q<.5?['#141d22','#7d8a92','#7d8a92']:COL[M[r][c]];R(x,yy,10,h,cc[0]);R(x,yy,10,1,cc[1]);R(x,yy+h-1,10,1,cc[2])}
-      else{const cc=COL[M[r][c]];R(x,y,10,10,cc[0]);R(x,y,10,1,cc[1]);R(x,y+9,10,1,cc[2]);L('#ffffff')}}}}},
-arch:{W:64,H:40,bg(k){const{R,P,bands,E,S}=k;
-  // dusk sky over red-rock country, far mesas, then the sandy canyon floor
-  bands(0,24,['#35548f','#5b6ea8','#9c84a0','#d9977d','#f2b680']);E(52,11,5,5,'#ffd08a44');E(52,11,3,3,'#ffe2a6');
-  R(0,17,9,7,'#a3604a');R(1,15,6,2,'#a3604a');R(1,15,6,1,'#c98066');R(0,17,1,7,'#8a4c3a');R(57,16,7,8,'#9a5844');R(59,14,5,2,'#9a5844');R(59,14,5,1,'#c47a5e');R(11,20,6,4,'#b16a50');R(11,20,6,1,'#cf8466');
-  bands(24,40,['#e0a56e','#cf8f58','#b97646','#9c5f36']);
-  // shadows of the arch's feet (the sun is on the right), a cactus, and some pebbles
-  E(17,29,4,1,'#a2603a');E(44,29,5,1,'#a2603a');
-  S(['.g.','.gg','gg.','.g.','.g.'],{g:'#4f7a3a'},58,25);P(59,25,'#7fae5e');
-  [[22,33],[30,36],[47,34],[55,37],[11,36],[40,31]].forEach(([x,y])=>{P(x,y,'#8a5230');P(x+1,y,'#f0c08a')});
-  // the arch: a ring of banded rock with a hole you can fly through, lit from the sun on the right
-  const A=(x,y)=>{if(y>28)return false;const o=((x-36)/16.5)**2+((y-28)/21)**2,i=((x-36)/9.5)**2+((y-28)/13.5)**2;return o<=1&&i>=1};
-  const lit=['#c9653a','#d97f4b','#b4552f','#e3925c'],shade=['#9e4a28','#b25d35','#8c4122','#bd6a3c'];
-  for(let y=5;y<=28;y++)for(let x=17;x<=56;x++){if(!A(x,y))continue;const b=((y+((x*3)>>3))>>1)%4;let c=(x<31?shade:lit)[b];
-    if(!A(x,y-1))c='#f0a46c';else if(!A(x-1,y)||!A(x+1,y)||!A(x,y+1))c='#6e341c';P(x,y,c)}
-  // the other tank, far off through the hole
-  S(['..rr.','==rrr','.rrrr','kkkkk'],{r:'#a33a30','=':'#2a2522',k:'#2a2522'},34,20);P(35,20,'#d0594a');
-  // your tank in front
-  S(['....ttttt.......','...tttttttgggggg','..hhhhhhhhhhh...','.hhhhhhhhhhhhh..','kkkkkkkkkkkkkkk.','kdkdkdkdkdkdkdk.','.kkkkkkkkkkkkk..'],
-    {t:'#4f7a3a',h:'#5f8f45',g:'#2a2522',k:'#2a2522',d:'#6b625a'},1,27);R(5,27,3,1,'#7fae5e')},
-  fg(k,t){const{R,P,E}=k;const p=(t%3.4)/2.6,at=q=>[17+19*q,28-5*q-6*Math.sin(Math.PI*q)];
-    // the missile leaves the barrel, climbs, and dives through the arch at the far tank; smoke trails behind it
-    for(let i=14;i>=1;i--){const q=Math.min(p,1)-i*.035;if(q<=0)continue;const[x,y]=at(q),a=(1-i/15)*(p>1?Math.max(0,1-(p-1)*2):1)*.8;R(x,y,q<.4?2:1,q<.4?2:1,`rgba(236,226,212,${a.toFixed(2)})`)}
-    if(p<=1){const[x,y]=at(p),s=p<.5?2:1;P(x-1,y,'#ffb347');R(x,y,s,s,'#f4efe8');P(x+s,y,'#3fbf5f')}
-    else if(p<1.3){const e=(p-1)/.3;E(36,22,Math.round(1+e*5),Math.round(1+e*4),`rgba(255,150,50,${(1-e).toFixed(2)})`);E(36,22,Math.round(e*3),Math.round(e*2),`rgba(255,240,170,${(1-e).toFixed(2)})`)}}},
-hopper:{W:64,H:40,bg(k){const{R,P,bands,E,S}=k;bands(0,24,['#3fa9f5','#62bbf7','#8fd0fa','#bfe6fc']);E(54,7,4,4,'#fff3a0');E(12,6,6,2,'#ffffff');E(16,5,4,2,'#ffffff');E(38,10,5,1,'#ffffff');
-  bands(24,40,['#4fd0e0','#2fa8d6','#1f86c4','#176fae']);[[3,37],[24,33],[28,37],[34,31],[60,37]].forEach(([x,y])=>R(x,y,3,1,'#bff2f7'));
-  // two islands with a gap to jump
-  const isle=(x,w)=>{R(x-1,31,w+2,1,'#ffffff');R(x,27,w,4,'#e8c98a');R(x+1,30,w-2,1,'#c9a266');R(x,25,w,2,'#6fd257');R(x,25,w,1,'#9af07e')};isle(0,23);isle(41,23);
-  S(['...w...','..www..','.wwwww.'],{w:'#3f9e58'},2,18);R(5,21,1,1,'#3f9e58');S(['..g..','.ggg.','ggggg','..t..','..t..'],{g:'#4fb566',t:'#7a4d34'},2,20);
-  S(['.rrrrr.','rrrrrrr','.wwwww.','.wbwdw.','.wwwdw.'],{r:'#e4574c',w:'#fff1dc',b:'#7fd3f7',d:'#8a5535'},43,20);
-  // ramp and goal
-  for(let i=0;i<6;i++)R(17+i,25-(i>>1),1,1+(i>>1),i%2?'#ffcf3f':'#e8743c');
-  R(54,14,1,11,'#e8443f');R(62,14,1,11,'#e8443f');for(let x=54;x<63;x++)for(let y=13;y<16;y++)P(x,y,(x+y)%2?'#ffffff':'#241d33')},
-  fg(k,t){const{S,R,P}=k,p=(t%3.6)/2.6,car=(x,y,a)=>{S(['..bbb...','.rrrrr..','.rcrcrr.','rrrrrrry','nrrrrrrn','.kk..kk.','.kk..kk.'],{b:'#2f6bea',r:a||'#e2403f',c:'#bfe9ff',y:'#fff2a0',n:'#2b3a55',k:'#1d1d28'},x,y)},
-    at=q=>q<.32?[Math.round(-8+q/.32*24),18-(q>.26?Math.round((q-.26)*34):0)]:q<.68?[Math.round(16+(q-.32)/.36*28),Math.round(16-Math.sin((q-.32)/.36*Math.PI)*11+(q-.32)/.36*2)]:[Math.round(44+(q-.68)/.32*22),18];
-    const g=at(Math.max(0,p-.1));k.g.globalAlpha=.4;if(p<1.05)car(g[0],g[1],'#ffd23c');k.g.globalAlpha=1;const c=at(p);if(p<1.05)car(c[0],c[1]);if(p<.32||p>.7&&p<1)for(let i=1;i<4;i++)P(c[0]-i*2,24-i%2,'#ffffffaa')}},
-erk:{W:64,H:40,bg(k){const{R,P,bands,E,S}=k;bands(0,32,['#4a1f33','#3a1a2a','#2c1420']);
-  for(let y=0;y<32;y++){const h=3+y*.55;R(34-h,y,2*h,1,'rgba(255,226,160,.07)')}
-  bands(32,40,['#9a6634','#7a4a26','#5e381d']);R(0,35,64,1,'#4a2c16');R(0,38,64,1,'#4a2c16');E(34,33,15,2,'rgba(255,226,160,.2)');
-  for(let x=0;x<10;x++)for(let y=0;y<40-Math.max(0,x-6)*2;y++)P(x,y,(x>>1)&1?'#9c1d22':'#c42b30');
-  for(let x=54;x<64;x++)for(let y=0;y<40-Math.max(0,57-x)*2;y++)P(x,y,(x>>1)&1?'#9c1d22':'#c42b30');
-  R(0,0,64,3,'#8a161c');for(let x=0;x<64;x+=6)E(x+3,3,3,1,'#8a161c');R(0,0,64,1,'#ffc85755');
-  S(['.....k.....','....kk.....','.....k.....','.....k.....','.....k.....','.....k.....','...bbkbb...','..hbbkbbb..','.hhbbkbbbd.','.hbbbkbbbd.','..hbbkbbd..','...bbkbd...','..hfbkbfd..','.hbfbkbfbd.','hhbbbkbbbdd','hbbbbkbbbbd','hbbbbkbbbbd','hbbbbbbbbbd','.hbbbbbbbd.','..bbkkkbd..','...bbbbd...','.....k.....','.....k.....'],
-    {k:'#2a160b',b:'#b0662a',h:'#d98c44',d:'#7a4018',f:'#2a160b'},29,10)},
-  fg(k,t){const{P,S,inky}=k;const s=Math.round(Math.sin(t*3)*4);for(let j=0;j<=20;j++){const x=22+s+j,y=25-Math.round(j*4/20);P(x,y,'#e8d9b0');P(x,y-1,'#5a3018')}
-    inky(10,19+Math.round(Math.sin(t*1.6)),t);
-    for(let i=0;i<3;i++){const p=(t*.45+i/3)%1;k.g.globalAlpha=1-p;S(['..kk.','..k.k','..k..','kkk..','kkk..'],{k:i%2?'#ffc857':'#ffe9a8'},42+i*5+Math.round(Math.sin(t*2+i)*1.5),17-p*16);k.g.globalAlpha=1}}}
-};
-{const arts=[...document.querySelectorAll('canvas.art')],live=new Set(),calm2=calm;
- for(const c of arts){const sc=SCENES[c.dataset.art];c.width=sc.W*Z;c.height=sc.H*Z;const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.scale(Z,Z);
-   const b=document.createElement('canvas');b.width=sc.W*Z;b.height=sc.H*Z;const bg=b.getContext('2d');bg.scale(Z,Z);sc.bg(kit(bg,sc.W,sc.H));
-   const kk=kit(g,sc.W,sc.H);kk.g=g;c._draw=t=>{g.drawImage(b,0,0,sc.W,sc.H);sc.fg(kk,t)};c._draw(3.2)}
- if(!calm2){const io=new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting?live.add(e.target):live.delete(e.target)));arts.forEach(a=>io.observe(a));
-   const t0=performance.now();setInterval(()=>{if(document.hidden)return;const t=(performance.now()-t0)/1000+3.2;live.forEach(c=>c._draw(t))},125)}}
-// the sea behind: light rays and bubbles
-{const sea=document.getElementById('sea');
-for(let i=0;i<5;i++){const r=document.createElement('div');r.className='ray';r.style.left=(i*22-5)+'vw';r.style.animationDelay=(-i*2)+'s';sea.appendChild(r)}
-if(!calm)for(let i=0;i<22;i++){const b=document.createElement('div'),s=4+Math.random()*12;b.className='bub';b.style.cssText=`left:${Math.random()*100}vw;width:${s}px;height:${s}px;--dx:${(Math.random()-.5)*60}px;animation-duration:${9+Math.random()*12}s;animation-delay:${-Math.random()*20}s`;sea.appendChild(b)}}
-// how many people are playing right now, in all games and in each one, refreshed every minute. The first hello carries this browser's
+footer{padding:22px 20px 26px;text-align:center;color:#fff;font:16px/1.5 Karla,sans-serif}
+footer a{color:inherit}
+@media (min-width:500px) and (max-width:900px){footer{font-size:3vw}}
+</style>
+<script data-goatcounter="https://logdegret.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<div class="desk" style="position: relative; width: 100%; font-family: Karla, sans-serif; color: #ffffff; font-size: clamp(14px, 1.53vw, 30px); line-height: 1.35; font-variant-ligatures: none">
+  <nav aria-label="Games" style="position: sticky; top: 0; z-index: 3; display: flex; justify-content: space-between; align-items: stretch; background: #17122b; font-family: 'Pixelify Sans', sans-serif; font-weight: 500; font-size: clamp(14px, 1.45vw, 28px)">
+    <a href="#top" aria-label="Back to the surface" style="display: flex; align-items: center; padding: 0 1.2em; background: #ffffff"><img src="img/inky.png" alt="" style="width: 1.9em; image-rendering: pixelated"></a>
+    <a href="#dive" style="flex: 1 1 auto; display: flex; align-items: center; justify-content: center; min-height: 52px; background: #4fc3f0; color: #17122b; text-decoration: none">Infinitian</a>
+    <a href="#spree" style="flex: 1 1 auto; display: flex; align-items: center; justify-content: center; background: #ff9a4d; color: #17122b; text-decoration: none">Fishing Spree</a>
+    <a href="#golf" style="flex: 1 1 auto; display: flex; align-items: center; justify-content: center; background: #7ee04a; color: #17122b; text-decoration: none">Deep Golf</a>
+    <a href="#geo" style="flex: 1 1 auto; display: flex; align-items: center; justify-content: center; background: #ffd84d; color: #17122b; text-decoration: none">Geo Dive</a>
+    <a href="#hopper" style="flex: 1 1 auto; display: flex; align-items: center; justify-content: center; background: #7fe3d2; color: #17122b; text-decoration: none">Island Hopper</a>
+    <a href="#arch" style="flex: 1 1 auto; display: flex; align-items: center; justify-content: center; background: #ff7b6b; color: #17122b; text-decoration: none">Arch Strike</a>
+    <a href="#wordle" style="flex: 1 1 auto; display: flex; align-items: center; justify-content: center; background: #b9a4ff; color: #17122b; text-decoration: none">Infinite Wordle</a>
+    <a href="#plot" style="flex: 1 1 auto; display: flex; align-items: center; justify-content: center; background: #ff9ebd; color: #17122b; text-decoration: none">Draw the Plot</a>
+    <a href="#erk" style="flex: 1 1 auto; display: flex; align-items: center; justify-content: center; background: #ffb27a; color: #17122b; text-decoration: none">Erk-Phone</a>
+  </nav>
+  <main id="top" style="position: relative">
+    <img src="img/ocean.png" alt="A pixel ocean from the lighthouse down to the sea floor, with a scene for every game" style="display: block; width: 100%; image-rendering: pixelated">
+
+    <div style="position: absolute; left: 22%; top: 2.848%; width: 56%; color: #3b1f3d">
+      <h1 style="margin: 0; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 10.4vw; line-height: .95; letter-spacing: -.02em">Infinitian</h1>
+      <p style="margin: .7em 0 0 .3em; max-width: 27em; font-size: 1.15em; font-weight: 700">Games with Inky the octopus. Every one is free, works on your phone, and most can be played with friends.</p>
+    </div>
+
+    <img src="img/inky.png" alt="Inky sinking" style="position: absolute; left: 3.4%; top: 15.032%; width: 15.55%; image-rendering: pixelated; animation: sink 1.6s steps(6) infinite alternate">
+    <section id="dive" style="position: absolute; left: 21.5%; top: 14.557%; width: 25%; color: #17122b; scroll-margin-top: 90px">
+      <h2 style="margin: 0; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 3.8vw; line-height: 1">Infinitian</h2>
+      <p style="margin: .5em 0 1em; font-weight: 700">Name the rarest answer you can think of. The rarer it is, the deeper Inky sinks.</p>
+      <div style="display: flex; flex-wrap: wrap; gap: 10px">
+        <a href="infinitian.html#daily" data-play="daily" style="display: inline-flex; align-items: center; min-height: 48px; padding: 0 1em; background: #ffc93c; color: #17122b; box-shadow: 5px 5px 0 #17122b; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 1.25em; text-decoration: none">Daily dive</a>
+        <a href="infinitian.html#endless" data-play="endless" style="display: inline-flex; align-items: center; min-height: 48px; padding: 0 1em; background: #ffffff; color: #17122b; box-shadow: 5px 5px 0 #17122b; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 1.25em; text-decoration: none">Endless</a>
+      </div>
+    </section>
+
+    <section id="spree" style="position: absolute; left: 56%; top: 25.475%; width: 36%; scroll-margin-top: 480px">
+      <h2 style="margin: 0; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 4.4vw; line-height: 1">Fishing Spree</h2>
+      <p style="margin: .5em 0 1em">Say something nobody has said yet, or the hook comes down for you. Last octopus wins.</p>
+      <a href="infinitian.html#spree" data-play="spree" style="display: inline-flex; align-items: center; min-height: 48px; padding: 0 1em; background: #ff9a4d; color: #17122b; box-shadow: 5px 5px 0 #17122b; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 1.25em; text-decoration: none">Play Fishing Spree</a>
+    </section>
+
+    <section id="golf" style="position: absolute; left: 60%; top: 32.278%; width: 33%; scroll-margin-top: 260px">
+      <h2 style="margin: 0; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 4.4vw; line-height: 1">Deep Golf</h2>
+      <p style="margin: .5em 0 1em">Answer the prompt to take a swing. The weirder your answer, the farther the ball goes.</p>
+      <a href="infinitian.html#golf" data-play="golf" style="display: inline-flex; align-items: center; min-height: 48px; padding: 0 1em; background: #7ee04a; color: #17122b; box-shadow: 5px 5px 0 #17122b; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 1.25em; text-decoration: none">Play Deep Golf</a>
+    </section>
+
+    <section id="geo" style="position: absolute; left: 24%; top: 41.614%; width: 34%; scroll-margin-top: 260px">
+      <h2 style="margin: 0; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 4.4vw; line-height: 1">Geo Dive</h2>
+      <p style="margin: .5em 0 1em">Inky surfaced somewhere on Earth. Read the clue, drop your pin, and spend fewer clues for a bigger score.</p>
+      <a href="geo.html" data-play="geo" style="display: inline-flex; align-items: center; min-height: 48px; padding: 0 1em; background: #ffd84d; color: #17122b; box-shadow: 5px 5px 0 #17122b; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 1.25em; text-decoration: none">Play Geo Dive</a>
+    </section>
+
+    <section id="hopper" style="position: absolute; left: 58%; top: 52.69%; width: 34%; scroll-margin-top: 260px">
+      <h2 style="margin: 0; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 4.4vw; line-height: 1">Island Hopper</h2>
+      <p style="margin: .5em 0 1em">Jump and drift a little jeep from island to island. There is a new map every day.</p>
+      <a href="hopper.html" data-play="hopper" style="display: inline-flex; align-items: center; min-height: 48px; padding: 0 1em; background: #7fe3d2; color: #17122b; box-shadow: 5px 5px 0 #17122b; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 1.25em; text-decoration: none">Play Island Hopper</a>
+    </section>
+
+    <section id="arch" style="position: absolute; left: 18%; top: 63.608%; width: 34%; scroll-margin-top: 260px">
+      <h2 style="margin: 0; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 4.4vw; line-height: 1">Arch Strike</h2>
+      <p style="margin: .5em 0 1em">Fire a missile, then fly it yourself through the rock arches to hit the other tank.</p>
+      <a href="arch-strike.html" data-play="arch" style="display: inline-flex; align-items: center; min-height: 48px; padding: 0 1em; background: #ff7b6b; color: #17122b; box-shadow: 5px 5px 0 #17122b; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 1.25em; text-decoration: none">Play Arch Strike</a>
+    </section>
+
+    <section id="wordle" style="position: absolute; left: 54%; top: 73.101%; width: 36%; scroll-margin-top: 260px">
+      <h2 style="margin: 0; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 4.4vw; line-height: 1">Infinite Wordle</h2>
+      <p style="margin: .5em 0 1em">Five letters, six tries, and always another word after this one.</p>
+      <a href="wordle.html" data-play="wordle" style="display: inline-flex; align-items: center; min-height: 48px; padding: 0 1em; background: #b9a4ff; color: #17122b; box-shadow: 5px 5px 0 #17122b; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 1.25em; text-decoration: none">Play Infinite Wordle</a>
+    </section>
+
+    <section id="plot" style="position: absolute; left: 18%; top: 83.861%; width: 34%; scroll-margin-top: 260px">
+      <h2 style="margin: 0; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 4.4vw; line-height: 1">Draw the Plot</h2>
+      <p style="margin: .5em 0 1em">Half the graph is missing. Draw the line you think comes next.</p>
+      <a href="plot.html" data-play="plot" style="display: inline-flex; align-items: center; min-height: 48px; padding: 0 1em; background: #ff9ebd; color: #17122b; box-shadow: 5px 5px 0 #17122b; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 1.25em; text-decoration: none">Play Draw the Plot</a>
+    </section>
+
+    <section id="erk" style="position: absolute; left: 54%; top: 92.247%; width: 34%; scroll-margin-top: 260px">
+      <h2 style="margin: 0; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 4.4vw; line-height: 1">Erk-Phone</h2>
+      <p style="margin: .5em 0 1em">Your friends copy a tune, one after another. Then you hear what is left of it.</p>
+      <a href="erk-phone.html" data-play="erk" style="display: inline-flex; align-items: center; min-height: 48px; padding: 0 1em; background: #ffb27a; color: #17122b; box-shadow: 5px 5px 0 #17122b; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 1.25em; text-decoration: none">Play Erk-Phone</a>
+    </section>
+  </main>
+</div>
+<div class="phone" style=" font-family: Karla, sans-serif; font-size: 19px; line-height: 1.38; font-variant-ligatures: none">
+    <header style="position: relative">
+      <div class="oc" role="img" aria-label="A lighthouse over a sunset sea" style="height: 84.615vw; background-size: 184.615vw 648.204vw; background-position: 0 0vw"></div>
+      <h1 style="position: absolute; left: 32.821vw; top: 15.897vw; margin: 0; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 13.333vw; line-height: 1; color: #3b1f3d">Infinitian</h1>
+      <p style="position: absolute; left: 33.846vw; top: 31.282vw; width: 61.538vw; margin: 0; font-size: 4.359vw; font-weight: 700; color: #3b1f3d">Games with Inky the octopus. Every one is free, and most can be played with friends.</p>
+    </header>
+    <section style="background: #1fa9aa; color: #17122b; padding: 26px 20px 30px">
+      <div style="display: flex; align-items: center; gap: 18px">
+        <img src="img/inky.png" alt="Inky" style="width: 126px; image-rendering: pixelated">
+        <p style="margin: 0; font-weight: 700">Name the rarest answer you can think of. The rarer it is, the deeper Inky sinks.</p>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 22px">
+        <a href="infinitian.html#daily" data-play="daily" style="display: flex; align-items: center; justify-content: center; min-height: 54px; background: #ffc93c; color: #17122b; box-shadow: 5px 5px 0 #17122b; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 24px; text-decoration: none">Daily dive</a>
+        <a href="infinitian.html#endless" data-play="endless" style="display: flex; align-items: center; justify-content: center; min-height: 54px; background: #ffffff; color: #17122b; box-shadow: 5px 5px 0 #17122b; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 24px; text-decoration: none">Endless</a>
+      </div>
+    </section>
+    <section style="background: #1897a1; color: #17122b">
+      <div style="padding: 34px 20px 24px">
+        <h2 style="margin: 0; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 44px; line-height: 1">Fishing Spree</h2>
+        <p style="margin: 10px 0 18px">Say something nobody has said yet, or the hook comes down for you. Last octopus wins.</p>
+        <a href="infinitian.html#spree" data-play="spree" style="display: flex; align-items: center; justify-content: center; min-height: 54px; background: #ff9a4d; color: #17122b; box-shadow: 5px 5px 0 #17122b; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 24px; text-decoration: none">Play Fishing Spree</a>
+      </div>
+      <div class="oc" role="img" aria-label="A hook hanging between four octopuses" style="height: 93.846vw; background-size: 276.923vw 972.307vw; background-position: -135.385vw -150vw"></div>
+    </section>
+    <section style="background: #13689d; color: #ffffff">
+      <div style="padding: 34px 20px 24px">
+        <h2 style="margin: 0; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 44px; line-height: 1">Deep Golf</h2>
+        <p style="margin: 10px 0 18px">Answer the prompt to take a swing. The weirder your answer, the farther the ball goes.</p>
+        <a href="infinitian.html#golf" data-play="golf" style="display: flex; align-items: center; justify-content: center; min-height: 54px; background: #7ee04a; color: #17122b; box-shadow: 5px 5px 0 #17122b; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 24px; text-decoration: none">Play Deep Golf</a>
+      </div>
+      <div class="oc" role="img" aria-label="Inky teeing off on an underwater green" style="height: 68.462vw; background-size: 257.179vw 902.984vw; background-position: -25.641vw -260.769vw"></div>
+    </section>
+    <section style="background: #1955a5; color: #ffffff">
+      <div style="padding: 34px 20px 24px">
+        <h2 style="margin: 0; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 44px; line-height: 1">Geo Dive</h2>
+        <p style="margin: 10px 0 18px">Inky surfaced somewhere on Earth. Read the clue, drop your pin, and spend fewer clues for a bigger score.</p>
+        <a href="geo.html" data-play="geo" style="display: flex; align-items: center; justify-content: center; min-height: 54px; background: #ffd84d; color: #17122b; box-shadow: 5px 5px 0 #17122b; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 24px; text-decoration: none">Play Geo Dive</a>
+      </div>
+      <div class="oc" role="img" aria-label="A map pin stuck in a sunken globe" style="height: 95.641vw; background-size: 257.179vw 902.984vw; background-position: -154.359vw -344.359vw"></div>
+    </section>
+    <section style="background: #263f9e; color: #ffffff">
+      <div style="padding: 34px 20px 24px">
+        <h2 style="margin: 0; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 44px; line-height: 1">Island Hopper</h2>
+        <p style="margin: 10px 0 18px">Jump and drift a little jeep from island to island. There is a new map every day.</p>
+        <a href="hopper.html" data-play="hopper" style="display: flex; align-items: center; justify-content: center; min-height: 54px; background: #7fe3d2; color: #17122b; box-shadow: 5px 5px 0 #17122b; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 24px; text-decoration: none">Play Island Hopper</a>
+      </div>
+      <div class="oc" role="img" aria-label="Inky's jeep jumping between two islands" style="height: 65vw; background-size: 180vw 632vw; background-position: 0vw -320vw"></div>
+    </section>
+    <section style="background: #263f9e; color: #ffffff">
+      <div style="padding: 34px 20px 24px">
+        <h2 style="margin: 0; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 44px; line-height: 1">Arch Strike</h2>
+        <p style="margin: 10px 0 18px">Fire a missile, then fly it yourself through the rock arches to hit the other tank.</p>
+        <a href="arch-strike.html" data-play="arch" style="display: flex; align-items: center; justify-content: center; min-height: 54px; background: #ff7b6b; color: #17122b; box-shadow: 5px 5px 0 #17122b; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 24px; text-decoration: none">Play Arch Strike</a>
+      </div>
+      <div class="oc" role="img" aria-label="A missile flying through a rock arch between two tanks" style="height: 73.81vw; background-size: 214.286vw 752.381vw; background-position: -114.286vw -459.524vw"></div>
+    </section>
+    <section style="background: #263b96; color: #ffffff">
+      <div style="padding: 34px 20px 24px">
+        <h2 style="margin: 0; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 44px; line-height: 1">Infinite Wordle</h2>
+        <p style="margin: 10px 0 18px">Five letters, six tries, and always another word after this one.</p>
+        <a href="wordle.html" data-play="wordle" style="display: flex; align-items: center; justify-content: center; min-height: 54px; background: #b9a4ff; color: #17122b; box-shadow: 5px 5px 0 #17122b; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 24px; text-decoration: none">Play Infinite Wordle</a>
+      </div>
+      <div class="oc" role="img" aria-label="Letter tiles spelling coral and Inky" style="height: 50vw; background-size: 200vw 702.222vw; background-position: 0vw -510.513vw"></div>
+    </section>
+    <section style="background: #252a79; color: #ffffff">
+      <div style="padding: 34px 20px 24px">
+        <h2 style="margin: 0; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 44px; line-height: 1">Draw the Plot</h2>
+        <p style="margin: 10px 0 18px">Half the graph is missing. Draw the line you think comes next.</p>
+        <a href="plot.html" data-play="plot" style="display: flex; align-items: center; justify-content: center; min-height: 54px; background: #ff9ebd; color: #17122b; box-shadow: 5px 5px 0 #17122b; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 24px; text-decoration: none">Play Draw the Plot</a>
+      </div>
+      <div class="oc" role="img" aria-label="A chart line with a dashed ending" style="height: 70vw; background-size: 225.128vw 790.449vw; background-position: -121.282vw -635.094vw"></div>
+    </section>
+    <section style="background: #1d1853; color: #ffffff">
+      <div style="padding: 34px 20px 24px">
+        <h2 style="margin: 0; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 44px; line-height: 1">Erk-Phone</h2>
+        <p style="margin: 10px 0 18px">Your friends copy a tune, one after another. Then you hear what is left of it.</p>
+        <a href="erk-phone.html" data-play="erk" style="display: flex; align-items: center; justify-content: center; min-height: 54px; background: #ffb27a; color: #17122b; box-shadow: 5px 5px 0 #17122b; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 24px; text-decoration: none">Play Erk-Phone</a>
+      </div>
+      <div class="oc" role="img" aria-label="A telephone and three octopuses on the sea floor" style="height: 71.795vw; background-size: 206.923vw 726.53vw; background-position: -3.333vw -654.565vw"></div>
+    </section>
+</div>
+<footer><span id="liveall" hidden></span>Made by Logdegret · <a href="credits.html">Credits</a> · <a href="https://logdegret.github.io/">More from Logdegret</a></footer>
+<script>
+// how many people are playing right now, in all games, refreshed every minute. The first hello carries this browser's
 // random code (dc-oid, the same one the games use) so it counts as today's visit; the homepage itself isn't counted as playing
 {let id='';try{id=JSON.parse(localStorage.getItem('dc-oid'))||''}catch{}
 if(!/^[a-z0-9]{8,40}$/.test(id)){id=[...crypto.getRandomValues(new Uint8Array(8))].map(b=>b.toString(16).padStart(2,'0')).join('');try{localStorage.setItem('dc-oid',JSON.stringify(id))}catch{}}
 const hello=async first=>{if(!first&&document.hidden)return;try{
-  const r=await fetch('https://deepcut-answers.logankao99.workers.dev/online',{method:'POST',headers:{'content-type':'text/plain'},body:JSON.stringify(first?{id,g:'home'}:{g:'home'})});if(!r.ok)return;const j=await r.json(),by=j.by||{spree:j.n,golf:j.golf};
-  document.querySelectorAll('.tag.live[data-k]').forEach(t=>{const n=by[t.dataset.k]|0;t.querySelector('b').textContent=n;t.hidden=!n});
-  const all=j.all|0,e=document.getElementById('liveall');e.innerHTML='<i></i><b>'+all+'</b> playing right now';e.hidden=!all}catch{}};
+  const r=await fetch('https://deepcut-answers.logankao99.workers.dev/online',{method:'POST',headers:{'content-type':'text/plain'},body:JSON.stringify(first?{id,g:'home'}:{g:'home'})});if(!r.ok)return;const j=await r.json(),all=j.all|0,e=document.getElementById('liveall');e.textContent=all+' playing right now · ';e.hidden=!all}catch{}};
 hello(true);setInterval(()=>hello(),60e3)}
 </script>
 <script>// the in-browser AI judge is gone (it froze slower computers): free the ~2 GB model it saved in this browser
 try{caches.keys().then(ks=>ks.filter(k=>k.startsWith('webllm')).forEach(k=>caches.delete(k))).catch(()=>{})}catch{}</script>
-</body></html>
+</body>
+</html>
