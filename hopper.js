@@ -1,9 +1,10 @@
 // Island Hopper: the game itself. Map and car: hopper-core.js. Looks: hopper-art.js.
 // Three ways to play: the daily map (with a leaderboard), any numbered map, and races against friends in a party (lobby.js).
-import * as C from './hopper-core.js?v=7';
-import { makeArt, LOOK } from './hopper-art.js?v=7';
+import * as C from './hopper-core.js?v=8';
+import { makeArt, LOOK } from './hopper-art.js?v=8';
 import { rudeName } from './names.js?v=1';
 import * as Club from './club.js?v=2';
+import { makeLive } from './hopper-live.js?v=1';
 const $ = id => document.getElementById(id), get = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} };
 const API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://localhost:8787' : 'https://deepcut-answers.logankao99.workers.dev';
 const LITE = get('dc-lite', null) ?? (/\bCrOS\b/.test(navigator.userAgent) || navigator.deviceMemory <= 4 || navigator.hardwareConcurrency <= 2), still = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -55,10 +56,59 @@ async function main() {
   function addGhost(key, name, data, color) { if (ghosts.has(key)) return; color ||= HUES.find(h => ![...ghosts.values()].some(g => g.color === h)) || HUES[0]; ghosts.set(key, { ...twin(name, color, .5), d: data, n: data.length / 5 }) }
   function dropGhost(key) { const g = ghosts.get(key); if (!g) return; undo(g); ghosts.delete(key) }
   const sb = v => (v & 255) << 24 >> 24, qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), readQ = (d, i, q) => q.set(sb(d[i + 3]) / 127, sb(d[i + 3] >> 8) / 127, sb(d[i + 4]) / 127, sb(d[i + 4] >> 8) / 127).normalize();
-  const moveGhosts = t => { for (const g of ghosts.values()) { const f = clamp(t / C.GHOST_EVERY, 0, g.n - 1.001), i = Math.floor(f), k = f - i, a = i * 5, d = g.d; g.g.position.set((d[a] + (d[a + 5] - d[a]) * k) / 16, (d[a + 1] + (d[a + 6] - d[a + 1]) * k) / 64, (d[a + 2] + (d[a + 7] - d[a + 2]) * k) / 16); g.m.quaternion.slerpQuaternions(readQ(d, a, qa), readQ(d, a + 5, qb), k); const near = g.g.position.distanceTo(jeep.position); g.m.material.opacity = clamp(near / 14, .16, .55); g.g.visible = near > (root.dataset.s === 'menu' ? 9 : 1.2) } };
+  const along = (g, d, a, k) => { g.g.position.set((d[a] + (d[a + 5] - d[a]) * k) / 16, (d[a + 1] + (d[a + 6] - d[a + 1]) * k) / 64, (d[a + 2] + (d[a + 7] - d[a + 2]) * k) / 16); g.m.quaternion.slerpQuaternions(readQ(d, a, qa), readQ(d, a + 5, qb), k) };
+  const moveGhosts = t => { for (const g of ghosts.values()) { const f = clamp(t / C.GHOST_EVERY, 0, g.n - 1.001), i = Math.floor(f), k = f - i, a = i * 5, d = g.d; along(g, d, a, k); const near = g.g.position.distanceTo(jeep.position); g.m.material.opacity = clamp(near / 14, .16, .55); g.g.visible = near > (root.dataset.s === 'menu' ? 9 : 1.2) } };
   // the other players in a party, about three times a second; shown one step behind, so they glide
   function heard(name, d) { if (!race && !raceSoon) return; let o = others.get(name); const now = performance.now(); if (!o) { if (!scene) return; o = { ...twin(name, HUES[others.size % HUES.length], 1), a: d, b: d, ta: now - 200, tb: now }; others.set(name, o) } else { o.a = o.b; o.b = d; o.ta = o.tb; o.tb = now } }
   const moveOthers = now => { for (const [k, o] of others) { if (now - o.tb > 7000) { undo(o); others.delete(k); continue } const f = clamp((now - o.tb) / Math.max(60, Math.min(600, o.tb - o.ta)), 0, 1.15), { a, b } = o, p = i => a[i] + (b[i] - a[i]) * f; if (Math.hypot(b[0] - a[0], b[2] - a[2]) > 30) o.g.position.set(b[0], b[1], b[2]); else o.g.position.set(p(0), p(1), p(2)); o.m.quaternion.slerpQuaternions(qa.set(a[3], a[4], a[5], a[6]), qb.set(b[3], b[4], b[5], b[6]), Math.min(1, f)) } };
+
+  // ---------- everyone else on today's map, live ----------
+  // A drive arrives in pieces of a ghost, a second or more at a time, and plays a moment behind, so it glides on any connection. Nobody can bump into anybody.
+  const peers = new Map(), MAXP = LITE ? 6 : 16; let runNo = 0, sentTo = 0, sentAt = 0, chose = 0;
+  const gone = o => { if (o.g) { undo(o); o.g = null } };
+  const live = makeLive(API, C.BOARD, {
+    moves(i, name, m) {
+      let d; try { d = un64(m.d) } catch { return } if (d.length % 5) return; const now = performance.now(); let o = peers.get(i); if (!o) peers.set(i, o = { color: HUES[i % HUES.length], r: null });
+      if (o.name !== name) { gone(o); o.name = name } if (o.r !== m.r || m.s > o.s + o.d.length / 5 || m.s < o.s) { o.r = m.r; o.s = m.s; o.d = []; o.p = m.s; o.lead = 0; o.end = '' }   // a new try, or a piece went missing
+      const from = o.s + o.d.length / 5 - m.s; for (let k = Math.max(0, from) * 5; k < d.length; k++) o.d.push(d[k]); if (m.e) o.end = m.e; o.at = now;
+      const old = Math.floor(o.p) - o.s - 20; if (old > 100) { o.d.splice(0, old * 5); o.s += old } if (o.d.length > 4000) { o.d = o.d.slice(-1000); o.s = m.s + d.length / 5 - 200; o.p = Math.max(o.p, o.s) }
+    },
+    out(i) { const o = peers.get(i); if (o) gone(o); peers.delete(i) }, clear() { for (const o of peers.values()) gone(o); peers.clear() },
+    count(n) { $('hlive').hidden = n < 2; $('hlive').textContent = `${n} here now` }, focus() { root.focus({ preventScroll: true }) }, typing() { keys.clear(); letGo() },
+  });
+  function movePeers(now, dt) {
+    if (!peers.size) return; const show = root.dataset.s !== 'replay';
+    for (const [i, o] of peers) {
+      const n = o.d.length / 5, last = o.s + n - 1; if (now - o.at > 9000 || o.fin && now - o.fin > 2500 && o.end) { gone(o); peers.delete(i); continue }
+      // hold the last known place when a piece is late, and hurry a little when too far behind
+      o.p = Math.min(last, Math.max(o.s, o.p + dt * 10 * (last - o.p > live.every / 100 + 14 ? 1.3 : last - o.p < 3 && !o.end ? .7 : 1))); if (o.p >= last && o.end) { if (!o.fin) { o.fin = now; if (o.g?.visible) o.end === 'wet' ? burst(20, o.g.position.x, .3, o.g.position.z, ['#ffffff', L.sea[1]], 7, 9, .9, 1.2, 22) : burst(30, o.g.position.x, o.g.position.y + 2, o.g.position.z, HUES, 9, 9, 1.6, .8, 12) } } else o.fin = 0;
+      const a = Math.floor(o.p - o.s) * 5; o.x = o.d[a] / 16; o.z = o.d[a + 2] / 16; o.far = Math.hypot(o.x - pos.x, o.z - pos.z);
+    }
+    if (now - chose > 400) { chose = now; let k = 0; for (const o of [...peers.values()].sort((a, b) => a.far - b.far)) o.pick = k++ < MAXP; for (const o of peers.values()) if (!o.pick) gone(o); const o = [...peers.values()].find(o => o.pick && !o.g); if (o) Object.assign(o, twin(o.name, o.color, .5)) }
+    for (const o of peers.values()) if (o.g) { const f = clamp(o.p - o.s, 0, o.d.length / 5 - 1.001), i = Math.max(0, Math.floor(f)); if (o.d.length > 5) along(o, o.d, i * 5, f - i); const near = o.g.position.distanceTo(jeep.position); o.m.material.opacity = clamp(near / 12, .18, .95); o.g.visible = show && near > 1.6 && !(o.fin && o.end === 'wet') }
+  }
+  function tellLive(now, e) {   // only while driving, and only when somebody is there to see it
+    if (mode !== 'daily' || !live.on || live.n < 2) return; if (!e && now - sentAt < live.every) return; const n = log.length / 5; if (n <= sentTo && !e) return;
+    sentAt = now; const s = Math.max(sentTo, n - 40); live.send({ t: 'm', r: runNo, s, d: b64(log.slice(s * 5)), ...(e ? { e } : {}) }); sentTo = n;
+  }
+
+  // ---------- replays: any finished drive, seen again ----------
+  let rep = null, lastRun = null; const RS = [.5, 1, 2, 4];
+  const repAt = t => { const d = rep.d, n = d.length / 5, l = n - 2, k0 = Math.min(l, Math.floor(t / C.GHOST_EVERY)), span = k0 === l ? Math.max(1, rep.t1 - l * C.GHOST_EVERY) : C.GHOST_EVERY, k = clamp((t - k0 * C.GHOST_EVERY) / span, 0, 1), a = k0 * 5, P0 = (i, j) => d[clamp(i, 0, n - 1) * 5 + j] / (j === 1 ? 64 : 16);
+    const sm = j => { const p0 = P0(k0 - 1, j), p1 = P0(k0, j), p2 = P0(k0 + 1, j), p3 = P0(k0 + 2, j); return p1 + .5 * k * (p2 - p0 + k * (2 * p0 - 5 * p1 + 4 * p2 - p3 + k * (3 * (p1 - p2) + p3 - p0))) };   // a smooth curve through the snapshots
+    qb.slerpQuaternions(readQ(d, a, qa), readQ(d, a + 5, qb), k); const s = C.TPS / span; return { x: sm(0), y: sm(1), z: sm(2), vx: (P0(k0 + 1, 0) - P0(k0, 0)) * s, vy: (P0(k0 + 1, 1) - P0(k0, 1)) * s, vz: (P0(k0 + 1, 2) - P0(k0, 2)) * s, qx: qb.x, qy: qb.y, qz: qb.z, qw: qb.w } };
+  function replay(d, t, name) {
+    if (building || race || !scene || d.length < 10) return; const back = root.dataset.s; audio(); au?.x.resume?.(); live.close(); standAll(); rep = { d, t1: t, t: 0, v: 1, pause: false, name, back, car, ended: false }; car = C.newCar(M); prev = car; snapCam = true; camYaw = P.yaw; $('hrname').textContent = name; $('hrbar').max = t; $('hrv').textContent = '1×'; show('replay'); repBtn(); root.focus({ preventScroll: true });
+  }
+  const repBtn = () => { const b = $('hrp'), w = rep.t >= rep.t1 ? 'Watch again' : rep.pause ? 'Play' : 'Pause'; b.dataset.k = w === 'Pause' ? 'pause' : w === 'Play' ? 'play' : 'again'; b.setAttribute('aria-label', w) };
+  const repSeek = t => { t = clamp(t, 0, rep.t1); if (t < rep.t) standAll(); if (Math.abs(t - rep.t) > 60) snapCam = true; rep.t = t; if (t < rep.t1) rep.ended = false; repBtn() };
+  const repPause = () => { if (rep.t >= rep.t1) { repSeek(0); rep.pause = false } else rep.pause = !rep.pause; repBtn() }, repSpeed = () => { rep.v = RS[(RS.indexOf(rep.v) + 1) % RS.length]; $('hrv').textContent = (rep.v === .5 ? '½' : rep.v) + '×' };
+  function repStop() { const r = rep; if (!r) return; rep = null; car = r.car; prev = { ...car }; standAll(); snapCam = true; if (r.back === 'end') show('end'); else menu() }
+  function repStep(dt) {
+    const go = rep.pause || rep.t >= rep.t1 ? 0 : dt * C.TPS * rep.v; rep.t = Math.min(rep.t1, rep.t + go); const c = repAt(rep.t), g = C.groundAt(M, c.x, c.y, c.z).y, yaw = Math.atan2(2 * (c.qx * c.qz + c.qy * c.qw), 1 - 2 * (c.qx * c.qx + c.qy * c.qy)); Object.assign(car, c, { t: rep.t });
+    const v = Math.hypot(c.vx, c.vz), up = c.y - g < 1.25; car.on = up ? 4 : 0; car.can = up; car.comp.fill(up ? .13 : 0); let w = yaw - (rep.yaw ?? yaw); w -= Math.round(w / 6.2832) * 6.2832; rep.yaw = yaw; if (go) { car.steer += (clamp(-w / (go / C.TPS) * 2.2 / Math.max(4, v), -1, 1) - car.steer) * Math.min(1, dt * 8); car.spin += v * go / C.TPS / .5; knock() } else car.vx = car.vy = car.vz = 0;
+    if (!rep.drag) $('hrbar').value = rep.t; if (rep.t >= rep.t1 && !rep.ended) { rep.ended = true; repBtn(); burst(60, car.x, car.y + 3, car.z, HUES, 12, 12, 2.2, .9, 12) }
+  }
 
   // ---------- dust, splashes and confetti ----------
   const NP = LITE ? 60 : 160, bits = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.3, 0), new THREE.MeshBasicMaterial(), NP), PT = Array.from({ length: NP }, () => ({ l: 0 })); bits.frustumCulled = false; bits.setColorAt(0, tint.set('#fff')); let pi = 0;
@@ -84,7 +134,7 @@ async function main() {
   let warm = null, lavas = null, P, M, L, scene = null, sky, sea, sun, beam, mills = [], sets = [], land = [], DUST = [], pic = null, mode = 'daily', spec = null, key = '', jobs = 0, building = false, day = LOCAL && q.get('day') || nyDay(), level = 'n', parP = null, best = null, race = null, raceSoon = false;
   const SMALL = new Set(['grass', 'flowers', 'lavender', 'mushroom', 'pebbles', 'bones', 'stump', 'leaves', 'fern', 'shell', 'reeds', 'bush', 'shard']), BIG = new Set(['wall', 'bastion', 'post', 'arch', 'keep', 'pyramid', 'obelisk', 'giant', 'barn', 'mill', 'light', 'tower', 'house0', 'house1', 'house2', 'house3', 'boat', 'searock']), CELL = 20;
   async function world(sp) {
-    const job = ++jobs, name = sp.level === 'p' ? 'Building the next map…' : 'Building the islands…'; building = true; playing = false; race = null; keys.clear(); busy(name); $('hpic').classList.add('wait');
+    const job = ++jobs, name = sp.level === 'p' ? 'Building the next map…' : 'Building the islands…'; building = true; playing = false; race = null; rep = null; lastRun = null; live.leave(); keys.clear(); busy(name); $('hpic').classList.add('wait');
     let t0 = performance.now(); const rest = async () => { if (performance.now() - t0 > 9) { await tick(); if (job !== jobs) throw STOP; t0 = performance.now() } }, run = async g => { let r; do { r = g.next(); await rest() } while (!r.done); return r.value };
     const B = sp.v === 3 ? await old() : C, p = sp.d ? C.custom(sp.d) : sp.level ? (B === C ? C.numbered(sp.level, sp.no, sp.w) : B.plan(sp.no, 0, sp.level)) : C.daily(sp.day), l = LOOK[p.biome]; if (job !== jobs) throw STOP;
     const m = await run(B.build(p)), T = await run(art.tones(m)), pc = await run(art.picture(m, T, LITE ? 400 : 640)); preview(m, pc); busy('Painting the islands…');
@@ -132,10 +182,10 @@ async function main() {
   const audio = () => { if (au || mute) return au; try { const x = new AudioContext(), out = x.createGain(); out.gain.value = .5; out.connect(x.destination); const e = x.createOscillator(), e2 = x.createOscillator(), f = x.createBiquadFilter(), g = x.createGain(); e.type = 'sawtooth'; e2.type = 'square'; f.type = 'lowpass'; f.frequency.value = 400; g.gain.value = 0; e.connect(f); e2.connect(f); f.connect(g).connect(out); e.start(); e2.start(); const nb = x.createBuffer(1, x.sampleRate, x.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const ns = x.createBufferSource(), nf = x.createBiquadFilter(), ng = x.createGain(); ns.buffer = nb; ns.loop = true; nf.type = 'bandpass'; nf.frequency.value = 900; ng.gain.value = 0; ns.connect(nf).connect(ng).connect(out); ns.start(); au = { x, out, e, e2, f, g, nf, ng, nb } } catch {} return au };
   const beep = (f0, f1, d, type = 'square', v = .12, at = 0) => { if (!au || mute) return; const t = au.x.currentTime + at, o = au.x.createOscillator(), g = au.x.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(au.out); o.start(t); o.stop(t + d) };
   const whoosh = (f, d, v) => { if (!au || mute) return; const s = au.x.createBufferSource(), q = au.x.createBiquadFilter(), g = au.x.createGain(), t = au.x.currentTime; s.buffer = au.nb; q.type = 'lowpass'; q.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); s.connect(q).connect(g).connect(au.out); s.start(t); s.stop(t + d) };
-  const hum = () => { if (!au) return; const t = au.x.currentTime, on = playing && !mute && !car.wet && !car.done, v = Math.hypot(car.vx, car.vz), f = 48 + (v % 12) * 5 + v * 2.2; au.e.frequency.setTargetAtTime(f, t, .05); au.e2.frequency.setTargetAtTime(f / 2, t, .05); au.f.frequency.setTargetAtTime(280 + v * 26 + (inp.gas > 0 ? 260 : 0), t, .06); au.g.gain.setTargetAtTime(on ? .07 + (inp.gas ? .035 : 0) : 0, t, .05); au.ng.gain.setTargetAtTime(on && car.on > 1 && car.slip > .3 && v > 5 ? .09 : 0, t, .04) };
+  const hum = () => { if (!au) return; const t = au.x.currentTime, on = (playing || rep && !rep.pause && rep.t < rep.t1) && !mute && !car.wet && !car.done, v = Math.hypot(car.vx, car.vz), f = 48 + (v % 12) * 5 + v * 2.2; au.e.frequency.setTargetAtTime(f, t, .05); au.e2.frequency.setTargetAtTime(f / 2, t, .05); au.f.frequency.setTargetAtTime(280 + v * 26 + (inp.gas > 0 ? 260 : 0), t, .06); au.g.gain.setTargetAtTime(on ? .07 + (inp.gas ? .035 : 0) : 0, t, .05); au.ng.gain.setTargetAtTime(on && car.on > 1 && car.slip > .3 && v > 5 ? .09 : 0, t, .04) };
 
   // ---------- driving ----------
-  const keys = new Set(), touch = {}, inp = { gas: 0, steer: 0, tilt: 0, jump: false, slide: false }; let car = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, comp: [0, 0, 0, 0], qw: 1 }, prev = car, playing = false, started = false, acc = 0, log = [], over = 0, view = get('hop-cam', 0) % 4, jumpQ = 0, sent = null;
+  const keys = new Set(), touch = {}, inp = { gas: 0, steer: 0, tilt: 0, jump: false, slide: false, moves: true }; let car = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, comp: [0, 0, 0, 0], qw: 1 }, prev = car, playing = false, started = false, acc = 0, log = [], over = 0, view = get('hop-cam', 0) % 4, jumpQ = 0, sent = null;
   const VIEWS = ['Chase', 'High', 'Hood', 'Bird']; const down = (...k) => k.some(x => keys.has(x));
   // by touch, a thumb stick steers by how far it's pushed. In the air it tips the nose too, and GO doesn't, so holding GO through a jump keeps the car flat
   const stick = { id: null, x: 0, y: 0, x0: 0, y0: 0 }; let tap = false;
@@ -143,10 +193,12 @@ async function main() {
     inp.gas = (down('KeyW', 'ArrowUp') || touch.gas && !touch.brake ? 1 : 0) - (down('KeyS', 'ArrowDown') || touch.brake ? 1 : 0); inp.steer = clamp((down('KeyD', 'ArrowRight') ? 1 : 0) - (down('KeyA', 'ArrowLeft') ? 1 : 0) + stick.x, -1, 1); inp.tilt = (down('KeyE') || touch.tr ? 1 : 0) - (down('KeyQ') || touch.tl ? 1 : 0); inp.jump = down('Space') || !!touch.jump || jumpQ > 0; inp.slide = down('ShiftLeft', 'ShiftRight') || !!touch.slide;
     if (tap && started && !car.on) inp.gas = Math.abs(stick.y) > .45 ? -Math.sign(stick.y) * .98 : car.gas0 === 2 ? 0 : car.gas0;
     return inp.gas || inp.steer || inp.tilt || inp.jump };
-  function restart() { if (!M || building) return; standAll(); car = C.newCar(M); prev = { ...car }; acc = 0; log = []; started = false; over = 0; jumpQ = 0; sent = null; show('play'); playing = true; camYaw = P.yaw; snapCam = true; $('hhint').hidden = !!race; moveGhosts(0) }
-  function show(s) { root.dataset.s = s; document.body.classList.toggle('driving', s === 'play'); if (s !== 'play') { playing = s === 'end'; keys.clear(); letGo() } }
+  function restart() { if (!M || building) return; standAll(); car = C.newCar(M); prev = { ...car }; acc = 0; log = []; started = false; over = 0; jumpQ = 0; sent = null; rep = null; runNo++; sentTo = 0; show('play'); playing = true; camYaw = P.yaw; snapCam = true; $('hhint').hidden = !!race; moveGhosts(0) }
+  function show(s) { if (s !== 'replay') rep = null; if (s === 'menu' || s === 'wait') live.close(); root.dataset.s = s; document.body.classList.toggle('driving', s === 'play' || s === 'replay'); if (s !== 'play') { playing = s === 'end'; keys.clear(); letGo() } }
   addEventListener('keydown', e => { if (e.target.closest?.('input,textarea,select') || e.ctrlKey || e.metaKey || e.altKey) return; const s = root.dataset.s;
     if (document.body.classList.contains('menu') || Lobby.active) return;
+    if ((e.code === 'Enter' || e.code === 'KeyT') && !e.repeat && live.chat && !race && (s === 'play' || s === 'end' || s === 'replay') && !e.target.closest?.('button')) { e.preventDefault(); live.open(); return }
+    if (s === 'replay') { const k = { ArrowLeft: -2, ArrowRight: 2 }[e.code]; if (k) { e.preventDefault(); repSeek(rep.t + k * C.TPS); return } if (e.code === 'Escape') { repStop(); return } if (e.code === 'Space' && !e.target.closest?.('button')) { e.preventDefault(); if (!e.repeat) repPause(); return } }
     if (e.code === 'KeyC' && !e.repeat) { nextCam(); return } if (e.code === 'KeyM' && !e.repeat) { $('hmute').click(); return } if (e.code === 'KeyN' && !e.repeat && s === 'menu' && tab === 'random') { $('hnew').click(); return }
     if (e.code === 'KeyR' && !e.repeat && s !== 'menu' && s !== 'wait') { if (!car.done || !race) restart(); return } if (e.code === 'Escape' && s === 'play' && !race) { menu(); return }
     if (/^(Arrow|Space|Key[WASDQE]|Shift)/.test(e.code)) { if (s === 'play') { e.preventDefault(); audio(); tapMode(false); keys.add(e.code); if (e.code === 'Space' && !e.repeat) jumpQ = 3 } } });
@@ -172,6 +224,7 @@ async function main() {
   addEventListener('blur', letGo); document.addEventListener('visibilitychange', letGo); addEventListener('resize', letGo);
   let flash = 0; const toast = (t, ms = 1300) => { $('htoast').textContent = t; $('htoast').hidden = false; clearTimeout(flash); flash = setTimeout(() => { $('htoast').hidden = true }, ms) };
   const nextCam = () => { view = (view + 1) % 4; put('hop-cam', view); snapCam = true; toast('Camera: ' + VIEWS[view]) };
+  $('hrp').onclick = repPause; $('hrv').onclick = repSpeed; $('hrc').onclick = nextCam; $('hrx').onclick = repStop; $('hrbar').oninput = () => { rep.drag = true; repSeek(+$('hrbar').value) }; $('hrbar').onchange = () => { if (rep) rep.drag = false; root.focus({ preventScroll: true }) }; $('hwatch').onclick = () => lastRun && replay(...lastRun);
   $('hcam').onclick = nextCam; $('hre').onclick = restart; $('hquit').onclick = () => menu();
   $('hmute').onclick = () => { mute = !mute; put('dc-mute', mute); $('hmute').textContent = mute ? 'SOUND OFF' : 'SOUND ON'; $('hmute').classList.toggle('off', mute); if (au) au.out.gain.value = mute ? 0 : .5; else audio() }; $('hmute').textContent = mute ? 'SOUND OFF' : 'SOUND ON'; $('hmute').classList.toggle('off', mute);
   function sim() {
@@ -180,12 +233,16 @@ async function main() {
       // sparks leave from the edge of the ring, straight out of the car's underside, and the ring of light lands right below it
       qa.set(car.qx, car.qy, car.qz, car.qw); const n = LITE ? 7 : 14; for (let i = 0; i < n; i++) { const a = i / n * 6.283, p = v3.set(Math.cos(a) * .5, -.5, Math.sin(a) * .5).applyQuaternion(qa), d = f3.set(Math.cos(a) * 3.4, -7, Math.sin(a) * 3.4).applyQuaternion(qa); puff(car.x + p.x, car.y + p.y, car.z + p.z, i % 3 ? '#27b9ff' : '#ffffff', car.vx * .8 + d.x, d.y, car.vz * .8 + d.z, .34, .5) }
       const p = v3.set(0, -.5, 0).applyQuaternion(qa); pop1.position.set(car.x + p.x, y + .25, car.z + p.z); burst(6, car.x + p.x, y, car.z + p.z, [DUST[car.surf]], 5, 1.4, .5, .9, 3) }
+    // a nose-down jump: a blast out of the back, and streaks of wind straight away
+    if (e & C.EV.zip) { const h = Math.hypot(car.vx, car.vz) || 1, X = car.vx / h, Z = car.vz / h; for (let i = 0; i < (LITE ? 8 : 18); i++) puff(car.x - X * 2 + (Math.random() - .5) * 1.6, car.y - .2 + Math.random() * .5, car.z - Z * 2 + (Math.random() - .5) * 1.6, ['#ffd84a', '#ff9a3a', '#ffffff'][i % 3], -X * (4 + Math.random() * 9), 1 + Math.random() * 2, -Z * (4 + Math.random() * 9), .45, .7); windM.opacity = still ? 0 : .8; whoosh(1700, .4, .32); beep(180, 900, .28, 'sawtooth', .07); toast('BOOST!', 700) }
+    // swerving: bright sparks off the back wheels once it's really pushing
+    if (car.zip > .45 && car.on > 1 && car.t % (LITE ? 12 : 6) === 0) { const w = car.t & 8 ? 1 : -1, sy = Math.sin(camYaw), cy = Math.cos(camYaw); puff(car.x + sy * 1.7 + cy * w, y + .15, car.z + cy * 1.7 - sy * w, car.zip > .75 ? '#6ff0e0' : '#ffd84a', car.vx * .4, 1.6, car.vz * .4, .32, .34) }
     if (e & C.EV.land && prevVy < -2.5) LEAN.vy += Math.max(-1.5, prevVy * .11); if (e & C.EV.land && prevVy < -7) { whoosh(420, .16, .16); burst(8, car.x, y, car.z, [DUST[car.surf]], 5, 1.6, .5, .9, 4) } if (e & C.EV.bump) { whoosh(900, .16, .25); shake = .18 }
     if (car.on > 1 && car.slip > .3 && car.t % 5 === 0) puff(car.x + (Math.random() - .5) * 2, y, car.z + (Math.random() - .5) * 2, DUST[car.surf], 0, 1.4, 0, .5, .9);
     if (car.on > 1 && car.surf < 6 && car.t % (LITE ? 16 : 7) === 0) { const v = Math.hypot(car.vx, car.vz); if (v > 9) { const w = car.t & 1 ? 1 : -1, sy = Math.sin(camYaw), cy = Math.cos(camYaw); puff(car.x + sy * 1.7 + cy * w, y + .1, car.z + cy * 1.7 - sy * w, DUST[car.surf], car.vx * .18, 1.1 + Math.random(), car.vz * .18, .55, .35 + v * .02, 1) } }
     prevVy = car.vy;
-    if (e & C.EV.splash) { over = 1; tries.wet++; if (mode === 'daily') put('hop-tries', tries); whoosh(1400, .7, .45); beep(500, 90, .5, 'sine', .15); burst(50, car.x, .3, car.z, ['#ffffff', L.sea[1], '#d6fbff'], 8, 12, 1, 1.5, 22); toast('SPLASH! Back to the start') }
-    if (e & C.EV.goal) { C.snap(car, log); [523, 659, 784, 1047].forEach((f, i) => beep(f, f, .2, 'square', .12, i * .1)); burst(100, car.x, car.y + 3, car.z, HUES, 12, 12, 2.2, .9, 12); finish() }
+    if (e & C.EV.splash) { over = 1; tellLive(performance.now(), 'wet'); tries.wet++; if (mode === 'daily') put('hop-tries', tries); whoosh(1400, .7, .45); beep(500, 90, .5, 'sine', .15); burst(50, car.x, .3, car.z, ['#ffffff', L.sea[1], '#d6fbff'], 8, 12, 1, 1.5, 22); toast('SPLASH! Back to the start') }
+    if (e & C.EV.goal) { C.snap(car, log); if (!race) { lastRun = [Int16Array.from(log), car.t, 'Your run']; tellLive(performance.now(), 'done') } [523, 659, 784, 1047].forEach((f, i) => beep(f, f, .2, 'square', .12, i * .1)); burst(100, car.x, car.y + 3, car.z, HUES, 12, 12, 2.2, .9, 12); finish() }
   }
   let prevVy = 0, shake = 0, camYaw = 0, snapCam = true, menuT = 0; const camP = new THREE.Vector3(), look = new THREE.Vector3(), f3 = new THREE.Vector3(), pos = new THREE.Vector3(), quat = new THREE.Quaternion();
   function camera(dt) {
@@ -215,7 +272,7 @@ async function main() {
   }
   let hudT = 0; const raceT = now => Math.max(0, (Math.min(now, race.over || now) - race.go) / 1000) * C.TPS;
   const hud = now => { $('htime').textContent = clock(race ? raceT(now) : car.t); goalSign(); if (++hudT % 4) return; $('hspd').textContent = Math.round(Math.hypot(car.vx, car.vy, car.vz) * 3.6); $('hsurf').textContent = car.on ? C.GROUNDS[car.surf] : 'Air'; $('hjump').classList.toggle('on', car.can); if (tap) $('tjump').classList.toggle('rdy', car.can);
-    if (LITE && hudT % 12) return; mg.clearRect(0, 0, mm.width, mm.height); mg.drawImage(base, 0, 0); flag(M.goal.x, M.goal.z); for (const g of [...ghosts.values(), ...others.values()]) dot(g.g.position.x, g.g.position.z, 3, g.color, '#241d1a'); dot(pos.x, pos.z, 4.5, '#ff5f45') };
+    if (LITE && hudT % 12) return; mg.clearRect(0, 0, mm.width, mm.height); mg.drawImage(base, 0, 0); flag(M.goal.x, M.goal.z); for (const g of [...ghosts.values(), ...others.values(), ...[...peers.values()].filter(o => o.g?.visible)]) dot(g.g.position.x, g.g.position.z, 3, g.color, '#241d1a'); dot(pos.x, pos.z, 4.5, '#ff5f45') };
 
   // ---------- the loop: fixed steps for the car, as many pictures as the computer can manage ----------
   function spring(dt, s) {
@@ -241,14 +298,15 @@ async function main() {
     if (playing && (race || !document.body.classList.contains('menu'))) { const any = read(); if (!race && !started && any && s === 'play') { started = true; tries.n++; if (mode === 'daily') put('hop-tries', tries); $('hhint').hidden = true }
       if (started && !car.done && !car.wet) { acc += dt; while (acc >= 1 / C.TPS && !car.done && !car.wet) { Object.assign(prev, car); sim(); acc -= 1 / C.TPS } } else acc = 0;
       if (car.wet) { over -= dt; if (over <= 0) restart() } }
-    const k = car.done || car.wet || !started ? 1 : acc * C.TPS; pos.set(prev.x + (car.x - prev.x) * k, prev.y + (car.y - prev.y) * k, prev.z + (car.z - prev.z) * k); quat.set(prev.qx, prev.qy, prev.qz, prev.qw).slerp(q4.set(car.qx, car.qy, car.qz, car.qw), k);
-    if (car.wet) pos.y -= (1 - over) * 3; jeep.position.copy(pos); jeep.quaternion.copy(s === 'menu' ? q4.setFromAxisAngle(UP, P.yaw + Math.PI - .32) : quat); const inCar = view === 2 && s === 'play'; jeep.visible = !inCar;
+    if (rep) repStep(dt); else if (started && s === 'play' && !race) tellLive(now);
+    const k = rep || car.done || car.wet || !started ? 1 : acc * C.TPS; pos.set(prev.x + (car.x - prev.x) * k, prev.y + (car.y - prev.y) * k, prev.z + (car.z - prev.z) * k); quat.set(prev.qx, prev.qy, prev.qz, prev.qw).slerp(q4.set(car.qx, car.qy, car.qz, car.qw), k);
+    if (car.wet) pos.y -= (1 - over) * 3; jeep.position.copy(pos); jeep.quaternion.copy(s === 'menu' ? q4.setFromAxisAngle(UP, P.yaw + Math.PI - .32) : quat); const inCar = view === 2 && (s === 'play' || s === 'replay'); jeep.visible = !inCar;
     spring(dt, s);
     wheels.forEach(({ h, w }, i) => { const y = -.8 + Math.min(.45, car.comp[i]); h.position.y += (y - h.position.y) * Math.min(1, dt * 30); const c = springs[i], top = -.02 + LEAN.y - Math.sin(LEAN.p) * WH[i][1] + Math.sin(LEAN.r) * WH[i][0] * .74; c.position.y = top; c.scale.y = Math.max(.2, top - h.position.y); if (i < 2) h.rotation.y = -car.steer * .5; w.rotation.x = -car.spin });
     const g = C.groundAt(M, pos.x, pos.y, pos.z), gy = Math.max(g.y, 0), up = pos.y - gy; blob.position.set(pos.x, gy + .1, pos.z); blob.quaternion.setFromUnitVectors(UP, v3.set(g.y < 0 ? 0 : g.nx, g.y < 0 ? 1 : g.ny, g.y < 0 ? 0 : g.nz)); blob.scale.setScalar(clamp(1.1 - up * .03, .5, 1.1)); blob.material.opacity = car.wet ? 0 : up > 1.8 || !shadows ? .4 : .12;
-    moveGhosts(s === 'menu' ? (now / 1000 * C.TPS) % 7200 : car.t + (car.done || car.wet || !started ? 0 : acc * C.TPS)); moveOthers(now); moveBits(dt); moveFly(dt); const at = camera(dt); gather(at.x, at.z);
+    moveGhosts(s === 'menu' ? (now / 1000 * C.TPS) % 7200 : car.t + (rep || car.done || car.wet || !started ? 0 : acc * C.TPS)); moveOthers(now); movePeers(now, dt); moveBits(dt); moveFly(dt); const at = camera(dt); gather(at.x, at.z);
     if (!still) { seaT += dt; for (const m of mills) m.rotation.z += dt * .8; beam.material.opacity = .24 + Math.sin(seaT * 2) * .08 } sea.material.uniforms.t.value = seaT; if (lavas) lavas.material.uniforms.t.value = seaT; sea.material.uniforms.eye.value.copy(cam.position); sea.position.set(cam.position.x, 0, cam.position.z); sky.position.copy(cam.position);
-    sun.target.position.copy(at); sun.position.copy(at).addScaledVector(SUN, 110); cam.updateMatrixWorld(); if (s === 'play') hud(now); hum(); gl.render(scene, cam);
+    sun.target.position.copy(at); sun.position.copy(at).addScaledVector(SUN, 110); cam.updateMatrixWorld(); if (s === 'play' || rep) hud(now); hum(); gl.render(scene, cam);
   }
 
   // ---------- times, ghosts and the board ----------
@@ -262,9 +320,10 @@ async function main() {
   async function send() { const k = key, to = boardOf(); if (!best || !to) return; const r = await call('/hopper', { v: C.BOARD, day: to, id: me, name: get('dc-nick', 'Driver'), t: best.t, g: best.g }); if (k === key) { board = r; rank = r.rank } }
   async function toggle(k, name) { if (pick.has(k)) { pick.delete(k); dropGhost(k) } else { if (pick.size >= 6) { $('hbnote').textContent = 'You can race 6 ghosts at once. Take one off first.'; return } pick.add(k); await wake(k, name) } paint() }
   async function wake(k, name) { const w = key; if (!dataOf.has(k)) { if (k === 'me') return; try { const g = un64((await call(`/hopper/ghost?day=${boardOf()}&n=${k}&v=${C.BOARD}`)).g); if (w !== key) return; dataOf.set(k, g) } catch { pick.delete(k); $('hbnote').textContent = "That ghost didn't load. Try again."; return } } if (pick.has(k)) addGhost(k, name, dataOf.get(k), k === 'me' ? '#ffffff' : '') }
+  async function watch(k, name, t) { const w = key; if (!dataOf.has(k)) { try { if (k === 'me') throw 0; const g = await call(`/hopper/ghost?day=${boardOf()}&n=${k}&v=${C.BOARD}`); if (w !== key) return; dataOf.set(k, un64(g.g)); t = g.t } catch { $('hbnote').textContent = $('hevs').textContent = "That run didn't load. Try again."; return } } const s = root.dataset.s; if (w === key && (s === 'menu' || s === 'end')) replay(dataOf.get(k), t, k === 'me' ? 'Your best' : name) }
   function paint() {
     const rows = (boardOf() && board?.top || []).map(r => ({ k: r.me ? 'me' : String(r.n), name: r.name, t: r.t, me: r.me, r: r.r })); if (best && !rows.some(r => r.me)) rows.push({ k: 'me', name: get('dc-nick', 'You'), t: best.t, me: true, r: boardOf() && rank || '–' }); rows.sort((a, b) => a.t - b.t);
-    for (const el of document.querySelectorAll('.hboard')) { el.innerHTML = rows.length ? rows.map(r => `<li class="${r.me ? 'me' : ''}"><em>${{ 1: '🥇', 2: '🥈', 3: '🥉' }[r.r] || r.r}</em><span>${esc(r.name)}</span><b>${clock(r.t)}</b><button type="button" data-k="${r.k}" data-n="${esc(r.name)}" aria-pressed="${pick.has(r.k)}">${pick.has(r.k) ? 'RACING' : 'RACE'}</button></li>`).join('') : '<li><span>No times yet. Be the first!</span></li>'; el.querySelectorAll('button').forEach(b => { b.onclick = () => toggle(b.dataset.k, b.dataset.k === 'me' ? 'Your best' : b.dataset.n) }) }
+    for (const el of document.querySelectorAll('.hboard')) { el.innerHTML = rows.length ? rows.map(r => `<li class="${r.me ? 'me' : ''}"><em>${{ 1: '🥇', 2: '🥈', 3: '🥉' }[r.r] || r.r}</em><span>${esc(r.name)}</span><b>${clock(r.t)}</b><button type="button" data-k="${r.k}" data-n="${esc(r.name)}" aria-pressed="${pick.has(r.k)}">${pick.has(r.k) ? 'RACING' : 'RACE'}</button><button type="button" class="hw" data-w="${r.k}" data-n="${esc(r.name)}" data-t="${r.t}" title="Watch" aria-label="Watch ${esc(r.name)}'s run"><svg width="13" height="14" viewBox="0 0 24 26" aria-hidden="true"><path d="M3 2.5v21l19-10.500z" fill="currentColor"/></svg></button></li>`).join('') : '<li><span>No times yet. Be the first!</span></li>'; el.querySelectorAll('[data-w]').forEach(b => { b.onclick = () => watch(b.dataset.w, b.dataset.n, +b.dataset.t) }); el.querySelectorAll('[data-k]').forEach(b => { b.onclick = () => toggle(b.dataset.k, b.dataset.k === 'me' ? 'Your best' : b.dataset.n) }) }
     const t = best || boardOf() && board?.top?.[0]; $('hbest').textContent = t ? clock(t.t, 3) : ''; $('hbestw').textContent = best ? 'your best' : t ? 'fastest' : ''; $('hrank').textContent = !boardOf() ? (spec.draft ? '' : `Map ${spec.no}`) : best && rank ? placed() + '.' : board?.count ? `${board.count} on the board${mode === 'daily' ? ' today' : ''}.` : '';
     const st = get('hop-streak', { n: 0, last: '' }), on = st.n > 1 && Date.parse(day) - Date.parse(st.last) <= 864e5; $('hstreak').hidden = !on; $('hstreak').textContent = `${st.n} days in a row`;
   }
@@ -281,7 +340,7 @@ async function main() {
   const SITE = 'https://logdegret.github.io/infinitian/hopper.html', code = sp => sp.d ? 'm-' + sp.code : sp.v === 3 ? (sp.level === 'x' ? 'x' : '') + sp.no : C.MAPS + sp.level + sp.no + (sp.w ? '-' + sp.w : ''), link = () => mode === 'daily' || spec.draft ? SITE : `${SITE}?map=${code(spec)}`;   // links from before (v3) had no version in them
   const copy = async (b, text, was) => { try { await navigator.clipboard.writeText(text); b.textContent = 'COPIED!' } catch { prompt('Copy this:', text) } setTimeout(() => { b.textContent = was }, 1600) };
   $('hshare').onclick = () => { const w = Math.min(8, tries.wet); copy($('hshare'), `Island Hopper ${mode === 'daily' ? day.slice(5).replace('-', '/') : spec.d ? spec.title : 'map ' + spec.no}\n🚙${'💦'.repeat(w)}${tries.wet > w ? '…' : ''}🏁 ${clock(best.t)}${boardOf() && rank ? `\n🏆 #${rank} of ${board.count}` : ''}\n${link()}`, 'SHARE') };
-  const nick = $('hname'); nick.value = get('dc-nick', ''); nick.onchange = () => { const v = nick.value.trim().slice(0, 14), no = rudeName(v); $('hnnote').textContent = no ? "That name isn't allowed. Pick another one." : ''; if (no) { nick.select(); return } if (v) put('dc-nick', v); if (best) send().then(paint, () => {}) };
+  const nick = $('hname'); nick.value = get('dc-nick', ''); nick.onchange = () => { const v = nick.value.trim().slice(0, 14), no = rudeName(v); $('hnnote').textContent = no ? "That name isn't allowed. Pick another one." : ''; if (no) { nick.select(); return } if (v) { put('dc-nick', v); live.name(v) } if (best) send().then(paint, () => {}) };
   $('hgo').onclick = $('heagain').onclick = () => { if (building) return; if (mode === 'daily' && !(LOCAL && q.get('day')) && nyDay() > day) return location.reload(); audio(); au?.x.resume?.(); restart(); root.focus() }; $('hemenu').onclick = menu;
   const nyClock = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
   const next = () => { const [h, m, c] = nyClock.format(new Date()).split(':').map(Number), l = 86400 - (h % 24) * 3600 - m * 60 - c, two = n => String(n).padStart(2, '0'), t = mode === 'made' ? (spec.draft ? (best ? 'Ready to publish' : 'Reach the goal to publish it') : 'By ' + esc(spec.by)) : mode === 'random' ? (M?.score ? `Map score <b class="num">${M.score}</b>` : 'From the old map maker') : nyDay() !== day ? "Today's new map is ready!" : `New map in <b class="num">${two(l / 3600 | 0)}:${two((l / 60 | 0) % 60)}:${two(l % 60)}</b>`; document.querySelectorAll('.hnext').forEach(e => { if (e.innerHTML !== t) e.innerHTML = t }) }; setInterval(() => { if (!document.hidden && root.dataset.s !== 'play') next() }, 1000);
@@ -303,7 +362,7 @@ async function main() {
     tab = sp.d ? 'made' : sp.level ? 'random' : 'daily'; const rnd = tab === 'random', made = tab === 'made'; board_(false); $('hmade').hidden = !made; if (made) { pop(false); $('hmt').textContent = sp.title; $('hmx').textContent = sp.draft ? 'Edit' : 'Report'; $('hmx').disabled = false } for (const b of document.querySelectorAll('.hfoot [data-m]')) b.hidden = b.dataset.m === tab && !made; document.querySelector('.hfoot .hrow').classList.toggle('four', made); $('hrnd').hidden = $('hlv').hidden = $('hsave').hidden = !rnd; $('hday').hidden = rnd; $('hmain').classList.toggle('rnd', rnd || made); $('hbnote').textContent = ''; show('menu'); for (const id of ['hbest', 'hbestw', 'hrank']) $(id).textContent = ''; $('hlbt').textContent = $('hlbh').textContent = rnd || sp.draft ? 'Times' : 'Leaderboard'; document.querySelectorAll('.hboard').forEach(e => { e.innerHTML = '<li><span>…</span></li>' });
     if (rnd) { level = sp.level; $('hno').value = sp.no; settings() } else if (made) { $('hday').textContent = sp.draft ? 'Test drive' : 'Player map'; $('hday').title = '' } else { pop(false); $('hday').textContent = '#' + (Math.round((Date.parse(day) - Date.parse(C.DAY0)) / 864e5) + 1); $('hday').title = new Date(day + 'T12:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) }
     try { if (!/lobby=/.test(location.search) && !LOCAL) history.replaceState(null, '', sp.draft ? '?draft=' + sp.draft.id : rnd || made ? `?map=${code(sp)}` : location.pathname) } catch {}
-    await world(sp); if (rnd) settings(); best = saved(); board = null; rank = 0; tries = tab === 'daily' && get('hop-tries', null)?.day === day ? get('hop-tries') : { day, n: 0, wet: 0 }; pick.clear(); pick.add('me'); if (best) { dataOf.set('me', un64(best.g)); wake('me', 'Your best') } next(); paint(); if (boardOf()) await load();
+    await world(sp); if (rnd) settings(); best = saved(); board = null; rank = 0; tries = tab === 'daily' && get('hop-tries', null)?.day === day ? get('hop-tries') : { day, n: 0, wet: 0 }; pick.clear(); pick.add('me'); if (best) { dataOf.set('me', un64(best.g)); wake('me', 'Your best') } next(); paint(); if (tab === 'daily') live.join(day); if (boardOf()) await load();
   }
   const daily = () => quiet(open({ day })), random = (no, lv = level, free = false, w = '') => quiet(open({ level: lv, no, free, ...(w && maker !== 3 ? { w } : {}), ...(maker === 3 ? { v: 3 } : {}) }));
   const fresh = () => quiet((async () => { let no, w; for (let i = 0; i < 4; i++) { const x = Math.random(); if (maker === 3) { if (!'nx'.includes(level)) level = 'n'; no = (await old()).anyMap(level, x) } else { w = where === 'any' ? C.anyWorld(Math.random()) : where === 'old' ? '' : where; const pool = level + (w && '-' + w); no = want === null ? C.anyMap(pool, x) : C.mapLike(pool, want, x) } if (no !== spec?.no) break } await random(no, level, false, w) })());
@@ -345,7 +404,7 @@ async function main() {
   HQ.live = heard;
 
   requestAnimationFrame(frame);
-  if (LOCAL) window.HOP = { inp, C, get M() { return M }, get car() { return car }, keys, restart, gl, ghosts, others, get race() { return race }, get building() { return building }, get mode() { return mode }, get spec() { return spec }, get stats() { return { lost, ratio, shadows, range, tris: gl.info.render.triangles, calls: gl.info.render.calls, geos: gl.info.memory.geometries, tex: gl.info.memory.textures } } };
+  if (LOCAL) window.HOP = { inp, peers, live, replay, get rep() { return rep }, get log() { return log }, get cam() { return cam }, C, get M() { return M }, get car() { return car }, keys, restart, gl, ghosts, others, get race() { return race }, get building() { return building }, get mode() { return mode }, get spec() { return spec }, get stats() { return { lost, ratio, shadows, range, tris: gl.info.render.triangles, calls: gl.info.render.calls, geos: gl.info.memory.geometries, tex: gl.info.memory.textures } } };
   const o = HQ.o, w = (q.get('map') || '').match(/^(?:4([enhx])|(x?))(\d{1,9})(?:-([slfjm]))?$/), mine = (q.get('map') || '').match(/^m-([A-Z2-9]{6})$/), dr = Club.drafts().find(x => x.id === q.get('draft')), dd = dr && C.tidy(dr.d); HQ.o = null;
   if (o) await HQ.play(o); else if (w) { maker = w[1] ? C.MAPS : 3; await random(+w[3], w[1] || w[2] || 'n', true, w[1] && w[4] || '') } else if (mine) await play(mine[1]); else if (dd && !C.trouble(dd).length) await quiet(open({ level: 'c', no: 'draft-' + dr.id, d: dd, draft: { ...dr, d: dd }, title: dr.title || 'Your map', by: '', free: true })); else await daily();
 }

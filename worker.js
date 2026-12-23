@@ -14,6 +14,7 @@
 // GET  /judge-stats      -> today's judge counts: answers the engine settled without AI, then answers the AI checked, approved, missed (judge unavailable), caught up later, still waiting
 import { blocked, isWrong, tidyEntry } from './blocked.js';
 import { rudeName } from './names.js';
+import { tidyChat, chatTrouble } from './chat.js';
 import { TPS, BOARD, goalOf, plausible, tidy, trouble, custom } from './hopper-core.js';
 const CATEGORIES = ["A US state", "A country in Africa", "A country in Europe", "A country in Asia", "A country in South America", "A US state capital", "A chemical element", "A Greek letter", "A NATO phonetic alphabet word", "A constellation", "An NFL team (nickname)", "An NBA team (nickname)", "An MLB team (nickname)", "A Canadian province or territory", "A Shakespeare play", "A US president (last name)", "A bone in the human body", "A musical instrument", "A fruit", "A programming language", "A landlocked country", "A Summer Olympics host city", "A type of pepper", "A cheese", "A vegetable", "A dog breed", "A bird", "A shark", "A dinosaur", "A Greek god or goddess", "A planet or dwarf planet", "A gemstone", "A tree", "A herb or spice", "A pasta shape", "A car brand", "A currency", "A European capital city", "A US national park", "A board game", "A dance style", "A martial art", "A type of bread", "A type of cloud", "A country in North America or the Caribbean", "A Pixar movie", "A Disney animated movie", "A Marvel superhero", "A DC superhero", "A Harry Potter character", "A Star Wars character", "A Simpsons character", "A Pokemon", "A Mario character", "A video game console", "A video game franchise", "A Broadway musical", "A music genre", "A fast food chain", "A soft drink or beverage brand", "A candy", "A breakfast cereal", "A pizza topping", "A sandwich", "A cocktail", "A coffee drink", "A type of tea", "A breakfast food", "A dessert", "A Japanese dish", "A Mexican dish", "An Italian dish", "An Indian dish", "A Chinese dish", "A nut", "A flower", "A farm animal", "A wild cat", "An insect", "A reptile", "A sea creature", "A primate", "A river", "A famous mountain", "A desert", "An ocean or sea", "A lake", "A US city", "A famous landmark", "A tech company", "A social media app", "A color", "A shape", "A fabric", "A language", "A unit of measurement", "A rock or mineral", "A weather event", "A human organ", "A muscle in the human body", "A type of doctor", "A job", "A tool", "A kitchen item", "A piece of furniture", "A room in a house", "An item of clothing", "A type of shoe", "A type of boat or ship", "An aircraft", "A famous painter", "A classical composer", "A philosopher", "A Roman emperor", "A king or queen of England", "A Norse god", "An Egyptian god or goddess", "A Chinese zodiac animal", "A cat breed", "A horse breed", "A fish", "A snake", "A whale or dolphin", "A mythical creature", "A comic book villain", "A Minecraft mob", "A SpongeBob character", "An anime series", "A Lord of the Rings character", "A TV sitcom", "A cartoon show", "A horror movie", "A Studio Ghibli movie", "A Taylor Swift song", "A rock band", "A rapper", "A Beatles song", "A sport", "An NHL team (nickname)", "A soccer club", "A famous soccer player", "A famous scientist", "A famous explorer", "An ancient civilization", "A war", "A moon in our solar system", "A school subject", "A card game", "A fairy tale or nursery story", "A classic novel", "A capital city in Africa", "A capital city in Asia", "An island", "A volcano", "An airline", "A clothing brand", "A store or supermarket chain", "An ice cream flavor", "A soup", "A type of cake", "A sauce or condiment", "A mushroom", "A computer part or accessory", "A holiday", "A family member", "A feeling or emotion", "A body part", "A piece of jewelry", "A type of hat", "A meat", "A metal", "A vehicle", "A bird of prey", "A dairy product", "A religion", "A rodent", "A water sport", "A winter sport", "A makeup or beauty product", "A type of building", "A building material", "A book genre", "Something you take camping", "A gardening tool", "A kitchen appliance", "A royal or noble title", "A type of science", "A landform or natural feature", "A citrus fruit", "An art form", "Something you plug into a wall outlet that isn't a phone charger", "Something a teacher might take away from a student", "Something you'd find in a junk drawer", "An animal people keep as a pet that isn't a cat or dog", "Something you do while waiting in a long line", "Something that has buttons but isn't clothing", "Something you'd hear at a baseball game", "A job where you usually wear a uniform", "Something that comes in a pair", "Something you can find at a birthday party", "Something that melts", "Something with wheels that isn't a car", "A reason someone might be late to school", "A food you usually eat with your hands", "Something you need a ticket to get into", "An animal with stripes or spots", "Something that can float on water", "Something you would find at the beach", "Something people collect as a hobby", "Something that beeps", "Something that has a screen", "Something you'd find in a doctor's office", "Something people are afraid of", "A word that rhymes with cat", "Something you'd pack for a sleepover", "Something that has a lot of keys", "Something you do on a rainy day", "Something that can be folded", "Something kids beg their parents for", "Something that grows", "Something you'd see at a farm", "Something that goes up and down", "Something you do every morning", "Something that's sticky", "Something you'd find in a garage", "Something that has a shell", "Something that's hard to do with your eyes closed", "Something you can find in the sky", "A country with the letter L in its name", "A skincare brand", "A fruit with a part inside that people usually don’t eat (or eat separately from the flesh)", "Something people forget to bring on a trip", "An animal that comes out mostly at night", "Something that gets smaller the more you use it", "A food that is usually yellow", "Something you might see from a train window", "A job that didn't exist 100 years ago", "Something that has a handle", "Something you would find in a wizard's house", "Something that is hard to say quickly", "An animal that can live both on land and in water", "Something people line up for", "Something you can find in a pencil case", "A food that comes in a can", "Something that makes people cry", "Something you would put on top of ice cream", "Something that is always cold", "A reason to call the fire department", "Something with a tail that isn't an animal", "Something you would not want to find in your bed", "A thing you can catch that isn't a ball", "Something in a classroom that isn't furniture", "A sound that keeps people awake at night", "Something that has rings", "Something you would see in a cowboy movie", "A kind of line", "Something people do to fall asleep", "A game you can play without any equipment", "A word people use to say something is good", "Something you would find in a haunted house", "Something that is sold by weight", "Something a superhero might need", "A food that can be spicy", "Something that can fly but isn't a bird", "Something that has a password", "Something you could build a house out of", "Something you do at a campsite", "Something you can spread on toast", "An animal that builds its own home", "Something you might find between the couch cushions", "Something that needs water to work", "Something people do with snow", "Something that has teeth but isn't an animal", "Something that smells really bad", "Something a pirate would own", "A way to say goodbye", "Something you need to make a movie", "Something you would find in an elevator", "Something you can do with one hand", "A thing that gets better with age", "Something you would bring to a snowy mountain", "Something in the kitchen that can hurt you", "A place where you have to be quiet", "Something you would find in a toolbox", "Something you can't do underwater", "Something that people put in their hair", "A thing people do for good luck", "Something a dog would say if it could talk", "Something that has a lid", "An animal that people think is scary", "Something you would see at an airport", "Something that people hang on a wall", "Something you do with your friends that you wouldn't do with your parents", "A thing that comes in many flavors", "Something you would find in a spaceship", "Something a baby does", "Something people find in their pocket", "A bad place to fall asleep", "Something that can be long or short", "Something that has a button you shouldn't press", "A food people argue about", "Something Santa might need on Christmas Eve", "Something you would hang on a Christmas tree", "Something that happens in a Christmas movie", "A Christmas gift nobody wants", "Something you do when you're too excited to sleep", "Something warm and cozy", "Something that's only fun in winter", "Something you might hear on Christmas morning", "Something people eat at Christmas dinner", "Something you can make out of paper", "Something a snowman might say", "Something people do on a family holiday", "Something that has a bow on it", "A person you would want to be stuck in the snow with", "Something you return to a store", "A food made from leftovers", "Something you can do with an empty box", "A reason to wake up early", "Something that has numbers on it", "Something you can't buy in a store", "A word you would use to describe a cat", "Something you would find in an old castle", "A thing that makes a good first impression", "Something you can stack", "A sound a kitchen makes", "Something people say they will start in the new year", "A tiny thing that can ruin your day", "An animal you could easily outrun", "A Roman god or goddess", "A Formula 1 driver", "A famous tennis player", "A famous basketball player", "A type of apple", "A city in Japan", "A famous poet", "A famous inventor", "A mountain range", "A French dish", "A Thai dish", "A Korean dish", "A Spanish dish", "A Greek dish", "A Winter Olympics host city", "A country in Oceania", "A James Bond movie", "A Premier League club", "A Batman villain", "A Christmas song", "A Disney princess", "A Marvel movie", "A Star Wars movie", "A Best Picture winner", "A Christmas movie", "A superhero movie", "An animated movie", "A Tom Hanks movie", "A famous movie director", "A famous actor or actress", "A city in Canada", "A city in Australia", "A city in Italy", "A city in Germany", "A city in France", "A city in Spain", "A city in Mexico", "A city in Brazil", "A city in India", "A city in China", "A city in the UK"];
 const hits = new Map();        // best-effort per-player rate limit
@@ -61,7 +62,10 @@ async function sha(s) {
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
+    // ALLOWED_ORIGIN lists the sites that may use these servers. From here on it's the one that's asking (or the main site, which then refuses the others)
+    if (env.ALLOWED_ORIGIN) { const sites = env.ALLOWED_ORIGIN.split(/[\s,]+/).filter(Boolean), from = req.headers.get('origin'); env = { ...env, ALLOWED_ORIGIN: sites.includes(from) ? from : sites[0] } }
     const cors = {
+      vary: 'origin',
       'access-control-allow-origin': env.ALLOWED_ORIGIN || '*',
       'access-control-allow-methods': 'GET,POST,OPTIONS',
       'access-control-allow-headers': 'content-type',
@@ -90,6 +94,15 @@ export default {
     if (req.method === 'POST' && url.pathname === '/daily') return daily(req, env, cors);
     if (url.pathname === '/club') return club(req, url, env, cors);
     if (url.pathname === '/hopper' || url.pathname === '/hopper/ghost') return hopper(req, url, env, cors);
+    // Island Hopper's daily map, everyone on it together. ?r is which room: each holds ROOM_MAX players
+    const lv = url.pathname.match(/^\/live\/(\d{4}-\d\d-\d\d)$/);
+    if (lv) {
+      if (req.headers.get('upgrade') !== 'websocket') return new Response('expected websocket', { status: 426, headers: cors });
+      if (env.ALLOWED_ORIGIN && req.headers.get('origin') !== env.ALLOWED_ORIGIN) return new Response('forbidden', { status: 403 });
+      const now = Date.now(), n = Number(url.searchParams.get('r') || 1);
+      if (lv[1] !== nyDay(now) && lv[1] !== nyDay(now - 86400e3) || url.searchParams.get('v') !== BOARD || !(Number.isInteger(n) && n > 0 && n < 21)) return new Response(null, { status: 400, headers: cors });
+      return env.LIVE.get(env.LIVE.idFromName(`${lv[1]}:${BOARD}:${n}`)).fetch(req);
+    }
     if (req.method === 'POST' && url.pathname === '/online') {
       if (env.ALLOWED_ORIGIN && req.headers.get('origin') !== env.ALLOWED_ORIGIN) return new Response(null, { status: 403, headers: cors });
       let id = null, g = 'spree'; try { ({ id = null, g = 'spree' } = JSON.parse((await req.text()).slice(0, 200))) } catch {}
@@ -656,6 +669,56 @@ export class HopperBoard {
   }
   // the board is thrown away a few days later
   async alarm() { await this.state.storage.deleteAll(); }
+}
+
+// ---------- Island Hopper: everyone on today's map, live, and their chat ----------
+// Nothing is stored: no names, drives or messages. Drives arrive as pieces of a ghost, one piece every second or more, and go straight on to the others,
+// so the room sleeps (and costs nothing) whenever nobody is driving. The free plan is shared by every game, so the pieces must stay few.
+// in:  {t:'hi',name}  {t:'m',r:run,s:first snapshot,d:base64,e:'wet'|'done'}  {t:'c',x:text}
+// out: {t:'all',me,chat,p:[[i,name]]}  {t:'in',i,name}  {t:'out',i}  {t:'m',i,...}  {t:'c',i,name,x}  {t:'no',x:why}  {t:'full'}
+const ROOM_MAX = 60;
+export class LiveRoom {
+  constructor(state, env) {
+    this.state = state; this.env = env; this.moved = new Map(); this.said = new Map();
+    state.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));   // answered without waking the room
+  }
+  who(w) { return w.deserializeAttachment() || null }
+  here(not) { return this.state.getWebSockets().filter(w => w !== not && w.readyState === 1 && this.who(w)) }
+  tell(m, not) { const s = JSON.stringify(m); for (const w of this.here(not)) try { w.send(s) } catch {} }
+  async fetch() {
+    const pair = new WebSocketPair(), full = this.state.getWebSockets().filter(w => w.readyState === 1).length >= ROOM_MAX;
+    this.state.acceptWebSocket(pair[1]);
+    if (full) { pair[1].send('{"t":"full"}'); pair[1].close(4000, 'full') }
+    return new Response(null, { status: 101, webSocket: pair[0] });
+  }
+  webSocketMessage(ws, raw) {
+    if (typeof raw !== 'string' || raw.length > 3000) return;
+    let m; try { m = JSON.parse(raw) } catch { return } if (!m || typeof m !== 'object') return;
+    const me = this.who(ws), now = Date.now();
+    if (m.t === 'hi') {
+      const name = publicName(m.name, 'Driver');
+      if (me) { if (me.name !== name && now - (me.at || 0) > 3000) { ws.serializeAttachment({ i: me.i, name, at: now }); this.tell({ t: 'in', i: me.i, name }, ws) } return }
+      const used = new Set(this.here().map(w => this.who(w).i)); let i; do i = 1 + Math.floor(Math.random() * 1e6); while (used.has(i));
+      ws.serializeAttachment({ i, name, at: now }); ws.send(JSON.stringify({ t: 'all', me: i, chat: this.env.CHAT !== 'off', p: this.here(ws).map(w => { const p = this.who(w); return [p.i, p.name] }) }));
+      return this.tell({ t: 'in', i, name }, ws);
+    }
+    if (!me) return;
+    if (m.t === 'm') {
+      const { r, s, d, e } = m; if (!Number.isInteger(r) || !Number.isInteger(s) || s < 0 || s > 6001 || typeof d !== 'string' || d.length > 1400 || !/^[A-Za-z0-9+/]*={0,2}$/.test(d)) return;
+      const last = this.moved.get(me.i) || 0; if (!e && now - last < 500) return; if (e && now - last < 100) return; this.moved.set(me.i, now);
+      return this.tell({ t: 'm', i: me.i, r, s, d, ...(e === 'wet' || e === 'done' ? { e } : {}) }, ws);
+    }
+    if (m.t === 'c') {
+      if (this.env.CHAT === 'off') return;
+      const x = tidyChat(m.x), no = why => ws.send(JSON.stringify({ t: 'no', x: why })); if (!x) return;
+      const l = (this.said.get(me.i) || []).filter(q => now - q.at < 15000);
+      if (l.length >= 5 || l.length && now - l.at(-1).at < 900) return no('Slow down a little.'); if (l.some(q => q.x === x.toLowerCase())) return no('You just said that.');
+      l.push({ at: now, x: x.toLowerCase() }); this.said.set(me.i, l); const why = chatTrouble(x, rudeName); if (why) return no(why);
+      this.tell({ t: 'c', i: me.i, name: me.name, x });   // the sender too, so what you see is what was sent
+    }
+  }
+  webSocketClose(ws) { const me = this.who(ws); try { ws.close(1000) } catch {} if (me) { ws.serializeAttachment(null); this.moved.delete(me.i); this.said.delete(me.i); this.tell({ t: 'out', i: me.i }, ws) } }
+  webSocketError(ws) { return this.webSocketClose(ws) }
 }
 
 export class Budget {

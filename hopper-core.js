@@ -4,7 +4,7 @@ export const TPS = 120;          // physics steps a second; times are counted in
 export const GHOST_EVERY = 12;   // a ghost is one snapshot every this many steps
 export const GOAL_R = 7;
 export const MAPS = 4;             // goes up when the map maker changes, so times from different maps never share a board
-export const BOARD = MAPS + 'b';      // the letter goes up when the car drives differently, for the same reason
+export const BOARD = MAPS + 'c';      // the letter goes up when the car drives differently, for the same reason
 
 export function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
 export function hashStr(s) { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) } return h >>> 0 }
@@ -471,10 +471,10 @@ export const JUMP = 10.2 * Math.sqrt(FLOAT), VMAX = 36, PULL = 5.4;
 // how fast the car can go on each kind of ground. The extra push that gets it moving fades to nothing there, so it picks up sooner but never goes faster
 const TOP = FEEL.map(f => { let a = 5, b = VMAX; for (let i = 0; i < 40; i++) { const v = (a + b) / 2; PULL * f[2] * (1 - Math.pow(v / VMAX, 2.4)) > v * f[1] * .25 + .00048 * v * v ? a = v : b = v } return a });
 export function newCar(M) {
-  const s = M.start, c = { x: s.x, y: s.y, z: s.z, vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0, qx: 0, qy: Math.sin(s.yaw / 2), qz: 0, qw: Math.cos(s.yaw / 2), steer: 0, t: 0, on: 4, touch: false, can: true, left: true, jt: -999, held: false, hop: false, gas0: 0, ask: 0, brk: 0, roof: 0, surf: 2, slip: 0, comp: [.13, .13, .13, .13], spin: 0, last: 0, ev: 0, done: false, wet: false };
+  const s = M.start, c = { x: s.x, y: s.y, z: s.z, vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0, qx: 0, qy: Math.sin(s.yaw / 2), qz: 0, qw: Math.cos(s.yaw / 2), steer: 0, t: 0, on: 4, touch: false, can: true, left: true, jt: -999, held: false, hop: false, gas0: 0, ask: 0, brk: 0, roof: 0, surf: 2, slip: 0, comp: [.13, .13, .13, .13], spin: 0, last: 0, zip: 0, ev: 0, done: false, wet: false };
   return c;
 }
-export const EV = { jump: 1, land: 2, bump: 4, splash: 8, goal: 16 };
+export const EV = { jump: 1, land: 2, bump: 4, splash: 8, goal: 16, zip: 32 };
 const hit = { y: 0, nx: 0, ny: 1, nz: 0, s: 0 };
 function ground(M, x, y, z) {
   const fx = (x - M.x0) / STEP, fz = (z - M.z0) / STEP; hit.y = -9; hit.nx = hit.nz = 0; hit.ny = 1; hit.s = SAND;
@@ -493,7 +493,10 @@ function ground(M, x, y, z) {
 }
 export const groundAt = (M, x, y, z) => ground(M, x, y, z);
 const INV = [.8, .62, 1.15];   // how easily it turns about its own x, y and z
-// inp: gas -1..1, steer -1 (left)..1, tilt -1..1, jump, slide (handbrake)
+// Two moves for players: swerving from side to side builds up a push that gets the car to its top speed sooner (never past it), and a jump made with
+// the nose down, off a slope or straight out of a landing, throws the car forward. The robot that proves the maps doesn't have them, so no map needs them.
+const SWERVE = 3, LAUNCH = 11, FASTEST = 44;
+// inp: gas -1..1, steer -1 (left)..1, tilt -1..1, jump, slide (handbrake), moves (true for a player)
 export function step(c, inp, M) {
   c.ev = 0; if (c.done || c.wet) return c;
   const dt = 1 / TPS, { qx, qy, qz, qw } = c;
@@ -501,7 +504,8 @@ export function step(c, inp, M) {
   let ax = 0, ay = c.hop ? -G * FLOAT : -G, az = 0, tx = 0, ty = 0, tz = 0;
   const push = (px, py, pz, fx, fy, fz) => { ax += fx; ay += fy; az += fz; tx += py * fz - pz * fy; ty += pz * fx - px * fz; tz += px * fy - py * fx };
   const fwd = -(c.vx * m02 + c.vy * m12 + c.vz * m22), speed = Math.sqrt(c.vx * c.vx + c.vy * c.vy + c.vz * c.vz), was = c.on;
-  c.steer += clamp(inp.steer - c.steer, -dt * 7, dt * 7);
+  const st = c.steer; c.steer += clamp(inp.steer - c.steer, -dt * 7, dt * 7);
+  if (inp.moves) c.zip = clamp(c.zip - dt * .75 + (was > 1 && inp.gas > 0 && fwd > 2 ? Math.abs(c.steer - st) * .42 : 0), 0, 1);
   const lock = c.steer * (.56 / (1 + Math.abs(fwd) * .055)), cs = Math.cos(lock), sn = Math.sin(lock);
   c.brk = inp.gas < 0 ? Math.min(1, c.brk + dt * 6) : 0;   // the brakes bite over a moment, not all at once
   c.on = 0; c.touch = false; let slip = 0, ux0 = 0, uy0 = 0, uz0 = 0;
@@ -522,7 +526,7 @@ export function step(c, inp, M) {
     const load = Math.min(N, 13), rear = i > 1, grip = feel[0] * (rear ? (inp.slide ? .42 : 2.7) : inp.slide ? 1.62 : 2.5) * load;
     let fs = -vs * (inp.slide ? 6.5 : 13); if (fs > grip) { slip += 1; fs = grip } else if (fs < -grip) { slip += 1; fs = -grip }
     let ff = -vf * feel[1] * (inp.gas ? .25 : .15);
-    if (inp.gas > 0) ff += vf < -1 ? 9 : PULL * feel[2] * inp.gas * (Math.max(0, 1 - Math.pow(Math.max(0, vf) / VMAX, 2.4)) + .9 * Math.max(0, 1 - (vf / TOP[g.s]) ** 2)); else if (inp.gas < 0) ff += vf > 1.5 ? -4.8 * Math.min(1, feel[0] + .15) * c.brk : -3.4 * Math.max(0, 1 + vf / 13); else ff -= vf * .036;
+    if (inp.gas > 0) ff += vf < -1 ? 9 : PULL * feel[2] * inp.gas * (Math.max(0, 1 - Math.pow(Math.max(0, vf) / VMAX, 2.4)) + (.9 + SWERVE * c.zip) * Math.max(0, 1 - (vf / TOP[g.s]) ** 2)); else if (inp.gas < 0) ff += vf > 1.5 ? -4.8 * Math.min(1, feel[0] + .15) * c.brk : -3.4 * Math.max(0, 1 + vf / 13); else ff -= vf * .036;
     if (inp.slide && rear) ff -= clamp(vf, -1, 1) * 2.2 * feel[0];
     // held up near the middle of the car, so quick turns lean it instead of rolling it over
     const ky = -.12; push(px - m01 * l * .1, ky, pz - m21 * l * .1, sx * fs + hx * ff, sy * fs + hy * ff, sz * fs + hz * ff);
@@ -557,7 +561,8 @@ export function step(c, inp, M) {
     const lv = inp.tilt || tip ? 0 : 8; tx += m21 * lv * -1; tz += m01 * lv;
     const dr = 1.9; tx -= c.wx * dr; ty -= c.wy * dr; tz -= c.wz * dr;
   }
-  if (c.ask > 0) { c.ask--; if (c.can) { c.vx += m01 * JUMP * .25; c.vy = Math.max(c.vy, 0) * .5 + JUMP; c.vz += m21 * JUMP * .25; c.can = false; c.left = false; c.hop = true; c.ask = 0; c.jt = c.t; c.ev |= EV.jump } }
+  if (c.ask > 0) { c.ask--; if (c.can) { c.vx += m01 * JUMP * .25; c.vy = Math.max(c.vy, 0) * .5 + JUMP; c.vz += m21 * JUMP * .25; c.can = false; c.left = false; c.hop = true; c.ask = 0; c.jt = c.t; c.ev |= EV.jump;
+    const nose = inp.moves ? clamp((m12 - .12) / .38, 0, 1) : 0, l = Math.hypot(m02, m22); if (nose > 0 && l > .2) { const X = -m02 / l, Z = -m22 / l, v = c.vx * X + c.vz * Z, add = clamp(FASTEST - v, 0, LAUNCH * nose); c.vx += X * add; c.vz += Z * add; if (nose > .25) c.ev |= EV.zip } } }
   // turn it: torque in the car's own directions, then back to the world
   const bx = (m00 * tx + m10 * ty + m20 * tz) * INV[0], by = (m01 * tx + m11 * ty + m21 * tz) * INV[1], bz = (m02 * tx + m12 * ty + m22 * tz) * INV[2];
   c.wx += (m00 * bx + m01 * by + m02 * bz) * dt; c.wy += (m10 * bx + m11 * by + m12 * bz) * dt; c.wz += (m20 * bx + m21 * by + m22 * bz) * dt;

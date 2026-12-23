@@ -7,11 +7,14 @@ binding = "KV"
 id = "55aa4604819341278a76b7e4569f7d23"
 
 [vars]
-ALLOWED_ORIGIN = "https://logdegret.github.io"
+# Sites that may use the servers: the main one first, then copies (forks) of it, separated by commas. Only the start of the address, with no / at the end.
+ALLOWED_ORIGIN = "https://logdegret.github.io, https://git-uzer.github.io"
 # "openrouter/free" = OpenRouter picks a random free model each call. Or set one, e.g. "some-model:free".
 MODEL = "openrouter/free"
 # "off" = never use services that can bill you (Gemini); only OpenRouter's free models judge answers. "on" to allow them again (up to WEEKLY_BUDGET).
 PAID_AI = "off"
+# "off" = no chat in Island Hopper (players still see each other). Deploy after changing it.
+CHAT = "on"
 
 # no scheduled jobs (the empty list also removes the old 9:45 one)
 # Cloudflare Workers AI: the first judge (free daily allowance, no key)
@@ -105,3 +108,12 @@ class_name = "Club"
 [[migrations]]
 tag = "v9"
 new_sqlite_classes = ["Club"]
+
+# Island Hopper: everyone on today's map, live, and their chat (nothing is stored)
+[[durable_objects.bindings]]
+name = "LIVE"
+class_name = "LiveRoom"
+
+[[migrations]]
+tag = "v10"
+new_sqlite_classes = ["LiveRoom"]
