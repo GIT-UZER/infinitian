@@ -226,6 +226,8 @@ const book = async (env, msg) => (await env.ANSWERS.get(env.ANSWERS.idFromName('
 // yeses whose save was lost before the answer book existed
 const LOST = [["A Mario character",["Koopa Troopa","kupa"],56],["A family member",["uncle","distant uncle"],65],["A kitchen item",["whisk","wisk"],51],["A music genre",["Alternative Boom Bap","alt boom bap"],78],["A war",["Korean War","korean"],62],["Something that melts",["Tuna melt","tuna melt"],78]];
 
+const PACKS = 8, packOf = c => { let h = 0; for (const x of c) h = (h * 31 + x.codePointAt(0)) >>> 0; return h % PACKS };
+
 export class AnswerBook {
   constructor(state, env) {
     this.state = state; this.env = env; this.sql = state.storage.sql; this.list = null;
@@ -234,6 +236,10 @@ export class AnswerBook {
     this.sql.exec('CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)');
     // answers the judge couldn't check when they were typed, waiting for the catch-up check (just the category and the answer)
     this.sql.exec('CREATE TABLE IF NOT EXISTS missed (k TEXT PRIMARY KEY, c TEXT, a TEXT, at INTEGER, tries INTEGER DEFAULT 0)');
+    this.sql.exec('CREATE INDEX IF NOT EXISTS missed_at ON missed (at)');   // the catch-up check takes the oldest ten without reading them all
+    // the approved table again, packed into a few rows: this object sleeps after seconds of quiet, and reading thousands of rows
+    // at every wake-up used up the free plan's 5 million rows a day (2026-12-22), which stopped every board and lobby
+    this.sql.exec('CREATE TABLE IF NOT EXISTS pack (k INTEGER PRIMARY KEY, v TEXT)');
     // per day (New York time): answers checked, approved, missed, and caught up later
     this.sql.exec('CREATE TABLE IF NOT EXISTS counts (day TEXT PRIMARY KEY, checked INTEGER DEFAULT 0, approved INTEGER DEFAULT 0, missed INTEGER DEFAULT 0, caught INTEGER DEFAULT 0)');
     try { this.sql.exec('ALTER TABLE counts ADD COLUMN limited INTEGER DEFAULT 0') } catch {}   // players turned away by the hourly limit
@@ -271,7 +277,7 @@ export class AnswerBook {
       else this.sql.exec('UPDATE missed SET tries = tries + 1 WHERE k = ?', r.k);
     });
     if (done) this.count('caught', done);
-    const left = this.sql.exec('SELECT COUNT(*) AS n FROM missed').one().n;
+    const left = this.sql.exec('SELECT 1 FROM missed LIMIT 1').toArray().length;
     // more to do and the judge is answering: carry on in a minute. Judge still unavailable: try again in an hour
     if (left) await this.state.storage.setAlarm(Date.now() + (done || settled ? 60e3 : 3600e3));
   }
@@ -289,12 +295,18 @@ export class AnswerBook {
   }
   read() {
     if (this.list) return this.list;
-    this.list = {};
-    for (const r of this.sql.exec('SELECT c, n, p FROM approved ORDER BY rowid')) {
-      const n = tidyEntry(r.c, r.n);   // old rows stay in the table but blocked and wrong ones are never sent out
-      if (n) (this.list[r.c] || (this.list[r.c] = [])).push({ n, p: r.p });
+    let packs = this.sql.exec('SELECT v FROM pack').toArray().map(r => JSON.parse(r.v));
+    if (!packs.length) {
+      packs = Array.from({ length: PACKS }, () => ({}));
+      for (const r of this.sql.exec('SELECT c, n, p FROM approved ORDER BY rowid')) (packs[packOf(r.c)][r.c] ||= []).push([r.n, r.p]);
+      packs.forEach((v, k) => this.sql.exec('INSERT OR REPLACE INTO pack VALUES (?, ?)', k, JSON.stringify(v)));
     }
-    return this.list;
+    const list = {};
+    for (const v of packs) for (const [c, rows] of Object.entries(v)) for (const [raw, p] of rows) {
+      const n = tidyEntry(c, raw);   // old rows stay saved but blocked and wrong ones are never sent out
+      if (n) (list[c] || (list[c] = [])).push({ n, p });
+    }
+    return this.list = list;
   }
   // display name first, then other spellings
   add(c, names, p) {
@@ -306,6 +318,8 @@ export class AnswerBook {
     if (list.some(x => x.n.split('=').some(n => uniq.some(m => norm(m) === norm(n))))) return;
     const n = uniq.slice(0, 5).join('=');
     list.push({ n, p }); this.sql.exec('INSERT INTO approved VALUES (?, ?, ?, ?)', c, n, p, Date.now());
+    const k = packOf(c), v = JSON.parse(this.sql.exec('SELECT v FROM pack WHERE k = ?', k).toArray()[0]?.v || '{}');
+    (v[c] ||= []).push([n, p]); this.sql.exec('INSERT OR REPLACE INTO pack VALUES (?, ?)', k, JSON.stringify(v));
   }
   async fetch(req) {
     const m = await req.json(); await this.load();
@@ -320,7 +334,7 @@ export class AnswerBook {
     if (m.op === 'miss') {
       if (this.sql.exec('SELECT 1 FROM verdict WHERE k = ?', m.k).toArray().length) return Response.json(true);
       const isNew = !this.sql.exec('SELECT 1 FROM missed WHERE k = ?', m.k).toArray().length;
-      if (isNew && this.sql.exec('SELECT COUNT(*) AS n FROM missed').one().n < 5000) {
+      if (isNew && this.sql.exec('SELECT (SELECT MAX(rowid) FROM missed) - (SELECT MIN(rowid) FROM missed) AS n').one().n < 4999) {   // newest minus oldest, not COUNT(*): counting 5,000 rows for every miss was most of the 2026-12-22 outage
         this.sql.exec('INSERT INTO missed (k, c, a, at) VALUES (?, ?, ?, ?)', m.k, m.c, m.a, Date.now()); this.count('missed');
       }
       // first try 15 minutes from now, when whatever stopped the judge may have passed
@@ -481,26 +495,40 @@ export class HopperBoard {
     this.sql.exec('CREATE TABLE IF NOT EXISTS runs (n INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT UNIQUE NOT NULL, name TEXT NOT NULL, t INTEGER NOT NULL, g TEXT NOT NULL)');
     this.sql.exec('CREATE INDEX IF NOT EXISTS by_t ON runs (t, n)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS ips (ip TEXT PRIMARY KEY, n INTEGER NOT NULL)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS quick (k INTEGER PRIMARY KEY, v TEXT)');   // every time in one row (no ghosts), so showing the board reads one row, not all of them
+  }
+  // [row, id, name, t], fastest first
+  all() {
+    if (this.list) return this.list;
+    const p = this.sql.exec('SELECT v FROM quick WHERE k = 1').toArray()[0];
+    return this.list = p ? JSON.parse(p.v) : this.sql.exec('SELECT n, id, name, t FROM runs ORDER BY t, n').toArray().map(x => [x.n, x.id, x.name, x.t]);
+  }
+  keep(id, name, t, n) {
+    const l = this.all().filter(x => x[1] !== id); l.push([n, id, name, t]); l.sort((a, b) => a[3] - b[3] || a[0] - b[0]);
+    const v = JSON.stringify(l);
+    if (v.length < 1e6) this.sql.exec('INSERT OR REPLACE INTO quick VALUES (1, ?)', v); else this.sql.exec('DELETE FROM quick');   // a row holds 2 MB at most
+    this.list = l;
   }
   // ids are never sent out: a row number names a ghost
   top(id) {
-    const mine = id ? this.sql.exec('SELECT n, name, t FROM runs WHERE id = ?', id).toArray()[0] : null, place = t => this.sql.exec('SELECT COUNT(*) AS c FROM runs WHERE t < ?', t).one().c + 1;
-    const top = []; let i = 0, r = 0, was = -1; for (const x of this.sql.exec('SELECT n, name, t FROM runs ORDER BY t, n LIMIT 50')) { i++; if (x.t !== was) r = i; was = x.t; top.push({ n: x.n, name: x.name, t: x.t, r, ...(mine?.n === x.n ? { me: true } : {}) }) }
-    const rank = mine ? place(mine.t) : 0; if (mine && !top.some(x => x.me)) top.push({ n: mine.n, name: mine.name, t: mine.t, r: rank, me: true });
-    return { count: this.sql.exec('SELECT COUNT(*) AS c FROM runs').one().c, rank, mine: mine ? { t: mine.t } : null, top };
+    const l = this.all(), mine = id ? l.find(x => x[1] === id) : null, top = []; let r = 0, was = -1;
+    for (const [i, x] of l.slice(0, 50).entries()) { if (x[3] !== was) r = i + 1; was = x[3]; top.push({ n: x[0], name: x[2], t: x[3], r, ...(x === mine ? { me: true } : {}) }) }
+    const rank = mine ? l.findIndex(x => x[3] === mine[3]) + 1 : 0; if (mine && !top.some(x => x.me)) top.push({ n: mine[0], name: mine[2], t: mine[3], r: rank, me: true });
+    return { count: l.length, rank, mine: mine ? { t: mine[3] } : null, top };
   }
   async fetch(req) {
     const m = await req.json();
     if (m.op === 'top') return Response.json(this.top(m.id));
     if (m.op === 'ghost') return Response.json(this.sql.exec('SELECT name, t, g FROM runs WHERE n = ?', m.n).toArray()[0] || null);
-    const old = this.sql.exec('SELECT t FROM runs WHERE id = ?', m.id).toArray()[0];
+    const old = this.sql.exec('SELECT n, name, t FROM runs WHERE id = ?', m.id).toArray()[0]; this.all();
     if (!old) {
       // one address can add at most 60 players a day (a school), so made-up players can't flood the board
       if ((this.sql.exec('SELECT n FROM ips WHERE ip = ?', m.ip).toArray()[0]?.n || 0) >= 60) return new Response(null, { status: 429 });
       this.sql.exec('INSERT INTO runs (id, name, t, g) VALUES (?, ?, ?, ?)', m.id, m.name, m.t, m.g);
       this.sql.exec('INSERT INTO ips (ip, n) VALUES (?, 1) ON CONFLICT(ip) DO UPDATE SET n = n + 1', m.ip);
-    } else if (m.t < old.t) this.sql.exec('UPDATE runs SET name = ?, t = ?, g = ? WHERE id = ?', m.name, m.t, m.g, m.id);
-    else this.sql.exec('UPDATE runs SET name = ? WHERE id = ?', m.name, m.id);
+      this.keep(m.id, m.name, m.t, this.sql.exec('SELECT n FROM runs WHERE id = ?', m.id).one().n);
+    } else if (m.t < old.t) { this.sql.exec('UPDATE runs SET name = ?, t = ?, g = ? WHERE id = ?', m.name, m.t, m.g, m.id); this.keep(m.id, m.name, m.t, old.n) }
+    else if (m.name !== old.name) { this.sql.exec('UPDATE runs SET name = ? WHERE id = ?', m.name, m.id); this.keep(m.id, m.name, old.t, old.n) }
     if (!(await this.state.storage.getAlarm())) await this.state.storage.setAlarm(Date.now() + 4 * 86400e3);
     return Response.json(this.top(m.id));
   }
@@ -775,11 +803,12 @@ export class LobbyIndex {
     this.state = state; this.seen = new Map(); this.sql = state.storage.sql;
     this.day = ''; this.logged = new Set();   // ids already in today's join log, so a check-in only writes once a day per person
     // one row per person per day (New York time): when they first showed up, and on which page
-    this.sql.exec('CREATE TABLE IF NOT EXISTS joins (day TEXT NOT NULL, id TEXT NOT NULL, t INTEGER NOT NULL, g TEXT NOT NULL, PRIMARY KEY (day, id))');
+    // (if the free plan's daily storage runs out, counting players and quick matches carry on from memory)
+    try { this.sql.exec('CREATE TABLE IF NOT EXISTS joins (day TEXT NOT NULL, id TEXT NOT NULL, t INTEGER NOT NULL, g TEXT NOT NULL, PRIMARY KEY (day, id))') } catch {}
   }
   // the open public rooms, kept in memory too so the minute-by-minute check-ins don't read storage
   async rooms() {
-    if (!this.open) this.open = (await this.state.storage.get('rooms')) || {};
+    if (!this.open) try { this.open = (await this.state.storage.get('rooms')) || {} } catch { this.open = {} }
     const now = Date.now();
     for (const c of Object.keys(this.open)) if (now - this.open[c].t > STALE_MS) delete this.open[c];
     return this.open;
@@ -787,7 +816,7 @@ export class LobbyIndex {
   log(id, g, now) {
     const day = nyDay(now);
     if (day !== this.day) {
-      this.day = day; this.logged = new Set(this.sql.exec('SELECT id FROM joins WHERE day = ?', day).toArray().map(r => r.id));
+      this.day = day; this.logged = new Set();   // not read back from the table: this wakes up all day long, and people already in it are skipped by OR IGNORE
       this.sql.exec('DELETE FROM joins WHERE day < ?', nyDay(now - 45 * 86400e3));   // keep about six weeks
     }
     if (this.logged.has(id)) return;
@@ -800,7 +829,7 @@ export class LobbyIndex {
     // Who's playing is kept in memory only; if this object restarts the count builds back up within a minute.
     if (path === '/online') {
       const { id, g } = await req.json();
-      if (id) { this.seen.set(id, { t: now, g }); this.log(id, g, now) }
+      if (id) { this.seen.set(id, { t: now, g }); try { this.log(id, g, now) } catch {} }
       const by = {}; let all = 0;
       for (const [k, v] of this.seen) { if (now - v.t > 90e3) this.seen.delete(k); else if (v.g !== 'home') { by[v.g] = (by[v.g] || 0) + 1; all++ } }
       if (this.seen.size > 50000) this.seen.clear();
@@ -842,7 +871,7 @@ export class LobbyIndex {
     if (req.method === 'POST') {
       const { code, info } = await req.json();
       if (info) rooms[code] = { ...info, t: now, born: rooms[code]?.born || now }; else delete rooms[code];
-      await this.state.storage.put('rooms', rooms);
+      await this.state.storage.put('rooms', rooms).catch(() => {});
       return new Response('ok');
     }
     return Response.json(Object.entries(rooms).map(([code, { t, born, ...r }]) => ({ code, ...r })).slice(0, 100));
