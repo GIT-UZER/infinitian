@@ -24,7 +24,7 @@ const Lobby = (() => {
 
   // ---- each game's lobby has its own colour, icon, background and words, so nobody wonders which one they're in ----
   const ICON = {dive: '...ggg..../..gwggg.../..ggggg.../...ggg..../....g...../.g..g..g../.gg.g.gg../..ggggg.../....g...../..........', spree: '.....gg.../....g..g../.....gg.../.....gg.../.....gg.../.g...gg.../.gg..gg.../.ggggg..../..ggg...../..........', golf: '..wgggg.../..wggggg../..wgggg.../..wgg...../..w......./..w......./..w...ww../..w...ww../gggggggggg/.gggggggg.', geo: '...gggg.../..gwwggg../.gwwwgggg./.gwwggwwg./.ggggwwwg./.gwggwwgg./.gwwgggg../..gwggg.../...gg...../..........', wordle: 'gggg.wwww./gggg.wwww./gggg.wwww./gggg.wwww./........../wwww.gggg./wwww.gggg./wwww.gggg./wwww.gggg./..........', plot: 'w........./w.......gg/w......g../w.gg..g.../wg..g.g.../w....g..../w........./w........./wwwwwwwwww/..........', phone: '.gggggggg./gg.gggg.gg/gg......gg/...gggg.../..gwwwwg../.gwwggwwg./.gwwggwwg./.ggwwwwgg./.gggggggg./..........', hopper: '........../..gggggg../..gwwgwg../..gwwgwg../.ggggggggg/gggggggggg/gggggggggg/.www..www./.www..www./..........', arch: '....gg..../...gwwg.../...gwwg.../...gggg.../...gggg.../..gggggg../.gg.gg.gg./.g..gg..g./....ww..../.....w....'};
-  const HUE = { dive: '#ffc857', spree: '#ffb347', golf: '#7ee081', geo: '#7fd8ff', wordle: '#b79bff', plot: '#ff7ac3', phone: '#e2aa6a', hopper: '#ff8a5a', arch: '#ff7a5a' };
+  const HUE = { dive: '#4fc3f0', spree: '#ff9a4d', golf: '#7ee04a', geo: '#ffd84d', wordle: '#b9a4ff', plot: '#ff9ebd', phone: '#ffb27a', arch: '#ff7b6b', hopper: '#7fe3d2' };
   // [the menu's greeting, waiting alone in a public lobby, once others are here]
   const TALK = {
     dive: ['Who wants to dive together?', 'Anyone can join. Waiting for divers…', 'The crew is ready to dive!'],
@@ -36,6 +36,7 @@ const Lobby = (() => {
     phone: ['Who wants to pass a tune along?', 'Anyone can join. Waiting for musicians…', 'The band is ready!'],
   };
   const icon = (g, px = 22) => `<svg viewBox="0 0 10 10" width="${px}" height="${px}" shape-rendering="crispEdges" aria-hidden="true">${(ICON[g] || '').split('/').map((r, y) => [...r].map((c, x) => c === '.' ? '' : `<path d="M${x} ${y}h1v1h-1z" fill="${c === 'w' ? '#fff' : HUE[g]}"/>`).join('')).join('')}</svg>`;
+  const tag = g => `<span class="pg"><img src="img/inky.png" alt=""><span>${esc(GAMES[g][0])}</span></span>`;
   const badge = g => `<div class="gb" data-g="${g}">${icon(g, 34)}<span>${esc(GAMES[g][0])}</span></div>`;
 
   const css = document.createElement('style');
@@ -86,15 +87,15 @@ body:has(#golf) #pcount{top:54px;left:8px}
 @keyframes tipin{from{transform:translateX(calc(100% + 30px))}}
 #party.sea li{border-bottom:2px dashed #3d2412;border-left:0}#party.sea li.me{background:#3d241255}#party.sea .code{text-shadow:3px 3px 0 #3d2412}
 /* one look per game: --g is its colour */
-[data-g=dive]{--g:#ffc857}
-[data-g=spree]{--g:#ffb347}
-[data-g=golf]{--g:#7ee081}
-[data-g=geo]{--g:#7fd8ff}
-[data-g=wordle]{--g:#b79bff}
-[data-g=plot]{--g:#ff7ac3}
-[data-g=phone]{--g:#e2aa6a}
-[data-g=arch]{--g:#ff7a5a}
-[data-g=hopper]{--g:#ff8a5a}
+[data-g=dive]{--g:#4fc3f0}
+[data-g=spree]{--g:#ff9a4d}
+[data-g=golf]{--g:#7ee04a}
+[data-g=geo]{--g:#ffd84d}
+[data-g=wordle]{--g:#b9a4ff}
+[data-g=plot]{--g:#ff9ebd}
+[data-g=phone]{--g:#ffb27a}
+[data-g=arch]{--g:#ff7b6b}
+[data-g=hopper]{--g:#7fe3d2}
 #party.full[data-g=golf]{background:repeating-linear-gradient(90deg,#174a2c 0 60px,#1c5633 60px 120px)}
 #party.full[data-g=geo]{background:linear-gradient(#7fd8ff1f 2px,transparent 2px) 0 0/56px 56px,linear-gradient(90deg,#7fd8ff1f 2px,transparent 2px) 0 0/56px 56px,linear-gradient(#0d3a5e,#071a2e)}
 #party.full[data-g=wordle]{background:conic-gradient(#33245c 25%,#2a1d4d 0 50%,#33245c 0 75%,#2a1d4d 0) 0 0/88px 88px}
@@ -110,6 +111,14 @@ body:has(#golf) #pcount{top:54px;left:8px}
 #party li.gr{border-left:6px solid var(--g);padding-left:10px;margin-bottom:6px}#party li.gr>svg,#pinv p svg,#pstrip svg{flex:none;vertical-align:middle}#party li.gr>span{flex:1}
 #party li.gh{border:0;padding:12px 0 4px;color:#9fcfc4;font-size:.85rem}
 #pinv{border-color:var(--g,#7ee081)}#pinv b{color:var(--g,#ffc857)}
+/* the menu button and the bar on top during a game look like the bar on the home page: a white tile, the game's own colour, flat dark blue */
+body #burger{position:fixed;top:8px;left:8px;width:42px;height:42px;padding:0;border:0;border-radius:0;background:#fff;color:#17122b;font:700 1.4rem/1 'Pixelify Sans',monospace;box-shadow:4px 4px 0 #17122b;cursor:pointer}body #burger:hover{background:#ffc93c}body.inparty #burger{box-shadow:none}
+html body #pstrip{left:50px;height:42px;padding:0 0 0;gap:0;background:#17122b;border:0;color:#fff;font-family:'Pixelify Sans',monospace;font-weight:500;font-size:1rem;letter-spacing:0}#pstrip>span{display:flex;align-items:center;gap:.4em;height:100%;white-space:nowrap}#pstrip>span:first-child{flex:1 1 auto;min-width:0;overflow:hidden}#pstrip b{color:var(--g,#ffc93c);font-weight:700}
+#pstrip .pg{display:flex;align-items:center;align-self:stretch;gap:.45em;padding:0 .8em;margin-right:.3em;background:var(--g,#4fc3f0);color:#17122b;font-weight:700}#pstrip .pg img{height:26px;image-rendering:pixelated}
+html body #pstrip button{align-self:stretch;margin-left:.5em;padding:0 .9em;background:#fff;color:#17122b;font:700 1rem 'Pixelify Sans',monospace;text-decoration:none;border-radius:0}html body #pstrip button:hover{background:#ffc93c}
+body #pcount{background:#17122b;border:0;color:#fff;padding:6px 10px}body #pcount b{color:#7ee04a}body #pcount i{background:#7ee04a;border-radius:0;box-shadow:none}
+body #pinv{background:#17122b;border:0;border-top:8px solid var(--g,#7ee04a);box-shadow:5px 5px 0 #17122b66;color:#fff}body #pinv b{color:var(--g,#7ee04a)}body #pinv button{border:0;background:var(--g,#ffc93c);color:#17122b;padding:9px 16px}body #pinv button+button{background:none;color:#cfc8ea;padding:9px 6px}
+@media (max-width:640px){#pstrip .pg{padding:0 .45em}#pstrip .pg span{display:none}html body #pstrip{font-size:.85rem}html body #pstrip button{font-size:.85rem;padding:0 .7em}}
 #pnet{position:fixed;z-index:30;left:50%;top:56px;transform:translateX(-50%);padding:8px 14px;background:#2a1a00;border:3px solid #ffc857;color:#ffe9c4;font-size:.95rem;text-align:center}
 #party .wait{height:14px;border:3px solid var(--g,#4fd6b8);padding:2px;margin:14px auto;max-width:240px;overflow:hidden}#party .wait i{display:block;height:100%;width:30%;background:var(--g,#ffc857);animation:pwait 1.6s steps(12) infinite alternate}
 @keyframes pwait{to{transform:translateX(233%)}}`;
@@ -304,7 +313,7 @@ body:has(#golf) #pcount{top:54px;left:8px}
     }
     if (s.game === 'phone') {   // Erk-Phone draws its own rounds and ending
       box.innerHTML = ''; shown = key; mode('');
-      strip.innerHTML = `<span>${icon(s.game)} ROOM <b>${esc(s.code)}</b> · ROUND <b>${s.round}/${s.rounds}</b></span><span><button type="button">leave</button></span>`;
+      strip.innerHTML = `<span>${tag(s.game)}ROOM <b>${esc(s.code)}</b> · ROUND <b>${s.round}/${s.rounds}</b></span><span><button type="button">leave</button></span>`;
       strip.querySelector('button').onclick = () => { if (confirm('Leave this game?')) leave() };
       cfg.turn({ ...s, end: ends }, { tune: (r, n) => send({ t: 'tune', r, n }), again: isHost ? () => send({ t: 'again' }) : null, leave });
       return;
@@ -315,7 +324,7 @@ body:has(#golf) #pcount{top:54px;left:8px}
       mode('');
       if (solo) {
         const alive = s.players.filter(p => p.lives > 0).length, win = s.phase === 'over' && s.players[s.winner];
-        strip.innerHTML = `<span>PARTY <b>${esc(s.code)}</b> · ${s.phase === 'over' ? `${win ? esc(win.name) : 'Nobody'} got away` : `<b>${alive}</b> still swimming`}</span><span><button type="button">back to party</button></span>`;
+        strip.innerHTML = `<span>${tag(s.game)}PARTY <b>${esc(s.code)}</b> · ${s.phase === 'over' ? `${win ? esc(win.name) : 'Nobody'} got away` : `<b>${alive}</b> still swimming`}</span><span><button type="button">back to party</button></span>`;
         strip.querySelector('button').onclick = () => { unsolo(); render() };
         return;
       }
@@ -326,7 +335,7 @@ body:has(#golf) #pcount{top:54px;left:8px}
     if (s.phase === 'play') {
       mode('');
       const mine = s.players[s.you], here = s.players.filter(p => p.online);
-      strip.innerHTML = `<span>${icon(s.game)} ROUND <b>${s.round}/${s.rounds}</b> · <b><span data-left="end">${secs(ends)}</span>s</b> · ${here.filter(p => p.done).length}/${here.length} in</span><span><b>${mine ? mine.score : 0}</b>${unit()} <button type="button">leave</button></span>`;
+      strip.innerHTML = `<span>${tag(s.game)}ROUND <b>${s.round}/${s.rounds}</b> · <b><span data-left="end">${secs(ends)}</span>s</b> · ${here.filter(p => p.done).length}/${here.length} in</span><span><b>${mine ? mine.score : 0}</b>${unit()} <button type="button">leave</button></span>`;
       strip.querySelector('button').onclick = () => { if (confirm('Leave this game?')) leave() };
       if (shown !== key) {
         shown = key; box.innerHTML = ''; let sent = !!(mine && mine.done);
@@ -337,7 +346,7 @@ body:has(#golf) #pcount{top:54px;left:8px}
     }
     if (s.phase === 'reveal') {
       mode('dock');
-      strip.innerHTML = `<span>${icon(s.game)} ROUND <b>${s.round}/${s.rounds}</b> · results</span><span><b>${s.players[s.you] ? s.players[s.you].score : 0}</b>${unit()} <button type="button">leave</button></span>`;
+      strip.innerHTML = `<span>${tag(s.game)}ROUND <b>${s.round}/${s.rounds}</b> · results</span><span><b>${s.players[s.you] ? s.players[s.you].score : 0}</b>${unit()} <button type="button">leave</button></span>`;
       strip.querySelector('button').onclick = () => { if (confirm('Leave this game?')) leave() };
       if (shown !== key) { shown = key; if (was !== 'reveal') cfg.stop(s.players, s.you) }
       box.innerHTML = `<div class="pb"><small>${s.round < s.rounds ? 'NEXT ROUND' : 'FINAL SCORES'} IN <span data-left="end">${secs(ends)}</span>s</small><ul>${rows(true)}</ul></div>`;

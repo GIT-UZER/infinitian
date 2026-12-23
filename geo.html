@@ -78,7 +78,7 @@ body.play3d #app{min-height:0;padding-bottom:10px}
 const again=t=>{p.textContent=t;if(!b.querySelector('button')){const r=document.createElement('button');r.textContent='TRY AGAIN';r.onclick=()=>location.reload();b.append(r)}};
 const t=[[4e3,()=>p.textContent='Getting everything ready…'],[9e3,()=>p.textContent="Your connection is slow, but it's still loading. Nothing is broken!"],[22e3,()=>p.textContent='Still going! This is only slow the first time.'],[30e3,()=>again('This is taking too long. The download may have stopped: try again, or keep waiting.')]].map(([ms,f])=>setTimeout(f,ms));
 // the page is ready once its last line has arrived and the game has drawn something; a download that was cut off gets a button instead of a blank page
-addEventListener('DOMContentLoaded',()=>setTimeout(()=>{t.forEach(clearTimeout);const a=document.getElementById('app');window.PAGE_END&&(!a||a.children.length)?b.remove():again("The page didn't load all the way. Check your connection.")},0))})();
+addEventListener('DOMContentLoaded',()=>setTimeout(()=>{t.forEach(clearTimeout);const a=document.getElementById('app');window.PAGE_END&&(!a||a.children.length||document.querySelector('#party.full'))?b.remove():again("The page didn't load all the way. Check your connection.")},0))})();
 </script><!--/boot-->
 <button id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="side">&#9776;</button>
 <div id="scrim"></div>
@@ -86,7 +86,7 @@ addEventListener('DOMContentLoaded',()=>setTimeout(()=>{t.forEach(clearTimeout);
 <a href="./">All games</a><a href="infinitian.html">Infinitian</a><a href="geo.html" aria-current="page">Geo Dive</a><a href="wordle.html">Infinite Wordle</a><a href="erk-phone.html">Erk-Phone</a><a href="plot.html">Draw the Plot</a><a href="arch-strike.html">Arch Strike</a><a href="hopper.html">Island Hopper</a><button type="button" id="blank" class="blankbtn">Open in about:blank</button></nav>
 <main id="app"></main>
 <section id="stage" hidden><div class="tabs"><button type="button" id="tabLook">LOOK AROUND</button><button type="button" id="tabGlobe">GUESS MAP</button></div><div id="maps3d"></div><small id="hint3d"></small><div class="row"><button id="guess3d" type="button" disabled>GUESS</button></div></section>
-<script src="lobby.js?v=12187"></script><script src="geo-config.js"></script><script src="geo3d.js"></script>
+<script src="lobby.js?v=12188"></script><script src="geo-config.js"></script><script src="geo3d.js"></script>
 <script>
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const HEAD=['....oooooo....','..oolloooooo..','.oollooooooooo','.oooooooooooo.','oowwooooowwooo','oowkooooowkooo','oowwooooowwooo','ooooommmooooo.','.oooooooooooo.','..oooooooooo..'];
