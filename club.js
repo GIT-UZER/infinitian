@@ -27,4 +27,4 @@ export async function firstTime(code, run, v) { let id, l = []; try { id = JSON.
 export const drafts = () => { try { const l = JSON.parse(localStorage.getItem('hop-drafts')); return Array.isArray(l) ? l : [] } catch { return [] } };
 export function saveDraft(x) { const l = [x, ...drafts().filter(d => d.id !== x.id)].slice(0, 20); try { localStorage.setItem('hop-drafts', JSON.stringify(l)); return true } catch { return false } }
 export const dropDraft = id => localStorage.setItem('hop-drafts', JSON.stringify(drafts().filter(d => d.id !== id)));
-export const mark = d => JSON.stringify([d.b, d.s, d.i, d.n, d.t]);
+export const mark = d => JSON.stringify([d.b, d.s, d.i, d.n, d.t, 'b']);

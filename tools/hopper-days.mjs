@@ -14,7 +14,8 @@ function test(P, lv) {
 if (!isMainThread) {   // (a slot where nothing passes is left out)
   // every worker takes the next job when it's free
   const next = new Int32Array(workerData.next), out = {};
-  for (let j; (j = Atomics.add(next, 0, 1)) < workerData.jobs.length;) { const [lv, i] = workerData.jobs[j]; for (let v = 0; v < 36; v++) { const r = test(lv ? C.plan(C.mapNo(lv, i, v), 0, lv) : C.plan(at(i), v), lv); if (r) { out[lv + i] = [v, ...r]; break } } }
+  for (let j; (j = Atomics.add(next, 0, 1)) < workerData.jobs.length;) { const [lv, i] = workerData.jobs[j]; const had = lv ? parseInt(C.POOL[lv]?.[i], 36) : C.dayInfo(at(i)).variant;   // the version used until now goes first, so maps change only when they have to
+    for (const v of [...new Set([had || 0, ...Array(36).keys()])]) { const r = test(lv ? C.plan(C.mapNo(lv, i, v), 0, lv) : C.plan(at(i), v), lv); if (r) { out[lv + i] = [v, ...r]; break } } }
   parentPort.postMessage(out);
 } else {
   const n = Math.round((+process.argv[2] || 5) * 365.25), jobs = [...Array(n).keys()].map(i => ['', i]); for (const lv in POOLS) for (let i = 0; i < POOLS[lv]; i++) jobs.push([lv, i]);

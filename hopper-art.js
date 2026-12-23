@@ -1,5 +1,5 @@
 // Island Hopper's looks: the jeep, every prop, the ground, the sea and the sky. All of it is made here from simple shapes, so there are no model files to download.
-import { height, ribbon, GRASS, SAND, ROAD, ROCK, ICE, MUD, STEP, BOXES } from './hopper-core.js?v=4';
+import { height, ribbon, GRASS, SAND, ROAD, ROCK, ICE, MUD, STEP, BOXES } from './hopper-core.js?v=5';
 
 // the look: turquoise sea, soft plains, and steep ground in one deep colour, so every ridge and crater reads from far away
 export const LOOK = {
@@ -67,6 +67,11 @@ export function makeArt(THREE, lite) {
     return p;
   }
   const lamps = () => [...[-.52, .52].flatMap(x => [cyl(.2, .2, .08, 12, '#fffbe0', x, .1, -1.99, Math.PI / 2)]), ...[-.78, .78].flatMap(x => [box(.1, .2, .08, '#ffb21f', x, .1, -1.96), box(.2, .16, .08, '#ff3b3b', x * .88, -.02, 1.95), box(.08, .16, .08, '#ffd23c', x * .66, -.02, 1.95)]), ...[-.45, -.17, .17, .45].map(x => box(.2, .1, .04, '#ffffff', x, 1.24, -.26))];
+  // the jump ring under the car: yellow and black stripes around a bright middle, with light spilling out of it
+  const ring = () => [...Array(14).keys()].map(i => part(new THREE.TorusGeometry(.58, .15, 6, 2, Math.PI / 7).rotateZ(i * Math.PI / 7), i & 1 ? '#17171d' : '#ffcf1f', 0, -.44, 0, Math.PI / 2));
+  function ringGlow() { const core = new THREE.CircleGeometry(.47, 24).rotateX(Math.PI / 2).translate(0, -.47, 0), halo = new THREE.CircleGeometry(1.15, 28).rotateX(Math.PI / 2).translate(0, -.405, 0), n = halo.attributes.position.count, c = new Float32Array(n * 3); c.set([.16, .62, .9]); halo.setAttribute('color', new THREE.BufferAttribute(c, 3)); return { core, halo } }
+  // a spring and its damper, one unit long, hanging down from where it's bolted to the body
+  const spring = () => [cyl(.055, .055, 1, 6, '#8fa3b8', 0, -.5, 0), ...[...Array(6).keys()].map(i => part(new THREE.TorusGeometry(.15, .042, 5, 9), '#ffc22e', 0, -.1 - i * .15, 0, Math.PI / 2 + .14))];
   function wheel() { const p = [cyl(.5, .5, .38, 16, '#22222e', 0, 0, 0, 0, 0, Math.PI / 2), cyl(.29, .29, .41, 9, '#b9c6d6', 0, 0, 0, 0, 0, Math.PI / 2), cyl(.1, .1, .44, 6, '#5b6880', 0, 0, 0, 0, 0, Math.PI / 2)]; for (let i = 0; i < 13; i++) { const a = i / 13 * Math.PI * 2; p.push(box(.42, .12, .13, '#14141c', 0, Math.cos(a) * .53, Math.sin(a) * .53, a)) } return p }
 
   // ---------- props ----------
@@ -207,5 +212,5 @@ export function makeArt(THREE, lite) {
   }
   function sky(M) { const L = LOOK[M.biome]; const m = new THREE.Mesh(new THREE.SphereGeometry(1900, 24, 12), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { a: { value: new THREE.Color(L.sky[0]) }, b: { value: new THREE.Color(L.fog) }, s: { value: new THREE.Vector3(-.5, .55, -.6).normalize() } }, vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec3 d; uniform vec3 a,b,s; void main(){ vec3 n = normalize(d); vec3 c = mix(b,a,pow(smoothstep(-.02,.75,n.y),.7)); float k = dot(n,s); c += vec3(1.,.86,.62)*(pow(max(k,0.),12.)*.16+pow(max(k,0.),900.)*1.4); gl_FragColor = vec4(c,1.);\n#include <colorspace_fragment>\n}' })); m.frustumCulled = false; m.renderOrder = -1; return m }
   const cloud = () => [ball(9, 1, '#ffffff', 0, 0, 0, 0, 0, 0, [1.3, .6, 1]), ball(7, 1, '#ffffff', 10, -1, 2, 0, 0, 0, [1.2, .55, 1]), ball(6.5, 1, '#ffffff', -10, -1, -1, 0, 0, 0, [1.2, .55, 1]), ball(5.5, 1, '#ffffff', 3, 3, -2)];
-  return { tones, picture, join, matte, paint, jeep, lamps, wheel, props, sails, ground, decks, checks, gate, sea, sky, cloud, box, cyl };
+  return { tones, picture, join, matte, paint, jeep, lamps, ring, ringGlow, spring, wheel, props, sails, ground, decks, checks, gate, sea, sky, cloud, box, cyl };
 }
