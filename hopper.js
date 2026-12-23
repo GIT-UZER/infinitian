@@ -1,4 +1,4 @@
-// Island Hopper: the game itself. Map and car: hopper-core.js. Looks: hopper-art.js.
+// Hopper: the game itself. Map and car: hopper-core.js. Looks: hopper-art.js.
 // Three ways to play: the daily map (with a leaderboard), any numbered map, and races against friends in a party (lobby.js).
 import * as C from './hopper-core.js?v=8';
 import { makeArt, LOOK } from './hopper-art.js?v=8';
@@ -339,7 +339,7 @@ async function main() {
   }
   const SITE = 'https://logdegret.github.io/infinitian/hopper.html', code = sp => sp.d ? 'm-' + sp.code : sp.v === 3 ? (sp.level === 'x' ? 'x' : '') + sp.no : C.MAPS + sp.level + sp.no + (sp.w ? '-' + sp.w : ''), link = () => mode === 'daily' || spec.draft ? SITE : `${SITE}?map=${code(spec)}`;   // links from before (v3) had no version in them
   const copy = async (b, text, was) => { try { await navigator.clipboard.writeText(text); b.textContent = 'COPIED!' } catch { prompt('Copy this:', text) } setTimeout(() => { b.textContent = was }, 1600) };
-  $('hshare').onclick = () => { const w = Math.min(8, tries.wet); copy($('hshare'), `Island Hopper ${mode === 'daily' ? day.slice(5).replace('-', '/') : spec.d ? spec.title : 'map ' + spec.no}\n🚙${'💦'.repeat(w)}${tries.wet > w ? '…' : ''}🏁 ${clock(best.t)}${boardOf() && rank ? `\n🏆 #${rank} of ${board.count}` : ''}\n${link()}`, 'SHARE') };
+  $('hshare').onclick = () => { const w = Math.min(8, tries.wet); copy($('hshare'), `Hopper ${mode === 'daily' ? day.slice(5).replace('-', '/') : spec.d ? spec.title : 'map ' + spec.no}\n🚙${'💦'.repeat(w)}${tries.wet > w ? '…' : ''}🏁 ${clock(best.t)}${boardOf() && rank ? `\n🏆 #${rank} of ${board.count}` : ''}\n${link()}`, 'SHARE') };
   const nick = $('hname'); nick.value = get('dc-nick', ''); nick.onchange = () => { const v = nick.value.trim().slice(0, 14), no = rudeName(v); $('hnnote').textContent = no ? "That name isn't allowed. Pick another one." : ''; if (no) { nick.select(); return } if (v) { put('dc-nick', v); live.name(v) } if (best) send().then(paint, () => {}) };
   $('hgo').onclick = $('heagain').onclick = () => { if (building) return; if (mode === 'daily' && !(LOCAL && q.get('day')) && nyDay() > day) return location.reload(); audio(); au?.x.resume?.(); restart(); root.focus() }; $('hemenu').onclick = menu;
   const nyClock = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });

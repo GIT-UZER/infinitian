@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4125872061932966" crossorigin="anonymous"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Island Hopper — Infinitian</title>
+<title>Hopper — Infinitian</title>
 <meta name="description" content="A new map of islands every day, endless random maps, and races with friends. Drive, jump and drift a little jeep to the goal and climb the daily leaderboard.">
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Poppins:wght@500;600;700;800&family=Oswald:wght@600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
@@ -123,8 +123,8 @@ addEventListener('DOMContentLoaded',()=>setTimeout(()=>{t.forEach(clearTimeout);
 <button id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="side">&#9776;</button>
 <div id="scrim"></div>
 <nav id="side" aria-label="Games"><button type="button" id="close" aria-label="Close menu">&times;</button><h3><img id="menuocto" class="octo" alt="" style="--s:2">GAMES</h3>
-<a href="./">All games</a><a href="infinitian.html">Infinitian</a><a href="geo.html">Geo Dive</a><a href="wordle.html">Infinite Wordle</a><a href="erk-phone.html">Erk-Phone</a><a href="plot.html">Draw the Plot</a><a href="arch-strike.html">Arch Strike</a><a href="hopper.html" aria-current="page">Island Hopper</a><button type="button" id="blank" class="blankbtn">Open in about:blank</button></nav>
-<script src="lobby.js?v=12188"></script>
+<a href="./">All games</a><a href="infinitian.html">Infinitian</a><a href="geo.html">Geo Dive</a><a href="wordle.html">Infinite Wordle</a><a href="erk-phone.html">Erk-Phone</a><a href="plot.html">Draw the Plot</a><a href="arch-strike.html">Arch Strike</a><a href="hopper.html" aria-current="page">Hopper</a><button type="button" id="blank" class="blankbtn">Open in about:blank</button></nav>
+<script src="lobby.js?v=12189"></script>
 <script>
 // ---------- Inky (menu picture and tab icon) ----------
 const HEAD=['....oooooo....','..oolloooooo..','.oollooooooooo','.oooooooooooo.','oowwooooowwooo','oowkooooowkooo','oowwooooowwooo','ooooommmooooo.','.oooooooooooo.','..oooooooooo..'];
@@ -155,7 +155,7 @@ window.HQ={};Lobby.setup({game:'hopper',play:o=>HQ.play?HQ.play(o):HQ.o=o,stop:(
 
 </script>
 <div id="game" tabindex="-1" data-s="menu">
-<div id="hmenu"><div class="hin"><h1 class="sr">Island Hopper</h1><div id="hmain">
+<div id="hmenu"><div class="hin"><h1 class="sr">Hopper</h1><div id="hmain">
 <div id="hrnd" hidden><label><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4.2L16.6 4.2a1.7 1.7 0 0 1 2.4 0l.8.8a1.7 1.7 0 0 1 0 2.4L8.2 19z"/></svg><input id="hno" class="num" inputmode="numeric" maxlength="9" autocomplete="off" aria-label="Map number"></label><button id="hnew" type="button">New map<i></i></button><kbd aria-hidden="true">N</kbd></div>
 <div id="hmade" hidden><b id="hmt"></b><button id="hmx" type="button">Report</button></div>
 <div id="hwrap"><div id="hpic" class="wait"><div id="hpicin"><canvas id="hbig" width="640" height="640" role="img" aria-label="The map from above, with the start and the goal"></canvas><i id="hps" title="Start"></i><i id="hpf" title="Goal"></i></div><div id="hbusy" role="status"><span id="hbusyt">Loading…</span></div></div>
@@ -180,5 +180,5 @@ window.HQ={};Lobby.setup({game:'hopper',play:o=>HQ.play?HQ.play(o):HQ.o=o,stop:(
 <div id="hrep"><p><span>REPLAY</span><b id="hrname"></b></p><div class="hrc"><button id="hrp" type="button"><svg class="p" width="16" height="18" viewBox="0 0 16 18"><path d="M2 1h4v16H2zM10 1h4v16h-4z" fill="currentColor"/></svg><svg class="g" width="16" height="18" viewBox="0 0 16 18"><path d="M2 1v16l13-8z" fill="currentColor"/></svg><svg class="a" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4.500 12a7.500 7.500 0 1 0 2.600-5.700M4 4v5h5"/></svg></button><input id="hrbar" type="range" min="0" max="100" value="0" aria-label="Where in the run"><button id="hrv" type="button" aria-label="Speed">1×</button><button id="hrc" type="button" aria-label="Change camera"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M4 7.500h3.500L9 5h6l1.500 2.500H20v11H4z"/><circle cx="12" cy="13" r="3.200"/></svg></button><button id="hrx" type="button">DONE</button></div></div>
 <div id="hend" class="hcard"><h1 id="hehead"></h1><div id="hetime"></div><p id="hevs"></p><p><b id="herank" role="status"></b></p><button id="heagain" class="big" type="button">AGAIN<span class="kb"> (R)</span></button><button id="henew" type="button" hidden>NEW MAP</button><ol class="hboard" aria-label="Today's fastest"></ol><small id="hestreak"></small><div class="hrow"><button id="hwatch" type="button">REPLAY</button><button id="hshare" type="button">SHARE</button><button id="hemenu" type="button">MENU</button></div><p class="hnext"></p></div>
 </div>
-<script type="module" src="hopper.js?v=10"></script>
+<script type="module" src="hopper.js?v=11"></script>
 <script>window.PAGE_END=1</script></body></html>
