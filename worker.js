@@ -458,7 +458,7 @@ async function daily(req, env, cors) {
   // a whole school can share one address, so this limit is generous
   const who = 'd' + await sha((req.headers.get('cf-connecting-ip') || '?') + (env.SALT || ''));
   const now = Date.now(), recent = (hits.get(who) || []).filter(t => now - t < 3600e3);
-  if (recent.length >= 200) return done(429);
+  if (recent.length >= 1000) return done(429);
   hits.set(who, [...recent, now]);
   if (hits.size > 5000) hits.clear();
 
@@ -496,7 +496,7 @@ async function hopper(req, url, env, cors) {
   if (req.method !== 'POST' || url.pathname !== '/hopper') return done(405);
   if (env.ALLOWED_ORIGIN && req.headers.get('origin') !== env.ALLOWED_ORIGIN) return done(403);
   const who = 'h' + await sha((req.headers.get('cf-connecting-ip') || '?') + (env.SALT || '')), recent = (hits.get(who) || []).filter(t => now - t < 3600e3);
-  if (recent.length >= 400) return done(429);   // a whole school can share one address
+  if (recent.length >= 1500) return done(429);   // a whole school can share one address
   hits.set(who, [...recent, now]); if (hits.size > 5000) hits.clear();
   let b; try { const t = await req.text(); if (t.length > 60000) return done(413); b = JSON.parse(t) } catch { return done(400) }
   const { day, id, t, g } = b || {};
@@ -644,8 +644,8 @@ export class HopperBoard {
     if (m.op === 'ghost') return Response.json(this.sql.exec('SELECT name, t, g FROM runs WHERE n = ?', m.n).toArray()[0] || null);
     const old = this.sql.exec('SELECT n, name, t FROM runs WHERE id = ?', m.id).toArray()[0]; this.all();
     if (!old) {
-      // one address can add at most 60 players a day (a school), so made-up players can't flood the board
-      if ((this.sql.exec('SELECT n FROM ips WHERE ip = ?', m.ip).toArray()[0]?.n || 0) >= (m.keep ? 200 : 60)) return new Response(null, { status: 429 });
+      // one address can add at most 500 players a day (a school), so made-up players can't flood the board
+      if ((this.sql.exec('SELECT n FROM ips WHERE ip = ?', m.ip).toArray()[0]?.n || 0) >= 500) return new Response(null, { status: 429 });
       this.sql.exec('INSERT INTO runs (id, name, t, g) VALUES (?, ?, ?, ?)', m.id, m.name, m.t, m.g);
       this.sql.exec('INSERT INTO ips (ip, n) VALUES (?, 1) ON CONFLICT(ip) DO UPDATE SET n = n + 1', m.ip);
       this.keep(m.id, m.name, m.t, this.sql.exec('SELECT n FROM runs WHERE id = ?', m.id).one().n);
@@ -676,18 +676,18 @@ export class DailyBoard {
   }
   async fetch(req) {
     const { id, total, ip } = await req.json();
-    // one address can add at most 25 players a day (a family or a class), so made-up players can't flood the board
+    // one address can add at most 500 players a day (a whole school shares one), so made-up players can't flood the board. After that you still see how you compare, but aren't counted
     const isNew = !this.sql.exec('SELECT 1 FROM scores WHERE id = ?', id).toArray().length;
-    if (isNew) {
-      const used = ip ? this.sql.exec('SELECT n FROM ips WHERE ip = ?', ip).toArray()[0]?.n || 0 : 0;
-      if (used >= 25) return Response.json(null, { status: 429 });
+    const full = isNew && ip && (this.sql.exec('SELECT n FROM ips WHERE ip = ?', ip).toArray()[0]?.n || 0) >= 500;
+    if (isNew && !full) {
       this.sql.exec('INSERT INTO scores (id, total) VALUES (?, ?)', id, total);
       if (ip) this.sql.exec('INSERT INTO ips (ip, n) VALUES (?, 1) ON CONFLICT(ip) DO UPDATE SET n = n + 1', ip);
     }
     if (!(await this.state.storage.getAlarm())) await this.state.storage.setAlarm(Date.now() + 4 * 86400e3);
-    const mine = this.sql.exec('SELECT total FROM scores WHERE id = ?', id).one().total;
+    const mine = full ? total : this.sql.exec('SELECT total FROM scores WHERE id = ?', id).one().total;
     const hist = Array(71).fill(0); // how many players scored 0-9, 10-19, ... 700
     let n = 0, below = 0;
+    if (full) { hist[Math.min(70, Math.floor(total / 10))]++; n++ }
     for (const r of this.sql.exec('SELECT total, COUNT(*) AS c FROM scores GROUP BY total')) {
       hist[Math.min(70, Math.floor(r.total / 10))] += r.c; n += r.c;
       if (r.total < mine) below += r.c;
@@ -959,8 +959,8 @@ export class LobbyIndex {
       const by = {}; let all = 0;
       for (const [k, v] of this.seen) { if (now - v.t > 90e3) this.seen.delete(k); else if (v.g !== 'home') { by[v.g] = (by[v.g] || 0) + 1; all++ } }
       if (this.seen.size > 50000) this.seen.clear();
-      // public parties still waiting for players and started in the last few minutes: each tab offers to join them
-      const parties = Object.entries(await this.rooms()).filter(([, r]) => r.phase === 'lobby' && r.n < r.max && now - (r.born || 0) < NEW_PARTY_MS)
+      // public parties opened in the last few minutes, playing already or not (Erk-Phone only takes players between games): each tab offers to join them
+      const parties = Object.entries(await this.rooms()).filter(([, r]) => (r.phase === 'lobby' || r.game !== 'phone') && r.n < r.max && now - (r.born || 0) < NEW_PARTY_MS)
         .map(([code, r]) => ({ code, game: r.game, host: r.host, n: r.n, max: r.max })).slice(0, 5);
       // someone waiting for an Arch Strike quick match (not offered to the person waiting)
       const w = this.archWait;
@@ -1128,6 +1128,11 @@ export class PartyRoom {
     s.phase = 'reveal'; s.deadline = Date.now() + REVEAL_MS;
     for (const p of s.players) { p.res = p.res || { pts: 0, label: '' }; p.score += p.res.pts; }
   }
+  // a finished game goes back to the lobby, with whoever is still here
+  reset(s, on) {
+    s.phase = 'lobby'; s.round = 0; s.deadline = 0; s.players = s.players.filter(x => on.has(x.id));
+    s.players.forEach(x => { x.score = 0; x.res = null }); s.order = null; s.chains = null; s.rounds = 0;
+  }
   // public rooms start by themselves, so nobody is stuck waiting for an idle host
   countdown(s, n) { s.autoAt = s.pub && s.phase === 'lobby' && n >= 2 ? s.autoAt || Date.now() + AUTOSTART_MS : 0; }
   everyoneDone(s, on) { const here = s.players.filter((p, i) => on.has(p.id) && (!s.order || !GAMES[s.game].chain || s.order.includes(i))); return here.length > 0 && here.every(p => p.res); }
@@ -1171,12 +1176,16 @@ export class PartyRoom {
       } else if (m.create && !s.players.some(p => p.id === id)) return no('taken');
       if (!s.players.some(p => p.id === id)) {
         const on = this.online();
+        if (s.pub && s.phase === 'over') this.reset(s, on);   // the last game just ended: a new face starts the next one
         // (not during Fishing Spree, where a seat number is also a place in the turn order)
         if (s.players.length >= MAX_PLAYERS && !(GAMES[s.game].turns && s.phase === 'play')) s.players = s.players.filter(p => on.has(p.id));   // free the seats of people who left
         if (s.players.length >= MAX_PLAYERS) return no('full');
         let name = publicName(m.name);
         for (let k = 2; s.players.some(p => p.name === name); k++) name = publicName(m.name).slice(0, MAX_NAME - 2) + ' ' + k;
-        s.players.push({ id, name, score: 0, lives: 0, out: 0, res: s.phase === 'play' ? null : { pts: 0, label: '' } });
+        // public games take newcomers at any time. Fishing Spree: straight into the water, with as few lives as whoever has the fewest left
+        const swim = s.pub && GAMES[s.game].turns && s.phase === 'play' ? Math.min(LIVES, ...s.players.filter(p => p.lives > 0).map(p => p.lives)) : 0;
+        // Erk-Phone's chains are set when a game starts, so there a newcomer listens until the next one
+        s.players.push({ id, name, score: 0, lives: swim, out: 0, res: s.phase === 'play' && !(GAMES[s.game].chain) ? null : { pts: 0, label: '' } });
       }
       for (const w of this.state.getWebSockets()) if (w !== ws && this.idOf(w) === id) { w.serializeAttachment({ id: null }); try { w.close(1000, 'replaced') } catch {} }
       ws.serializeAttachment({ id, ...(GAMES[s.game].live ? { live: true, name: s.players.find(p => p.id === id).name } : {}) });
@@ -1191,8 +1200,7 @@ export class PartyRoom {
 
     if (m.t === 'start' && isHost && s.phase === 'lobby' && on.size >= 2) { this.begin(s); return this.commit(s) }
     if (m.t === 'again' && isHost && s.phase === 'over') {
-      s.phase = 'lobby'; s.round = 0; s.deadline = 0; s.players = s.players.filter(x => on.has(x.id));
-      s.players.forEach(x => { x.score = 0; x.res = null }); s.order = null; s.chains = null; s.rounds = 0; this.countdown(s, on.size); return this.commit(s);
+      this.reset(s, on); this.countdown(s, on.size); return this.commit(s);
     }
     if (m.t === 'tune' && GAMES[s.game].chain && s.phase === 'play' && m.r === s.round && !p.res && s.order.includes(idx) && tuneOk(m.n)) {
       const slot = s.order.indexOf(idx), c = s.chains[this.chainOf(s, slot)];

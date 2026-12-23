@@ -148,7 +148,7 @@ html body #pstrip{border-radius:0;background:#0b2a30;border:2px solid var(--line
 const again=t=>{p.textContent=t;if(!b.querySelector('button')){const r=document.createElement('button');r.textContent='TRY AGAIN';r.onclick=()=>location.reload();b.append(r)}};
 const t=[[4e3,()=>p.textContent='Getting everything ready…'],[9e3,()=>p.textContent="Your connection is slow, but it's still loading. Nothing is broken!"],[22e3,()=>p.textContent='Still going! This is only slow the first time.'],[30e3,()=>again('This is taking too long. The download may have stopped: try again, or keep waiting.')]].map(([ms,f])=>setTimeout(f,ms));
 // the page is ready once its last line has arrived and the game has drawn something; a download that was cut off gets a button instead of a blank page
-addEventListener('DOMContentLoaded',()=>setTimeout(()=>{t.forEach(clearTimeout);const a=document.getElementById('app');window.PAGE_END&&(!a||a.children.length)?b.remove():again("The page didn't load all the way. Check your connection.")},0))})();
+addEventListener('DOMContentLoaded',()=>setTimeout(()=>{t.forEach(clearTimeout);const a=document.getElementById('app');window.PAGE_END&&(!a||a.children.length||document.querySelector('#party.full'))?b.remove():again("The page didn't load all the way. Check your connection.")},0))})();
 </script><!--/boot-->
 <svg class="vine l" aria-hidden="true"></svg><svg class="vine r" aria-hidden="true"></svg>
 <button id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="side">&#9776;</button>
@@ -156,7 +156,7 @@ addEventListener('DOMContentLoaded',()=>setTimeout(()=>{t.forEach(clearTimeout);
 <nav id="side" aria-label="Games"><button type="button" id="close" aria-label="Close menu">&times;</button><h3>Games</h3>
 <a href="./">All games</a><a href="infinitian.html">Infinitian</a><a href="geo.html">Geo Dive</a><a href="wordle.html">Infinite Wordle</a><a href="erk-phone.html" aria-current="page">Erk-Phone</a><a href="plot.html">Draw the Plot</a><a href="arch-strike.html">Arch Strike</a><a href="hopper.html">Island Hopper</a><button type="button" id="blank" class="blankbtn">Open in about:blank</button></nav>
 <main id="app"></main>
-<script src="lobby.js?v=12186"></script>
+<script src="lobby.js?v=12188"></script>
 <script>
 // side menu
 const B=document.body,bg=document.getElementById('burger');
