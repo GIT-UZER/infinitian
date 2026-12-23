@@ -96,3 +96,12 @@ class_name = "HopperBoard"
 [[migrations]]
 tag = "v8"
 new_sqlite_classes = ["HopperBoard"]
+
+# Island Hopper: accounts for the level editor and the maps players publish
+[[durable_objects.bindings]]
+name = "CLUB"
+class_name = "Club"
+
+[[migrations]]
+tag = "v9"
+new_sqlite_classes = ["Club"]

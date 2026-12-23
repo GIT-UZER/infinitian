@@ -137,7 +137,7 @@ body:has(#golf) #pcount{top:54px;left:8px}
       <p id="pmsg" role="status">${esc(why)}</p></div><button id="pb" class="alt">back</button>`;
     if (list) { $$('pb').onclick = () => spreeMenu(); refresh(); poll = setInterval(() => { if (!document.hidden) refresh() }, 5000); return }
     $$('pm').onclick = () => make(true); $$('pv').onclick = () => make(false);
-    $$('po').onclick = () => { saveNick(); spreeMenu(true) };
+    $$('po').onclick = () => { if (saveNick()) spreeMenu(true) };
     codeBox(); $$('pb').onclick = () => { saveNick(true); close() };
   }
   function codeBox() {
@@ -175,15 +175,17 @@ body:has(#golf) #pcount{top:54px;left:8px}
     const mine = r.filter(x => x.game === cfg.game), rest = sea() || cfg.game === 'golf' ? [] : r.filter(x => GAMES[x.game] && x.game !== cfg.game && x.game !== 'dive' && x.game !== 'golf');
     ul.innerHTML = (mine.map(row).join('') || `<li><small>${sea() ? 'No open parties right now. Create one and others can join you!' : `No open ${esc(GAMES[cfg.game][0])} lobbies yet. Start one!`}</small></li>`)
       + (rest.length ? '<li class="gh">OTHER GAMES</li>' + rest.map(row).join('') : '');
-    ul.querySelectorAll('button').forEach(b => b.onclick = () => has(b.dataset.g) ? join(b.dataset.c) : (saveNick(), location.href = url(b.dataset.c, b.dataset.g)));
+    ul.querySelectorAll('button').forEach(b => b.onclick = () => has(b.dataset.g) ? join(b.dataset.c) : saveNick() && (location.href = url(b.dataset.c, b.dataset.g)));
   }
-  const saveNick = keep => { const i = $$('pn'), v = i && i.value.trim().slice(0, 14); if (i && (v || !keep)) put('dc-nick', v || 'Diver') };
+  // names everyone can see: names.js knows what isn't allowed (the server checks again). false: ask for another name first
+  let rude = () => false; import('./names.js?v=1').then(m => { rude = m.rudeName }).catch(() => {});
+  const saveNick = keep => { const i = $$('pn'), v = i && i.value.trim().slice(0, 14); if (!i) return true; if (v && rude(v)) { if (keep) return true; const m = $$('pmsg'); if (m) m.textContent = "That name isn't allowed. Pick another one."; i.focus(); i.select(); return false } if (v || !keep) put('dc-nick', v || 'Diver'); return true };
   const make = pub => { wantPub = pub; join(newCode(), true) };
   function close() { want = null; tipOff(); solo = false; clearInterval(poll); st = null; shown = ''; mode(''); box.innerHTML = ''; history.replaceState(null, '', location.pathname); cfg.home() }
 
   // ---- connection ----
   function join(c, create) {
-    saveNick(); clearInterval(poll); code = c; offered.add(c); invOff(); leaving = false; tries = 0; lastPhase = ''; shown = 'wait'; mode('full');
+    if (!saveNick()) return; clearInterval(poll); code = c; offered.add(c); invOff(); leaving = false; tries = 0; lastPhase = ''; shown = 'wait'; mode('full');
     box.innerHTML = `<div class="pb">${badge(cfg.game)}<h2>Connecting…</h2><div class="wait"><i></i></div><p id="pwhy" role="status">Finding the ${word(cfg.game)}</p><button id="px" class="alt">CANCEL</button></div>`;
     $$('px').onclick = leave;
     setTimeout(() => { if (shown === 'wait' && !tries && $$('pwhy')) $$('pwhy').textContent = "Your connection is slow, but it's still trying." }, 5000);

@@ -1,5 +1,5 @@
 // Island Hopper's looks: the jeep, every prop, the ground, the sea and the sky. All of it is made here from simple shapes, so there are no model files to download.
-import { height, GRASS, SAND, ROAD, ROCK, ICE, MUD, STEP, BOXES } from './hopper-core.js?v=3';
+import { height, ribbon, GRASS, SAND, ROAD, ROCK, ICE, MUD, STEP, BOXES } from './hopper-core.js?v=4';
 
 // the look: turquoise sea, soft plains, and steep ground in one deep colour, so every ridge and crater reads from far away
 export const LOOK = {
@@ -132,11 +132,15 @@ export function makeArt(THREE, lite) {
   }
   // the map from above, lit from the top left, as on the menu and in the corner while driving
   function* picture(M, T, w) {
-    // land only, without the empty sea around it; a tall map is turned on its side, so the picture is always filled
-    const { NX, NZ, H, IN } = M, L = LOOK[M.biome], hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), h = Math.round(w * .7); let a0 = NX, a1 = 0, b0 = NZ, b1 = 0; for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) if (H[j * NX + i] > 0) { if (i < a0) a0 = i; if (i > a1) a1 = i; if (j < b0) b0 = j; if (j > b1) b1 = j } yield;
-    const turn = b1 - b0 > a1 - a0, wide = turn ? b1 - b0 : a1 - a0, tall = turn ? a1 - a0 : b1 - b0, S = Math.min(w * .92 / wide, h * .9 / tall), ca = (a0 + a1) / 2, cb = (b0 + b1) / 2, at = (x, z) => { const i = (x - M.x0) / STEP - ca, j = (z - M.z0) / STEP - cb; return turn ? [w / 2 + j * S, h / 2 - i * S] : [w / 2 + i * S, h / 2 + j * S] };
+    // land only, without the empty sea around it
+    const { NX, NZ, H, IN } = M, L = LOOK[M.biome], hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), h = w; let a0 = NX, a1 = 0, b0 = NZ, b1 = 0; for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) if (H[j * NX + i] > 0) { if (i < a0) a0 = i; if (i > a1) a1 = i; if (j < b0) b0 = j; if (j > b1) b1 = j } yield;
+    const turn = false, wide = turn ? b1 - b0 : a1 - a0, tall = turn ? a1 - a0 : b1 - b0, S = Math.min(w * .92 / wide, h * .9 / tall), ca = (a0 + a1) / 2, cb = (b0 + b1) / 2, at = (x, z) => { const i = (x - M.x0) / STEP - ca, j = (z - M.z0) / STEP - cb; return turn ? [w / 2 + j * S, h / 2 - i * S] : [w / 2 + i * S, h / 2 + j * S] };
     const cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.width = w; cv.height = h; const im = g.createImageData(w, h), D = im.data, deep = hex(L.sea[0]), shal = hex(L.sea[1]), G = new Uint8Array(256).map((_, i) => Math.pow(i / 255, 1 / 2.2) * 255), lx = -.5, ly = .74, lz = turn ? .44 : -.44, SS = Math.max(1, Math.min(3, Math.ceil(1 / S))), col = [0, 0, 0];
+    const lit = k => Math.max(.42, .3 + 1.02 * (T.Q[k * 3] * lx + T.Q[k * 3 + 1] * ly + T.Q[k * 3 + 2] * lz));
     for (let y = 0; y < h; y++) { for (let x = 0; x < w; x++) {
+      // a small map drawn big: blend the four nearest spots, with a clean line where the land ends
+      if (S > 1.3) { const X = (x + .5 - w / 2) / S + ca, Y = (y + .5 - h / 2) / S + cb, i = Math.floor(X), j = Math.floor(Y), u = X - i, v = Y - j; if (i >= 0 && j >= 0 && i < NX - 1 && j < NZ - 1) { let up = 0, W = 0, e = 0; const c = [0, 0, 0]; for (let n = 0; n < 4; n++) { const k = (j + (n >> 1)) * NX + i + (n & 1), f = (n & 1 ? u : 1 - u) * (n >> 1 ? v : 1 - v); up += f * Math.max(-3, Math.min(3, H[k])); e += f * Math.max(0, Math.min(1, (IN[k] + 9) / 9)); if (H[k] > 0) { const l = lit(k); W += f; for (let q = 0; q < 3; q++) c[q] += f * Math.min(255, G[T.C[k * 3 + q]] * l) } }
+        const o = (y * w + x) * 4, m = 1 - .2 * Math.min(1, Math.hypot(x / w - .5, y / h - .5) * 1.5), t = .5 + .5 * e * e; for (let q = 0; q < 3; q++) D[o + q] = up > 0 && W ? c[q] / W : (deep[q] + (shal[q] - deep[q]) * t) * m; D[o + 3] = 255; continue } }
       const o = (y * w + x) * 4; col[0] = col[1] = col[2] = 0; D[o + 3] = 255;
       for (let u = 0; u < SS; u++) for (let v = 0; v < SS; v++) { const X = (x + (u + .5) / SS - w / 2) / S, Y = (y + (v + .5) / SS - h / 2) / S, i = Math.round((turn ? -Y : X) + ca), j = Math.round((turn ? X : Y) + cb), in_ = i >= 0 && j >= 0 && i < NX && j < NZ, k = j * NX + i;
         if (in_ && H[k] > 0) { const li = Math.max(.42, .3 + 1.02 * (T.Q[k * 3] * lx + T.Q[k * 3 + 1] * ly + T.Q[k * 3 + 2] * lz)); for (let q = 0; q < 3; q++) col[q] += Math.min(255, G[T.C[k * 3 + q]] * li) }
@@ -162,10 +166,8 @@ export function makeArt(THREE, lite) {
       g.computeBoundingSphere(); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.userData.land = true; scene.add(m); yield;
     } }
     // the road: a smooth ribbon laid over the ground, with two lighter wheel tracks
-    const rc = c(L.road), lt = rc.map(v => Math.min(1, v * 1.14)), dk = rc.map(v => v * .8), W = [-4.7, -4.2, -2.5, -1.2, 1.2, 2.5, 4.2, 4.7], C = [dk, rc, lt, rc, lt, rc, dk];
-    pos = []; col = [];
-    for (const { path, land, own } of M.routes) { const n = path.length, edge = i => { const p = path[Math.max(0, i - 2)], q = path[Math.min(n - 1, i + 2)], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, nx = -(q[1] - p[1]) / l, nz = (q[0] - p[0]) / l; return W.map(w => { const x = path[i][0] + nx * w, z = path[i][1] + nz * w; return [x, height(M, x, z) + .13, z] }) };
-      let last = null; for (let i = 0; i < n; i++) { if (i % 80 === 79) yield; const e = land[i] && (own[i] || own[Math.min(n - 1, i + 3)] || own[Math.max(0, i - 3)]) ? edge(i) : null; if (e && last) for (let k = 0; k < 7; k++) { const a = last[k], b = last[k + 1], d = e[k], f = e[k + 1]; if (Math.min(a[1], b[1], d[1], f[1]) < .4) continue; pos.push(...a, ...b, ...d, ...b, ...f, ...d); for (let t = 0; t < 6; t++) col.push(...C[k]) } last = e } }
+    const rc = c(L.road), lt = rc.map(v => Math.min(1, v * 1.14)), dk = rc.map(v => v * .8), C = [dk, rc, lt, rc, lt, rc, dk];
+    pos = []; col = []; yield* ribbon(M, (a, b, d, f, k) => { pos.push(...a, ...b, ...d, ...b, ...f, ...d); for (let t = 0; t < 6; t++) col.push(...C[k]) });
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(col), 3)); g.computeVertexNormals(); const N = g.attributes.normal; for (let i = 0; i < N.count; i++) if (N.getY(i) < 0) N.setXYZ(i, -N.getX(i), -N.getY(i), -N.getZ(i));
     const road = new THREE.Mesh(g, matte({ side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); road.receiveShadow = true; scene.add(road); yield;
   }

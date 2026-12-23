@@ -38,7 +38,7 @@ addEventListener('DOMContentLoaded',()=>setTimeout(()=>{t.forEach(clearTimeout);
 <div id="scrim"></div>
 <nav id="side" aria-label="Games"><button type="button" id="close" aria-label="Close menu">&times;</button><h3><img id="menuocto" class="octo" alt="" style="--s:2">GAMES</h3>
 <a href="./">All games</a><a href="infinitian.html">Infinitian</a><a href="geo.html">Geo Dive</a><a href="wordle.html">Infinite Wordle</a><a href="erk-phone.html">Erk-Phone</a><a href="plot.html">Draw the Plot</a><a href="arch-strike.html" aria-current="page">Arch Strike</a><a href="hopper.html">Island Hopper</a><a href="minecrafinian.html">Minecrafinian</a><a href="cheminian.html">Cheminian</a><a href="aerospacian.html">Aerospacian</a><a href="englinian.html">Englinian</a><button type="button" id="blank" class="blankbtn">Open in about:blank</button></nav>
-<script src="lobby.js?v=12184"></script>
+<script src="lobby.js?v=12185"></script>
 <script>
 // ---------- Inky (menu picture and tab icon) ----------
 const HEAD=['....oooooo....','..oolloooooo..','.oollooooooooo','.oooooooooooo.','oowwooooowwooo','oowkooooowkooo','oowwooooowwooo','ooooommmooooo.','.oooooooooooo.','..oooooooooo..'];
@@ -134,6 +134,7 @@ window.ARCH_STRIKE_CONFIG={api:AS_API,transport:(room,onMsg)=>new Promise((ok,no
 #as-root .as-buff{position:absolute;left:18px;bottom:96px;font-size:12px;color:#ffb347;text-shadow:0 1px 3px #000;letter-spacing:2px}
 </style>
 <script type="module">
+import { rudeName } from './names.js?v=1';
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
 (() => {
@@ -141,7 +142,8 @@ const root = document.getElementById('as-root');
 const CONFIG = window.ARCH_STRIKE_CONFIG || {};
 const V3 = THREE.Vector3;
 const store = k => { try { return JSON.parse(localStorage.getItem(k)) } catch { return null } };
-const nick = () => String(store('dc-nick') || 'Tanker').slice(0, 16);
+const okName = (s, plain) => { const n = String(s || '').slice(0, 16); return n && !rudeName(n) ? n : plain };   // names other people see
+const nick = () => okName(store('dc-nick'), 'Tanker');
 const oid = () => String(store('dc-oid') || '');
 
 /* ---------------- DOM ---------------- */
@@ -673,7 +675,7 @@ async function quickMatch() {
   await startOnline(j.code, { quick: true, waiting: !!j.waiting });
 }
 function peerFound(m) {
-  G.peer = m.id; G.peerName = String(m.n || '').slice(0, 16); G.slot = G.id < m.id ? 0 : 1;
+  G.peer = m.id; G.peerName = okName(m.n, ''); G.slot = G.id < m.id ? 0 : 1;
   if (G.quick && G.waiting) { quickAsk({ cancel: true }).catch(() => {}); G.waiting = false; }
 }
 

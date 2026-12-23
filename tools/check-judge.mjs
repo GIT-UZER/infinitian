@@ -5,6 +5,8 @@ import worker, { AnswerBook } from '../worker.js';
 let bad = 0; const ok = (c, w) => { console.log(c ? 'ok  ' : 'FAIL', w); if (!c) bad++ };
 const db = new DatabaseSync(':memory:');
 const sql = { exec(q, ...a) { const st = db.prepare(q), rows = /^\s*(select)/i.test(q) ? st.all(...a) : (st.run(...a), []); return { toArray: () => rows, one: () => rows[0], [Symbol.iterator]: () => rows[Symbol.iterator]() } } };
+const clock = Date.now, at = (h, m = 30, d = 0) => { const x = new Date(clock()); x.setUTCHours(h, m, 0, 0); const o = +x + d * 86400e3 - clock(); Date.now = () => clock() + o };
+at(13);   // a pretend time of day, so the results don't depend on when this is run
 let alarm = null; const state = { storage: { sql, getAlarm: async () => alarm, setAlarm: async t => { alarm = t } } };
 let asked = [], wiki = 'ok', site = 'down';
 const env = { ALLOWED_ORIGIN: 'https://x', KV: { get: async k => k === 'approved' ? JSON.stringify({ 'A shark': [{ n: 'Atlantic Ocean=Atlantic', p: 80 }, { n: 'Mud shark', p: 80 }], 'Something that can float on water': [{ n: "Somebody's body", p: 90 }] }) : null },
@@ -47,7 +49,20 @@ asked = []; { const r = await check('A tree', 'zorbly wood'); ok(asked.length ==
 // the catch-up check
 asked = [];
 for (const [c, a] of [['A tree', 'oak'], ['A tree', 'flumph wood']]) await book.fetch(new Request('https://w/', { method: 'POST', body: JSON.stringify({ op: 'miss', k: `k:${c}|${a}`, c, a }) }));
-await book.alarm();
+at(13); await book.alarm();
+ok(!asked.length && new Date(alarm).getUTCHours() === 22, 'catch-up waits for the last hours before the free allowance starts over');
+at(22); await book.alarm();
 ok(asked.length === 1 && asked[0].answer === 'flumph wood', 'catch-up: the engine settles what it can, the AI gets the rest');
 { const s = await (await worker.fetch(new Request('https://w/judge-stats'), env)).json(); ok(s.engine === 6 && s.waiting === 0, `judge-stats counts what the engine settled (${JSON.stringify(s)})`) }
+// slow and used-up AI (the clock is moved on, so each part starts with every service rested)
+const run = env.AI.run, stats = async () => (await worker.fetch(new Request('https://w/judge-stats?day=' + new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(Date.now()))), env)).json();
+const try1 = async a => (await worker.fetch(new Request('https://w/check', { method: 'POST', headers: { origin: 'https://x' }, body: JSON.stringify({ c: 'A tree', a, u: 'testplayer2' }) }), env)).status;
+at(13, 0, 2); let models = [];
+env.AI.run = (m, o) => { models.push(m); return /gemma/.test(m) ? new Promise(() => {}) : run(m, o) };
+ok(await try1('snozz wood') === 200 && models.length === 2, 'a slow first model: the second one judges in time');
+at(13, 1, 2); models = []; await try1('snizz wood'); ok(/gemma/.test(models[0]), 'a slow model is tried again a minute later');
+at(13, 5, 2); env.AI.run = async () => { throw new Error('4006: you have used up your daily free allocation') };
+ok(await try1('snuzz wood') === 503 && (await stats()).whyMissed.allowance === 1, 'judge-stats says the allowance ran out');
+at(23, 0, 2); models = []; env.AI.run = (m, o) => { models.push(m); return run(m, o) }; await try1('snazz wood'); ok(!models.length, 'a used-up allowance is left alone until it starts over');
+at(0, 1, 3); ok(await try1('snezz wood') === 200 && models.length === 1, 'and used again right after');
 console.log(bad ? bad + ' problems' : 'All good'); process.exit(bad ? 1 : 0);
