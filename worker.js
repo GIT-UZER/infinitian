@@ -458,7 +458,7 @@ async function daily(req, env, cors) {
   // a whole school can share one address, so this limit is generous
   const who = 'd' + await sha((req.headers.get('cf-connecting-ip') || '?') + (env.SALT || ''));
   const now = Date.now(), recent = (hits.get(who) || []).filter(t => now - t < 3600e3);
-  if (recent.length >= 200) return done(429);
+  if (recent.length >= 1000) return done(429);
   hits.set(who, [...recent, now]);
   if (hits.size > 5000) hits.clear();
 
@@ -496,7 +496,7 @@ async function hopper(req, url, env, cors) {
   if (req.method !== 'POST' || url.pathname !== '/hopper') return done(405);
   if (env.ALLOWED_ORIGIN && req.headers.get('origin') !== env.ALLOWED_ORIGIN) return done(403);
   const who = 'h' + await sha((req.headers.get('cf-connecting-ip') || '?') + (env.SALT || '')), recent = (hits.get(who) || []).filter(t => now - t < 3600e3);
-  if (recent.length >= 400) return done(429);   // a whole school can share one address
+  if (recent.length >= 1500) return done(429);   // a whole school can share one address
   hits.set(who, [...recent, now]); if (hits.size > 5000) hits.clear();
   let b; try { const t = await req.text(); if (t.length > 60000) return done(413); b = JSON.parse(t) } catch { return done(400) }
   const { day, id, t, g } = b || {};
@@ -644,8 +644,8 @@ export class HopperBoard {
     if (m.op === 'ghost') return Response.json(this.sql.exec('SELECT name, t, g FROM runs WHERE n = ?', m.n).toArray()[0] || null);
     const old = this.sql.exec('SELECT n, name, t FROM runs WHERE id = ?', m.id).toArray()[0]; this.all();
     if (!old) {
-      // one address can add at most 60 players a day (a school), so made-up players can't flood the board
-      if ((this.sql.exec('SELECT n FROM ips WHERE ip = ?', m.ip).toArray()[0]?.n || 0) >= (m.keep ? 200 : 60)) return new Response(null, { status: 429 });
+      // one address can add at most 500 players a day (a school), so made-up players can't flood the board
+      if ((this.sql.exec('SELECT n FROM ips WHERE ip = ?', m.ip).toArray()[0]?.n || 0) >= 500) return new Response(null, { status: 429 });
       this.sql.exec('INSERT INTO runs (id, name, t, g) VALUES (?, ?, ?, ?)', m.id, m.name, m.t, m.g);
       this.sql.exec('INSERT INTO ips (ip, n) VALUES (?, 1) ON CONFLICT(ip) DO UPDATE SET n = n + 1', m.ip);
       this.keep(m.id, m.name, m.t, this.sql.exec('SELECT n FROM runs WHERE id = ?', m.id).one().n);
@@ -676,18 +676,18 @@ export class DailyBoard {
   }
   async fetch(req) {
     const { id, total, ip } = await req.json();
-    // one address can add at most 25 players a day (a family or a class), so made-up players can't flood the board
+    // one address can add at most 500 players a day (a whole school shares one), so made-up players can't flood the board. After that you still see how you compare, but aren't counted
     const isNew = !this.sql.exec('SELECT 1 FROM scores WHERE id = ?', id).toArray().length;
-    if (isNew) {
-      const used = ip ? this.sql.exec('SELECT n FROM ips WHERE ip = ?', ip).toArray()[0]?.n || 0 : 0;
-      if (used >= 25) return Response.json(null, { status: 429 });
+    const full = isNew && ip && (this.sql.exec('SELECT n FROM ips WHERE ip = ?', ip).toArray()[0]?.n || 0) >= 500;
+    if (isNew && !full) {
       this.sql.exec('INSERT INTO scores (id, total) VALUES (?, ?)', id, total);
       if (ip) this.sql.exec('INSERT INTO ips (ip, n) VALUES (?, 1) ON CONFLICT(ip) DO UPDATE SET n = n + 1', ip);
     }
     if (!(await this.state.storage.getAlarm())) await this.state.storage.setAlarm(Date.now() + 4 * 86400e3);
-    const mine = this.sql.exec('SELECT total FROM scores WHERE id = ?', id).one().total;
+    const mine = full ? total : this.sql.exec('SELECT total FROM scores WHERE id = ?', id).one().total;
     const hist = Array(71).fill(0); // how many players scored 0-9, 10-19, ... 700
     let n = 0, below = 0;
+    if (full) { hist[Math.min(70, Math.floor(total / 10))]++; n++ }
     for (const r of this.sql.exec('SELECT total, COUNT(*) AS c FROM scores GROUP BY total')) {
       hist[Math.min(70, Math.floor(r.total / 10))] += r.c; n += r.c;
       if (r.total < mine) below += r.c;
