@@ -8,7 +8,8 @@ id = "55aa4604819341278a76b7e4569f7d23"
 
 [vars]
 # Sites that may use the servers: the main one first, then copies (forks) of it, separated by commas. Only the start of the address, with no / at the end.
-ALLOWED_ORIGIN = "https://logdegret.github.io, https://git-uzer.github.io"
+# https://*.github.io lets in every fork's GitHub site by itself. Take it out to go back to a list of names.
+ALLOWED_ORIGIN = "https://logdegret.github.io, https://*.github.io"
 # "openrouter/free" = OpenRouter picks a random free model each call. Or set one, e.g. "some-model:free".
 MODEL = "openrouter/free"
 # "off" = never use services that can bill you (Gemini); only OpenRouter's free models judge answers. "on" to allow them again (up to WEEKLY_BUDGET).

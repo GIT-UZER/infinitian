@@ -63,7 +63,7 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     // ALLOWED_ORIGIN lists the sites that may use these servers. From here on it's the one that's asking (or the main site, which then refuses the others)
-    if (env.ALLOWED_ORIGIN) { const sites = env.ALLOWED_ORIGIN.split(/[\s,]+/).filter(Boolean), from = req.headers.get('origin'); env = { ...env, ALLOWED_ORIGIN: sites.includes(from) ? from : sites[0] } }
+    if (env.ALLOWED_ORIGIN) { const sites = env.ALLOWED_ORIGIN.split(/[\s,]+/).filter(Boolean), from = req.headers.get('origin'); env = { ...env, ALLOWED_ORIGIN: sites.includes(from) || (sites.includes('https://*.github.io') && /^https:\/\/[a-z0-9-]+\.github\.io$/.test(from || '')) ? from : sites[0] } }
     const cors = {
       vary: 'origin',
       'access-control-allow-origin': env.ALLOWED_ORIGIN || '*',
