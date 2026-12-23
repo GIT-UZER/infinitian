@@ -1,7 +1,7 @@
 // Island Hopper: the game itself. Map and car: hopper-core.js. Looks: hopper-art.js.
 // Three ways to play: the daily map (with a leaderboard), any numbered map, and races against friends in a party (lobby.js).
-import * as C from './hopper-core.js?v=5';
-import { makeArt, LOOK } from './hopper-art.js?v=5';
+import * as C from './hopper-core.js?v=6';
+import { makeArt, LOOK } from './hopper-art.js?v=6';
 import { rudeName } from './names.js?v=1';
 import * as Club from './club.js?v=2';
 const $ = id => document.getElementById(id), get = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} };
@@ -65,23 +65,23 @@ async function main() {
   for (const o of [jeep, blob, bits, pop1, wind]) keep(o);
 
   // ---------- a map: built in small steps, so a slow computer never freezes ----------
-  let warm = null, P, M, L, scene = null, sky, sea, sun, beam, mills = [], sets = [], land = [], DUST = [], pic = null, mode = 'daily', spec = null, key = '', jobs = 0, building = false, day = LOCAL && q.get('day') || nyDay(), level = 'n', parP = null, best = null, race = null, raceSoon = false;
-  const SMALL = new Set(['grass', 'flowers', 'lavender', 'mushroom', 'pebbles', 'bones', 'stump', 'leaves', 'fern', 'shell', 'reeds', 'bush']), BIG = new Set(['barn', 'mill', 'light', 'tower', 'house0', 'house1', 'house2', 'house3', 'boat', 'searock']), CELL = 20;
+  let warm = null, lavas = null, P, M, L, scene = null, sky, sea, sun, beam, mills = [], sets = [], land = [], DUST = [], pic = null, mode = 'daily', spec = null, key = '', jobs = 0, building = false, day = LOCAL && q.get('day') || nyDay(), level = 'n', parP = null, best = null, race = null, raceSoon = false;
+  const SMALL = new Set(['grass', 'flowers', 'lavender', 'mushroom', 'pebbles', 'bones', 'stump', 'leaves', 'fern', 'shell', 'reeds', 'bush', 'shard']), BIG = new Set(['wall', 'bastion', 'post', 'arch', 'keep', 'pyramid', 'obelisk', 'giant', 'barn', 'mill', 'light', 'tower', 'house0', 'house1', 'house2', 'house3', 'boat', 'searock']), CELL = 20;
   async function world(sp) {
     const job = ++jobs, name = sp.level === 'p' ? 'Building the next map…' : 'Building the islands…'; building = true; playing = false; race = null; keys.clear(); busy(name); $('hpic').classList.add('wait');
     let t0 = performance.now(); const rest = async () => { if (performance.now() - t0 > 9) { await tick(); if (job !== jobs) throw STOP; t0 = performance.now() } }, run = async g => { let r; do { r = g.next(); await rest() } while (!r.done); return r.value };
-    const B = sp.v === 3 ? await old() : C, p = sp.d ? C.custom(sp.d) : sp.level ? B.plan(sp.no, 0, sp.level) : C.plan(sp.day, C.dayInfo(sp.day).variant), l = LOOK[p.biome]; if (job !== jobs) throw STOP;
+    const B = sp.v === 3 ? await old() : C, p = sp.d ? C.custom(sp.d) : sp.level ? (B === C ? C.numbered(sp.level, sp.no, sp.w) : B.plan(sp.no, 0, sp.level)) : C.daily(sp.day), l = LOOK[p.biome]; if (job !== jobs) throw STOP;
     const m = await run(B.build(p)), T = await run(art.tones(m)), pc = await run(art.picture(m, T, LITE ? 400 : 640)); preview(m, pc); busy('Painting the islands…');
     const sc = new THREE.Scene(); sc.fog = new THREE.Fog(l.fog, 140, LITE ? 620 : 1250); sc.background = new THREE.Color(l.fog); sc.add(new THREE.HemisphereLight('#cfe2f5', l.g[0], 1.4)); const sn = new THREE.DirectionalLight(l.sun, 3.2); sc.add(sn, sn.target);
     if (!LITE) { sn.castShadow = shadows; sn.shadow.mapSize.set(2048, 2048); Object.assign(sn.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 1, far: 220 }); sn.shadow.bias = -.0008; sn.shadow.normalBias = .12 }
-    const sk = art.sky(m), se = art.sea(m, LITE), st = [], by = {}, shapes = art.props(p.biome); sc.add(sk, se); await rest(); await run(art.ground(m, sc, matte, T));
+    const sk = art.sky(m), se = art.sea(m, LITE), st = [], by = {}, themes = m.themes || [p.biome], shapes = themes.map(w => art.props(w)), hot = m.themes && art.pools(m); sc.add(sk, se); if (hot) sc.add(hot); await rest(); await run(art.ground(m, sc, matte, T));
     // things on the ground: every kind is one shape drawn many times, and only those near you
-    for (const o of m.props) { const k = o.k === 'house' ? 'house' + (o.v * 4 | 0) : o.k; (by[k] ||= []).push(o) }
-    for (const k in by) {
-      const list = by[k], small = SMALL.has(k), big = BIG.has(k), cell = o => Math.floor(o.x / CELL) * 8192 + Math.floor(o.z / CELL); if (!big || LITE) list.sort((a, b) => cell(a) - cell(b));
+    for (const o of m.props) { const k = (o.k === 'house' ? 'house' + (o.v * 4 | 0) : o.k) + (o.b ? '|' + o.b : ''); (by[k] ||= []).push(o) }
+    for (const id in by) {
+      const [k, bi = 0] = id.split('|'), list = by[id], small = SMALL.has(k), big = BIG.has(k), cell = o => Math.floor(o.x / CELL) * 8192 + Math.floor(o.z / CELL); if (!big || LITE) list.sort((a, b) => cell(a) - cell(b));
       const n = list.length, mat = new Float32Array(n * 16), col = new Float32Array(n * 3), cells = [];
       for (let i = 0; i < n; i++) { const o = list[i]; if (i % 200 === 199) await rest(); m4.compose(v3.set(o.x, o.y - (small ? .03 : .1), o.z), o.tilt ? q4.setFromEuler(lean.set(o.tilt, o.yaw, 0, 'YXZ')) : q4.setFromAxisAngle(UP, o.yaw), s3.setScalar(o.s)).toArray(mat, i * 16); const b = .9 + o.v * .16; tint.setRGB(b * (p.biome === 'autumn' && k === 'oak' ? .95 + o.v * .2 : 1), b, b * .98); tint.toArray(col, i * 3); const c = cell(o); if (!cells.length || cells.at(-1).c !== c) cells.push({ c, x: (Math.floor(o.x / CELL) + .5) * CELL, z: (Math.floor(o.z / CELL) + .5) * CELL, i, n: 1 }); else cells.at(-1).n++ }
-      const im = new THREE.InstancedMesh(art.join(shapes[k]), matte, n); im.instanceMatrix.array.set(mat); im.instanceColor = new THREE.InstancedBufferAttribute(col.slice(), 3); im.frustumCulled = false; im.castShadow = shadows && !small; im.receiveShadow = shadows && big; sc.add(im);
+      const im = new THREE.InstancedMesh(art.join(shapes[bi][k]), matte, n); im.instanceMatrix.array.set(mat); im.instanceColor = new THREE.InstancedBufferAttribute(col.slice(), 3); im.frustumCulled = false; im.castShadow = shadows && !small; im.receiveShadow = shadows && big; sc.add(im);
       if (!big || LITE) { im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.instanceColor.setUsage(THREE.DynamicDrawUsage); st.push({ im, mat, col, cells, far: () => small ? range : big ? 520 : range * 2.6 }) }
       await rest();
     }
@@ -90,12 +90,12 @@ async function main() {
     const goal = put3(art.join([...art.gate('#ff6a4a', gb.w), ...art.checks(11, 5, .16)])); goal.position.set(m.goal.x, m.goal.y + .05, m.goal.z); goal.rotation.y = p.isl[p.main - 1].a;
     const bm = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 260, 16, 1, true), new THREE.MeshBasicMaterial({ color: '#fff3a0', transparent: true, opacity: .3, side: THREE.DoubleSide, depthWrite: false, fog: false })); bm.position.set(m.goal.x, m.goal.y + 128, m.goal.z); sc.add(bm);
     const ring = new THREE.Mesh(new THREE.RingGeometry(C.GOAL_R - .5, C.GOAL_R, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffe066', transparent: true, opacity: .9, depthWrite: false })); ring.position.set(m.goal.x, m.goal.y + .35, m.goal.z); sc.add(ring);
-    const ml = (by.mill || []).map(o => { const g = new THREE.Mesh(art.join(art.sails()), matte); g.position.set(o.x + Math.sin(o.yaw) * 2.2 * o.s, o.y + 7.4 * o.s, o.z + Math.cos(o.yaw) * 2.2 * o.s); g.rotation.set(0, o.yaw, 0, 'YXZ'); g.scale.setScalar(o.s); sc.add(g); return g });
+    const ml = [...(by.mill || []), ...(by['mill|1'] || [])].map(o => { const g = new THREE.Mesh(art.join(art.sails()), matte); g.position.set(o.x + Math.sin(o.yaw) * 2.2 * o.s, o.y + 7.4 * o.s, o.z + Math.cos(o.yaw) * 2.2 * o.s); g.rotation.set(0, o.yaw, 0, 'YXZ'); g.scale.setScalar(o.s); sc.add(g); return g });
     const clouds = new THREE.InstancedMesh(art.join(art.cloud()), new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: l.fog, emissiveIntensity: .5, transparent: true, opacity: .82, fog: false }), 22); { const rr = C.mulberry(p.seed); for (let i = 0; i < 22; i++) { const a = i / 22 * 6.283 + rr(), d = 420 + rr() * 700; clouds.setMatrixAt(i, m4.compose(v3.set(Math.cos(a) * d + m.goal.x / 2, 210 + rr() * 170, Math.sin(a) * d + m.goal.z / 2), q4.setFromAxisAngle(UP, rr() * 6), s3.set(1.6 + rr() * 2.6, .9 + rr(), 1.4 + rr() * 2))) } } clouds.frustumCulled = false; sc.add(clouds); await rest();
     // the old map goes, the new one takes its place
     for (const k of [...ghosts.keys()]) dropGhost(k); for (const o of others.values()) undo(o); others.clear(); if (scene) { const old = scene; for (const o of [jeep, blob, bits, pop1, wind, warm.g]) old.remove(o); old.traverse(o => { if (o.userData.keep) return; o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.material && !KEEP.has(o.material)) { o.material.uniforms?.map?.value?.dispose(); o.material.dispose() } if (o.isLight) o.shadow?.map?.dispose() }) }
-    P = p; M = m; L = l; scene = sc; sky = sk; sea = se; sun = sn; beam = bm; mills = ml; sets = st; pic = pc; land = LITE ? sc.children.filter(o => o.userData.land) : []; DUST = [L.g[0], L.sand[0], L.road, '#c9c4d2', '#e4f8ff', L.mud[0], '#d9b27c']; for (const t of PT) t.l = 0; sc.add(pop1, wind, jeep, blob, bits); document.body.dataset.biome = p.biome;
-    spec = sp; mode = sp.d ? 'made' : sp.level === 'p' ? 'party' : sp.level ? 'random' : 'daily'; key = (sp.level || '') + (sp.no ?? sp.day); car = C.newCar(M); prev = { ...car }; started = false; lx = 1e9; camYaw = P.yaw; snapCam = true; smallMap(); dataOf.clear();
+    P = p; M = m; L = l; scene = sc; sky = sk; sea = se; lavas = hot; sun = sn; beam = bm; mills = ml; sets = st; pic = pc; land = LITE ? sc.children.filter(o => o.userData.land) : []; DUST = [L.g[0], L.sand[0], L.road, '#c9c4d2', '#e4f8ff', L.mud[0], '#d9b27c']; for (const t of PT) t.l = 0; sc.add(pop1, wind, jeep, blob, bits); document.body.dataset.biome = p.biome;
+    spec = sp; mode = sp.d ? 'made' : sp.level === 'p' ? 'party' : sp.level ? 'random' : 'daily'; key = (sp.level || '') + (sp.no ?? sp.day) + (sp.w ? '-' + sp.w : ''); car = C.newCar(M); prev = { ...car }; started = false; lx = 1e9; camYaw = P.yaw; snapCam = true; smallMap(); dataOf.clear();
     // ready the card for the new shapes off to one side, where the browser can
     warm ||= twin('Inky', '#4fc3ff', .5); sc.add(warm.g); await tick();
     if (gl.compileAsync) await Promise.race([gl.compileAsync(sc, cam).catch(() => {}), new Promise(r => setTimeout(r, 4000))]); if (job !== jobs) throw STOP;
@@ -205,7 +205,7 @@ async function main() {
     wheels.forEach(({ h, w }, i) => { const y = -.8 + Math.min(.45, car.comp[i]); h.position.y += (y - h.position.y) * Math.min(1, dt * 30); const c = springs[i], top = -.02 + LEAN.y - Math.sin(LEAN.p) * WH[i][1] + Math.sin(LEAN.r) * WH[i][0] * .74; c.position.y = top; c.scale.y = Math.max(.2, top - h.position.y); if (i < 2) h.rotation.y = -car.steer * .5; w.rotation.x = -car.spin });
     const g = C.groundAt(M, pos.x, pos.y, pos.z), gy = Math.max(g.y, 0), up = pos.y - gy; blob.position.set(pos.x, gy + .1, pos.z); blob.quaternion.setFromUnitVectors(UP, v3.set(g.y < 0 ? 0 : g.nx, g.y < 0 ? 1 : g.ny, g.y < 0 ? 0 : g.nz)); blob.scale.setScalar(clamp(1.1 - up * .03, .5, 1.1)); blob.material.opacity = car.wet ? 0 : up > 1.8 || !shadows ? .4 : .12;
     moveGhosts(s === 'menu' ? (now / 1000 * C.TPS) % 7200 : car.t + (car.done || car.wet || !started ? 0 : acc * C.TPS)); moveOthers(now); moveBits(dt); const at = camera(dt); gather(at.x, at.z);
-    if (!still) { seaT += dt; for (const m of mills) m.rotation.z += dt * .8; beam.material.opacity = .24 + Math.sin(seaT * 2) * .08 } sea.material.uniforms.t.value = seaT; sea.material.uniforms.eye.value.copy(cam.position); sea.position.set(cam.position.x, 0, cam.position.z); sky.position.copy(cam.position);
+    if (!still) { seaT += dt; for (const m of mills) m.rotation.z += dt * .8; beam.material.opacity = .24 + Math.sin(seaT * 2) * .08 } sea.material.uniforms.t.value = seaT; if (lavas) lavas.material.uniforms.t.value = seaT; sea.material.uniforms.eye.value.copy(cam.position); sea.position.set(cam.position.x, 0, cam.position.z); sky.position.copy(cam.position);
     sun.target.position.copy(at); sun.position.copy(at).addScaledVector(SUN, 110); cam.updateMatrixWorld(); if (s === 'play') hud(now); hum(); gl.render(scene, cam);
   }
 
@@ -236,7 +236,7 @@ async function main() {
     const days = get('hop-streak', { n: 1 }).n; $('hestreak').textContent = `Try ${tries.n} · ${tries.wet} splash${tries.wet === 1 ? '' : 'es'}${daily ? ` · ${days} day${days === 1 ? '' : 's'} in a row` : ''}`; $('henew').hidden = daily; $('hshare').hidden = !!spec.draft; $('henew').textContent = spec.draft ? 'BACK TO THE EDITOR' : mode === 'made' ? 'MORE PLAYER MAPS' : 'NEW MAP';
     if (isBest && shared) { const k = key; try { await send(); if (k !== key) return; $('herank').textContent = rank ? placed() : '' } catch (e) { if (k !== key) return; $('herank').textContent = e.message === '429' ? 'Too many times sent from this network. Yours is saved on this computer.' : "Couldn't reach the leaderboard. Your time is saved and will be sent next time." } paint() }
   }
-  const SITE = 'https://logdegret.github.io/infinitian/hopper.html', code = sp => sp.d ? 'm-' + sp.code : sp.v === 3 ? (sp.level === 'x' ? 'x' : '') + sp.no : C.MAPS + sp.level + sp.no, link = () => mode === 'daily' || spec.draft ? SITE : `${SITE}?map=${code(spec)}`;   // links from before (v3) had no version in them
+  const SITE = 'https://logdegret.github.io/infinitian/hopper.html', code = sp => sp.d ? 'm-' + sp.code : sp.v === 3 ? (sp.level === 'x' ? 'x' : '') + sp.no : C.MAPS + sp.level + sp.no + (sp.w ? '-' + sp.w : ''), link = () => mode === 'daily' || spec.draft ? SITE : `${SITE}?map=${code(spec)}`;   // links from before (v3) had no version in them
   const copy = async (b, text, was) => { try { await navigator.clipboard.writeText(text); b.textContent = 'COPIED!' } catch { prompt('Copy this:', text) } setTimeout(() => { b.textContent = was }, 1600) };
   $('hshare').onclick = () => { const w = Math.min(8, tries.wet); copy($('hshare'), `Island Hopper ${mode === 'daily' ? day.slice(5).replace('-', '/') : spec.d ? spec.title : 'map ' + spec.no}\n🚙${'💦'.repeat(w)}${tries.wet > w ? '…' : ''}🏁 ${clock(best.t)}${boardOf() && rank ? `\n🏆 #${rank} of ${board.count}` : ''}\n${link()}`, 'SHARE') };
   const nick = $('hname'); nick.value = get('dc-nick', ''); nick.onchange = () => { const v = nick.value.trim().slice(0, 14), no = rudeName(v); $('hnnote').textContent = no ? "That name isn't allowed. Pick another one." : ''; if (no) { nick.select(); return } if (v) put('dc-nick', v); if (best) send().then(paint, () => {}) };
@@ -246,14 +246,15 @@ async function main() {
 
   // ---------- daily and random ----------
   const quiet = f => f.catch(e => { if (e !== STOP) { console.error(e); fail("The map didn't load. Try again.") } });
-  const NAMES = { e: 'Easy', n: 'Normal', h: 'Hard', x: 'Extreme' }, SHADE = { e: '#2f8a63', n: '#8d9384', h: '#efae48', x: '#ee5a41' }; let maker = C.MAPS, want = null, made = null;
+  const NAMES = { e: 'Easy', n: 'Normal', h: 'Hard', x: 'Extreme' }, SHADE = { e: '#2f8a63', n: '#8d9384', h: '#efae48', x: '#ee5a41' }; let maker = C.MAPS, want = null, made = null, where = get('hop-world', 'any');
   const old = () => made ? Promise.resolve(made) : import('./hopper-core3.js?v=1').then(m => made = m);
   const meter = v => { $('hsc').style.setProperty('--v', v); $('hsc').dataset.b = v < 39 ? 0 : v < 75 ? 1 : 2; $('hscv').style.left = clamp(v, 11, 88) + '%'; $('hscv').textContent = v };
-  const same = (a, b) => a.level === b.level && a.no === b.no && (a.v || C.MAPS) === (b.v || C.MAPS), kept = () => get('hop-saved', []).filter(m => NAMES[m.level] && Number.isInteger(m.no)).slice(0, 12);
+  const same = (a, b) => a.level === b.level && a.no === b.no && (a.w || '') === (b.w || '') && (a.v || C.MAPS) === (b.v || C.MAPS), kept = () => get('hop-saved', []).filter(m => NAMES[m.level] && Number.isInteger(m.no)).slice(0, 12);
   function settings() {   // the map settings show the map you're looking at
     $('hlv').style.setProperty('--lv', SHADE[level]); $('hlv').children[1].textContent = NAMES[level]; for (const b of document.querySelectorAll('#hdif button')) { b.setAttribute('aria-checked', b.dataset.lv === level); b.disabled = maker === 3 && !'nx'.includes(b.dataset.lv) } $('hver').value = maker;
     const s = spec?.level && M?.score; $('hscore').disabled = maker === 3; $('hsc').style.opacity = maker === 3 ? .35 : 1; if (s && !building) { $('hscore').value = s; meter(s) } $('hany').hidden = want === null || maker === 3;
-    const l = kept(); $('hsave').setAttribute('aria-pressed', !!spec?.level && l.some(m => same(m, spec))); $('hsaved').innerHTML = l.map((m, i) => `<button type="button" class="num" data-i="${i}" style="--lv:${SHADE[m.level]}"><i></i>${m.no}</button>`).join(''); for (const b of $('hsaved').children) b.onclick = () => { const m = l[b.dataset.i]; maker = m.v || C.MAPS; random(m.no, m.level, true) };
+    const l = kept(); $('hsave').setAttribute('aria-pressed', !!spec?.level && l.some(m => same(m, spec))); $('hsaved').innerHTML = l.map((m, i) => `<button type="button" class="num" data-i="${i}" style="--lv:${SHADE[m.level]}"><i></i>${m.no}</button>`).join(''); for (const b of $('hsaved').children) b.onclick = () => { const m = l[b.dataset.i]; maker = m.v || C.MAPS; random(m.no, m.level, true, m.w) };
+    $('hworld').value = where; $('hworld').disabled = maker === 3;
   }
   const pop = on => { $('hset').hidden = !on; $('hlv').setAttribute('aria-expanded', on) }, board_ = on => { $('hmain').hidden = on; $('hlbv').hidden = !on; $('hplv').hidden = true };
   async function open(sp) {
@@ -262,16 +263,17 @@ async function main() {
     try { if (!/lobby=/.test(location.search) && !LOCAL) history.replaceState(null, '', sp.draft ? '?draft=' + sp.draft.id : rnd || made ? `?map=${code(sp)}` : location.pathname) } catch {}
     await world(sp); if (rnd) settings(); best = saved(); board = null; rank = 0; tries = tab === 'daily' && get('hop-tries', null)?.day === day ? get('hop-tries') : { day, n: 0, wet: 0 }; pick.clear(); pick.add('me'); if (best) { dataOf.set('me', un64(best.g)); wake('me', 'Your best') } next(); paint(); if (boardOf()) await load();
   }
-  const daily = () => quiet(open({ day })), random = (no, lv = level, free = false) => quiet(open({ level: lv, no, free, ...(maker === 3 ? { v: 3 } : {}) }));
-  const fresh = () => quiet((async () => { let no; for (let i = 0; i < 4; i++) { const x = Math.random(); if (maker === 3) { if (!'nx'.includes(level)) level = 'n'; no = (await old()).anyMap(level, x) } else no = want === null ? C.anyMap(level, x) : C.mapLike(level, want, x); if (no !== spec?.no) break } await random(no) })());
-  const typed = () => { const v = $('hno').value.replace(/\D/g, '').slice(0, 9); if (v && +v !== spec?.no) random(+v, level, true); else if (spec?.level) $('hno').value = spec.no };
+  const daily = () => quiet(open({ day })), random = (no, lv = level, free = false, w = '') => quiet(open({ level: lv, no, free, ...(w && maker !== 3 ? { w } : {}), ...(maker === 3 ? { v: 3 } : {}) }));
+  const fresh = () => quiet((async () => { let no, w; for (let i = 0; i < 4; i++) { const x = Math.random(); if (maker === 3) { if (!'nx'.includes(level)) level = 'n'; no = (await old()).anyMap(level, x) } else { w = where === 'any' ? C.anyWorld(Math.random()) : where === 'old' ? '' : where; const pool = level + (w && '-' + w); no = want === null ? C.anyMap(pool, x) : C.mapLike(pool, want, x) } if (no !== spec?.no) break } await random(no, level, false, w) })());
+  const typed = () => { const v = $('hno').value.replace(/\D/g, '').slice(0, 9); if (v && +v !== spec?.no) random(+v, level, true, spec?.w); else if (spec?.level) $('hno').value = spec.no };
   $('hnew').onclick = fresh; $('henew').onclick = () => spec.draft ? edit() : mode === 'made' ? (menu(), players()) : fresh(); $('hno').onchange = typed; $('hno').onkeydown = e => { if (e.key === 'Enter') $('hno').blur() }; $('hlink').onclick = () => copy($('hlink'), link(), 'COPY MAP LINK');
   $('hlv').onclick = () => pop($('hset').hidden); $('hmenu').addEventListener('pointerdown', e => { if (!$('hset').hidden && !e.target.closest('#hset,#hlv')) pop(false) }); $('hset').addEventListener('keydown', e => { if (e.key === 'Escape') { pop(false); $('hlv').focus() } });
   for (const b of document.querySelectorAll('#hdif button')) b.onclick = () => { if (level !== b.dataset.lv) { level = b.dataset.lv; settings(); fresh() } };
   $('hdif').onkeydown = e => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); const l = [...$('hdif').children].filter(b => !b.disabled), b = l[clamp(l.findIndex(b => b.dataset.lv === level) + d, 0, l.length - 1)]; b.focus(); b.click() };
   $('hscore').oninput = () => meter(+$('hscore').value); $('hscore').onchange = () => { want = +$('hscore').value; settings(); fresh() }; $('hany').onclick = () => { want = null; settings() };
+  $('hworld').onchange = () => { where = $('hworld').value; put('hop-world', where); fresh() };
   $('hver').onchange = () => { maker = +$('hver').value; if (maker === 3 && !'nx'.includes(level)) level = 'n'; settings(); fresh() };
-  $('hsave').onclick = () => { if (!spec?.level || building) return; const l = kept(), m = { level: spec.level, no: spec.no, ...(spec.v ? { v: spec.v } : {}) }; put('hop-saved', l.some(x => same(x, m)) ? l.filter(x => !same(x, m)) : [m, ...l].slice(0, 12)); settings() };
+  $('hsave').onclick = () => { if (!spec?.level || building) return; const l = kept(), m = { level: spec.level, no: spec.no, ...(spec.w ? { w: spec.w } : {}), ...(spec.v ? { v: spec.v } : {}) }; put('hop-saved', l.some(x => same(x, m)) ? l.filter(x => !same(x, m)) : [m, ...l].slice(0, 12)); settings() };
 
   // ---------- maps by players ----------
   const edit = () => { location.href = 'hopper-edit.html' + (spec?.draft ? '?draft=' + spec.draft.id : '') };
@@ -291,7 +293,7 @@ async function main() {
   const SECS = 180, HEAD = 12;   // a round, and how much of it is for getting ready
   HQ.play = async o => {
     race = null; raceSoon = true; clearTimeout(HQ.t); show('wait'); $('hbig2').hidden = false; $('hbig2').firstElementChild.textContent = `RACE ${o.round + 1} OF ${o.rounds}`; const end = Date.now() + o.left, go = end - (SECS - HEAD) * 1000, rnd = Lobby.rng(o.seed); let x = 0; for (let i = 0; i <= o.round; i++) x = rnd();
-    try { await world({ level: 'p', no: C.anyMap('p', x) }) } catch (e) { if (e !== STOP) { console.error(e); o.submit(0, "the map didn't load") } return }
+    try { const w = C.anyWorld(x * 997 % 1); await world({ level: 'p', no: C.anyMap('p' + (w && '-' + w), x), w }) } catch (e) { if (e !== STOP) { console.error(e); o.submit(0, "the map didn't load") } return }
     $('hbig2').hidden = true; best = null; board = null; tries = { n: 0, wet: 0 }; audio(); const wait = Math.max(3300, go - Date.now()), total = Math.hypot(M.goal.x, M.goal.z); count = 99; race = { go: performance.now() + wait, over: 0, submit: o.submit, near: total, total }; raceSoon = false; restart(); if (wait > 4500) toast('Get ready!'); root.focus();
     const r = race; HQ.t = setTimeout(() => { if (race === r && !r.over) { r.over = performance.now(); const d = Math.hypot(M.goal.x - car.x, M.goal.z - car.z); r.submit(Math.round(300 * clamp(1 - d / total, 0, 1)), Math.round(d) + ' m to go'); toast("Time's up!") } }, Math.max(1000, end - Date.now() - 1500));
   };
@@ -302,6 +304,6 @@ async function main() {
 
   requestAnimationFrame(frame);
   if (LOCAL) window.HOP = { C, get M() { return M }, get car() { return car }, keys, restart, gl, ghosts, others, get race() { return race }, get building() { return building }, get mode() { return mode }, get spec() { return spec }, get stats() { return { lost, ratio, shadows, range, tris: gl.info.render.triangles, calls: gl.info.render.calls, geos: gl.info.memory.geometries, tex: gl.info.memory.textures } } };
-  const o = HQ.o, w = (q.get('map') || '').match(/^(?:4([enhx])|(x?))(\d{1,9})$/), mine = (q.get('map') || '').match(/^m-([A-Z2-9]{6})$/), dr = Club.drafts().find(x => x.id === q.get('draft')), dd = dr && C.tidy(dr.d); HQ.o = null;
-  if (o) await HQ.play(o); else if (w) { maker = w[1] ? C.MAPS : 3; await random(+w[3], w[1] || w[2] || 'n', true) } else if (mine) await play(mine[1]); else if (dd && !C.trouble(dd).length) await quiet(open({ level: 'c', no: 'draft-' + dr.id, d: dd, draft: { ...dr, d: dd }, title: dr.title || 'Your map', by: '', free: true })); else await daily();
+  const o = HQ.o, w = (q.get('map') || '').match(/^(?:4([enhx])|(x?))(\d{1,9})(?:-([slfjm]))?$/), mine = (q.get('map') || '').match(/^m-([A-Z2-9]{6})$/), dr = Club.drafts().find(x => x.id === q.get('draft')), dd = dr && C.tidy(dr.d); HQ.o = null;
+  if (o) await HQ.play(o); else if (w) { maker = w[1] ? C.MAPS : 3; await random(+w[3], w[1] || w[2] || 'n', true, w[1] && w[4] || '') } else if (mine) await play(mine[1]); else if (dd && !C.trouble(dd).length) await quiet(open({ level: 'c', no: 'draft-' + dr.id, d: dd, draft: { ...dr, d: dd }, title: dr.title || 'Your map', by: '', free: true })); else await daily();
 }

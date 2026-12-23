@@ -1,7 +1,7 @@
 // Island Hopper's map editor. You place islands and things; the game's own map maker (hopper-core.js) turns them into land, roads and scenery,
 // so a player's map is as clean as any other. The picture under the islands is the real map. Making maps needs an account (club.js).
-import * as C from './hopper-core.js?v=5';
-import { LOOK, makeArt } from './hopper-art.js?v=5';
+import * as C from './hopper-core.js?v=6';
+import { LOOK, makeArt } from './hopper-art.js?v=6';
 import * as Club from './club.js?v=2';
 import { rudeName } from './names.js?v=1';
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), copy = o => JSON.parse(JSON.stringify(o));

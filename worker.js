@@ -920,7 +920,7 @@ const label = s => String(s || '').replace(/[^\p{L}\p{N} _.,'’&()·-]/gu, '').
 
 // The list of open public rooms (a single instance named "index").
 // Where a tab can be when it checks in: a game page (Infinitian's own modes counted apart) or the homepage.
-const PLACES = ['spree', 'golf', 'dive', 'geo', 'wordle', 'phone', 'plot', 'arch', 'minecraft', 'chemistry', 'aerospace', 'english', 'hopper', 'home'];
+const PLACES = ['spree', 'golf', 'dive', 'geo', 'wordle', 'phone', 'plot', 'arch', 'hopper', 'home'];
 const NEW_PARTY_MS = 3 * 60e3;   // a public party this young is announced to everyone online
 const ARCH_WAIT_MS = 25e3;        // an Arch Strike quick-match wait lasts this long without a "still here"
 

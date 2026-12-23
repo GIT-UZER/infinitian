@@ -1,5 +1,5 @@
 // Island Hopper's looks: the jeep, every prop, the ground, the sea and the sky. All of it is made here from simple shapes, so there are no model files to download.
-import { height, ribbon, GRASS, SAND, ROAD, ROCK, ICE, MUD, STEP, BOXES } from './hopper-core.js?v=5';
+import { height, ribbon, GRASS, SAND, ROAD, ROCK, ICE, MUD, STEP, BOXES } from './hopper-core.js?v=6';
 
 // the look: turquoise sea, soft plains, and steep ground in one deep colour, so every ridge and crater reads from far away
 export const LOOK = {
@@ -9,6 +9,10 @@ export const LOOK = {
   autumn: { sky: ['#5a9fc4', '#f0dfc6'], sea: ['#2c8a94', '#7ccac2'], g: ['#c79445', '#b98639', '#d5a454'], sand: ['#e8d29c', '#dfc78f', '#f0ddac'], spot: ['#b8674a', '#aa5b40', '#c57657'], mud: ['#96603c', '#895534', '#a26b46'], cliff: '#6d2f3a', road: '#e6c69c', fog: '#dfe0d0', sun: '#ffdcae', name: 'Autumn' },
   tropic: { sky: ['#3f9ed4', '#d8f2ee'], sea: ['#1f93a4', '#7fdcd2'], g: ['#66ad5b', '#5aa150', '#76ba69'], sand: ['#f1dfae', '#ead5a0', '#f7e9c0'], spot: ['#d6ae8a', '#caa07c', '#e0bc9a'], mud: ['#a9744c', '#9c6943', '#b58058'], cliff: '#3f5f80', road: '#d3aa7a', fog: '#cbeae8', sun: '#fff2d2', name: 'Tropical' },
   dusk: { sky: ['#69407f', '#f2aa88'], sea: ['#592450', '#a94f70'], g: ['#7d8650', '#717a47', '#8a935c'], sand: ['#e0a284', '#d69678', '#e9b094'], spot: ['#c9a7b8', '#bd9aad', '#d5b5c5'], mud: ['#8a4a3c', '#7e4134', '#965547'], cliff: '#46285f', road: '#e0a27c', fog: '#d48a86', sun: '#ffb888', name: 'Sunset', regions: [['#b05b3c', '#a45234', '#bd6847'], ['#ddd3e8', '#d2c7df', '#e8dff1']] },
+  sands: { sky: ['#3f8fc4', '#f7dcae'], sea: ['#1f8f9a', '#7fd6c6'], g: ['#cdb25a', '#c2a64f', '#d8bf68'], sand: ['#edc878', '#e4bc6a', '#f4d48a'], spot: ['#d98f5c', '#ce8351', '#e39c6a'], mud: ['#b0683c', '#a45d34', '#bb7446'], cliff: '#a04a26', road: '#e2b07a', fog: '#f0ddb4', sun: '#ffd99a', name: 'Desert castles' },
+  lava: { sky: ['#3a2a3c', '#e0764a'], sea: ['#2c2433', '#6e3b44'], g: ['#4d4650', '#443d47', '#575059'], sand: ['#6e5a58', '#63504f', '#7a6562'], spot: ['#38323c', '#302b34', '#423b46'], mud: ['#6e3a30', '#623229', '#7b4438'], cliff: '#1f1a26', road: '#a2806c', fog: '#8f5247', sun: '#ffb37a', name: 'Volcano' },
+  frost: { sky: ['#3d7fc0', '#d8f0f8'], sea: ['#1f6f9c', '#7cc8e0'], g: ['#e6f0f8', '#d8e6f2', '#f4f8fc'], sand: ['#cfe2ee', '#c2d8e8', '#dcebf4'], spot: ['#a9cbe4', '#9bbfdb', '#b8d6ea'], mud: ['#8fa6c0', '#8299b4', '#9db2ca'], cliff: '#3f62a8', road: '#b7c3d6', fog: '#cfe6f4', sun: '#fff4e6', name: 'Frozen kingdom' },
+  jungle: { sky: ['#3a93b8', '#d4eed0'], sea: ['#147a7c', '#5fc9ae'], g: ['#4c9440', '#428838', '#58a24a'], sand: ['#dcc78c', '#d2bc80', '#e6d29a'], spot: ['#8f9a62', '#848f58', '#9ba66e'], mud: ['#7c5636', '#704c2f', '#89613e'], cliff: '#2f4a44', road: '#bd925f', fog: '#bfe0c8', sun: '#fff0c0', name: 'Jungle temples' },
 };
 
 
@@ -83,8 +87,39 @@ export function makeArt(THREE, lite) {
     box(1.1, 2, .14, '#8a5535', -1.2, 1.3, hd - .1), box(.14, .14, .1, '#ffd23c', -.85, 1.3, hd), box(1.5, .3, .8, '#b8adb2', -1.2, .2, hd + .3), ...[[1.4, hd - .1, 0], [1.4, -hd + .1, 0], [-1.4, -hd + .1, 0]].flatMap(([x, z]) => [box(1.3, 1.2, .14, '#ffffff', x, 1.9, z), box(1.05, .95, .18, '#7fd3f7', x, 1.9, z), box(.08, 1, .2, '#ffffff', x, 1.9, z), box(1.3, .22, .4, '#d9804a', x, 1.2, z)]),
     ...[-1, 1].flatMap(s => [box(.14, 1.2, 1.3, '#ffffff', s * (hw - .1), 1.9, 0), box(.18, .95, 1.05, '#7fd3f7', s * (hw - .1), 1.9, 0)]), box(.7, 1.8, .7, '#a86a5a', 1.9, 5, -.8), box(.9, .2, .9, '#7d4a40', 1.9, 5.9, -.8)] }
   const RK = { meadow: '#a9a3b5', desert: '#d1845a', snow: '#9fb0c9', autumn: '#a3989a', tropic: '#9d9aa8' };
-  function props(b) {
-    const snow = b === 'snow', rk = RK[b], P = {
+  // the stone each world is built from: [walls, darker walls, trim, roofs, flags, the light in its windows]
+  const STONE = { sands: ['#dcae6c', '#c4934f', '#f0cf94', '#3f8f9c', '#e4574c', '#5a3a28'], lava: ['#45404c', '#332f3a', '#5c5462', '#a8381f', '#ff7a2c', '#ff9a3c'], frost: ['#a9cdea', '#86b0d8', '#e6f5ff', '#4a6fd0', '#7a5ad6', '#d6f6ff'], jungle: ['#8d9a7a', '#74816a', '#a9b592', '#4f8a3c', '#e0a23c', '#2c3a30'] };
+  function forts(w) {
+    const [a, d, t, f, g, lit] = STONE[w], moss = w === 'jungle', ice = w === 'frost', hot = w === 'lava';
+    const teeth = (n, r, y, c = t) => [...Array(n).keys()].map(i => { const q = i / n * 6.283; return box(.7, .8, .5, c, Math.sin(q) * r, y, Math.cos(q) * r, 0, q) });
+    const cone = (r, h, y) => cyl(0, r, h, 10, f, 0, y + h / 2, 0), flag = y => [cyl(.05, .05, 2, 5, '#5a4636', 0, y, 0), wedge(.05, .7, 1.2, .05, .1, g, 0, y + .55, .62, -.5)];
+    const vines = (x, y, z, n = 3) => moss ? [...Array(n).keys()].map(i => box(.3, 1.2 + i % 3 * .7, .3, i % 2 ? '#3f9a45' : '#57b350', x + (i - (n - 1) / 2) * .8, y - (.6 + i % 3 * .35), z)) : [];
+    const steps = [[7.2, 3], [5, 3], [2.8, 3.5]]; let y = -.2;
+    const pyramid = steps.flatMap(([w2, h], i) => { const p = [wedge(w2 * 2, h, w2 * 2, w2 * 2 - .7, w2 * 2 - .7, i % 2 ? d : a, 0, y + h / 2, 0), box(w2 * 2 - .5, .22, w2 * 2 - .5, t, 0, y + h, 0)]; y += h; return p });
+    return {
+      wall: [box(1.5, 7.4, 5.6, a, 0, 1.1, 0), box(1.9, .5, 5.6, d, 0, 4.7, 0), ...[-1.7, 0, 1.7].flatMap(z => [box(.45, .8, 1, t, .72, 5.3, z), box(.45, .8, 1, t, -.72, 5.3, z)]), ...[-1, 1].flatMap(q => [box(.12, .5, 1.3, d, q * .76, 1.4, -1.1), box(.12, .5, 1.3, d, q * .76, 3.2, .9), box(.12, .4, 1.1, t, q * .76, 2.4, -.5)]), ...vines(.85, 4.6, 0), ...(ice ? [-1.8, -.6, .5, 1.7].map(z => cyl(.12, 0, .9, 5, '#eefaff', .95, 4.1, z)) : []), ...(hot ? [box(1.56, .14, 3, '#ff6a2a', 0, .9, .3, .25)] : [])],
+      bastion: [cyl(2.35, 2.7, 10, 10, a, 0, 3.4, 0), cyl(2.75, 2.4, .8, 10, d, 0, 8.6, 0), ...teeth(9, 2.4, 9.3), ...[0, 1, 2, 3].map(i => box(.4, 1.3, .3, lit, Math.sin(i * 1.571 + .78) * 2.42, 5.6, Math.cos(i * 1.571 + .78) * 2.42, 0, i * 1.571 + .78)), ...(moss ? [cyl(1.9, 2.3, .5, 9, '#4f9a40', 0, 9.2, 0), ...vines(0, 8.4, 2.6)] : [cone(2.5, 4, 9.4), ...flag(14)]), ...(hot ? [cyl(2.62, 2.66, .2, 10, '#ff6a2a', 0, 1.6, 0)] : [])],
+      post: [cyl(1.2, 1.4, 9, 8, a, 0, 3.4, 0), cyl(1.55, 1.3, .6, 8, d, 0, 7.8, 0), cyl(1.25, 1.35, .3, 8, t, 0, 3, 0), ...(moss ? [ball(.75, 0, t, 0, 8.6, 0)] : [cone(1.45, 2.4, 8.1)]), ...(hot ? [box(.3, 2.4, .2, '#ff6a2a', 0, 4, 1.25)] : [])],
+      arch: [box(12.4, 1.7, 1.7, a, 0, 7.6, 0), box(12.8, .4, 2.1, t, 0, 8.6, 0), box(2.6, 1.3, 2, d, 0, 7.6, 0), ...[-4.6, -2.7, -.9, .9, 2.7, 4.6].map(x => box(.9, .8, 1.8, t, x, 9.1, 0)), wedge(2.2, 1.6, 1.4, 1, 1.4, d, -4.9, 6.2, 0, 0), wedge(2.2, 1.6, 1.4, 1, 1.4, d, 4.9, 6.2, 0, 0), ...[-1, 1].flatMap(q => [box(1, 1, .1, g, 0, 7.6, q * 1.03, 0, 0, .785), ball(.32, 0, hot ? '#ffcf5a' : t, 0, 7.6, q * 1.08)]), ...vines(-3, 6.8, .9, 4), ...vines(3.2, 6.8, -.9, 3), ...(ice ? [-3.4, -2.2, -1, .3, 1.5, 2.8].map((x, i) => cyl(.16, 0, 1 + i % 3 * .5, 5, '#eefaff', x, 6.3 - i % 3 * .25, 0)) : [])],
+      keep: moss ? [...[[4.4, 4], [3.5, 3.6], [2.6, 3.4], [1.7, 3]].flatMap(([w2, h], i) => [wedge(w2 * 2, h, w2 * 2, w2 * 2 - .6, w2 * 2 - .6, i % 2 ? d : a, 0, [1.9, 5.7, 9.2, 12.4][i], 0), box(w2 * 2, .3, w2 * 2, t, 0, [3.9, 7.5, 10.9, 13.9][i], 0)]), ...[-1, 1].map(q => box(2, 2.8, .3, lit, 0, 1.4, q * 4.3)), ball(1, 0, g, 0, 15, 0), ...vines(2.4, 7.4, 3.6), ...vines(-2.6, 3.8, -4.5, 4)]
+        : [box(8.4, 15, 8.4, a, 0, 5.6, 0), box(9.2, .8, 9.2, d, 0, 12.8, 0), ...[-3.6, -1.2, 1.2, 3.6].flatMap(x => [[x, 4.2], [x, -4.2]].flatMap(([u, v]) => [box(1.2, .9, .6, t, u, 13.6, v), box(.6, .9, 1.2, t, v, 13.6, u)])), ...[-1, 1].flatMap(q => [box(2, 3, .3, '#5a3f30', 0, 1.6, q * 4.2), ...[-2, 2].flatMap(x => [box(.8, 1.7, .3, lit, x, 6, q * 4.2), box(.8, 1.7, .3, lit, x, 10, q * 4.2), box(.3, 1.7, .8, lit, q * 4.2, 6, x), box(.3, 1.7, .8, lit, q * 4.2, 10, x)])]), cyl(2.2, 2.4, 4, 10, a, 0, 15, 0), ...(w === 'sands' ? [ball(2.5, 2, f, 0, 17.4, 0, 0, 0, 0, [1, 1.05, 1]), cyl(0, .3, 1.6, 6, '#ffd23c', 0, 20.6, 0)] : [cone(2.8, 5.4, 17), ...flag(23)]), ...(hot ? [box(8.5, .3, 8.5, '#ff6a2a', 0, 3.6, 0)] : [])],
+      pyramid: [...pyramid, ...(moss ? [box(3.4, 2.2, 3.4, a, 0, 10.4, 0), box(4, .5, 4, t, 0, 11.6, 0), ...vines(0, 5.9, 5.1, 5), ...vines(3, 2.9, 7.3, 4)] : [wedge(3.6, 2.6, 3.6, .1, .1, '#ffd98a', 0, 10.6, 0)])],
+      obelisk: [box(1.9, 1.2, 1.9, d, 0, .3, 0), wedge(1.4, 8.4, 1.4, .9, .9, a, 0, 5, 0), wedge(.95, 1, .95, .05, .05, hot ? '#ff7a2c' : '#ffd23c', 0, 9.7, 0), ...[2, 3.6, 5.2, 6.8].flatMap(q => [box(.5, .5, 1.36 - q * .045, hot ? '#ff6a2a' : f, 0, q, 0), box(1.36 - q * .045, .5, .5, hot ? '#ff6a2a' : f, 0, q, 0)])],
+      column: [cyl(.8, .9, .7, 8, d, 0, .15, 0), cyl(.5, .58, 3.4, 9, a, 0, 2, 0), cyl(.8, .55, .5, 8, t, 0, 3.9, 0), box(1.1, .4, 1, d, .1, 4.2, 0, 0, .3, .08)],
+      idol: [box(2.3, 1, 2.1, d, 0, .3, 0), wedge(2, 3.4, 1.7, 1.7, 1.5, a, 0, 2.4, 0), box(2.2, .45, 1.9, t, 0, 4.2, 0), box(1.4, .3, .3, d, 0, 3.3, .8), box(.4, .3, .3, lit, -.42, 2.9, .82), box(.4, .3, .3, lit, .42, 2.9, .82), box(.4, .8, .4, t, 0, 2.5, .95), box(1, .3, .3, lit, 0, 1.7, .9)],
+      brazier: [cyl(.12, .3, 1.2, 6, '#3a3440', 0, .5, 0), cyl(.5, .25, .4, 8, '#5b5260', 0, 1.25, 0), cyl(0, .36, .9, 6, ice ? '#8fe8ff' : '#ff8a2c', 0, 1.8, 0), cyl(0, .2, .6, 5, ice ? '#e8fbff' : '#ffe066', .05, 1.75, .1)],
+      crystal: [[0, 0, 4, .55, 0, 0], [.7, .2, 2.7, .4, .1, -.35], [-.65, .3, 2.9, .42, .1, .3], [.1, -.7, 2.2, .36, -.4, 0], [-.2, .75, 1.7, .3, .45, .1]].flatMap(([x, z, h, q, u, v], i) => [cyl(q, q * .8, h * .75, 6, i % 2 ? '#8fd4ff' : '#b9e8ff', x, h * .33, z, u, 0, v)]).concat([cyl(0, .55, 1.3, 6, '#e8fbff', 0, 3.4, 0)]),
+      shard: [cyl(0, .16, .8, 5, '#a8e0ff', 0, .35, 0, .1), cyl(0, .12, .55, 5, '#d8f4ff', .25, .22, .1, .2, 0, -.4), cyl(0, .11, .5, 5, '#8fd0f8', -.22, .2, .08, 0, 0, .45)],
+      vent: [cyl(.85, 1.9, 2.4, 9, a, 0, .9, 0), cyl(.8, .8, .1, 9, '#ff7a2c', 0, 2.08, 0), cyl(.45, .45, .12, 7, '#ffd95a', 0, 2.1, 0), box(.2, 1.6, .2, '#ff6a2a', .2, 1.2, 1.25, -.42), box(.18, 1.3, .18, '#ff6a2a', -1.15, 1.2, -.3, 0, 0, -.42)],
+      giant: [cyl(.75, 1.15, 10, 8, '#6d4a30', 0, 4.6, 0), ...[0, 1, 2, 3, 4].map(i => box(.5, 2.4, 1.5, '#5e3f28', Math.sin(i * 1.257) * 1, .5, Math.cos(i * 1.257) * 1, -.55, i * 1.257)), ball(3.4, 1, '#3f9440', 0, 11.2, 0, 0, .4, 0, [1.05, .55, 1]), ball(2.3, 1, '#54ac4c', 1.4, 12.5, .5, 0, 1, 0, [1, .6, 1]), ball(2, 1, '#378838', -1.9, 10.4, -.9, 0, 0, 0, [1, .6, 1]), ...[0, 1, 2, 3, 4, 5].map(i => box(.1, 2.6 + i % 3, .1, '#5cb852', Math.sin(i * 1.05) * 2.4, 9 - i % 3 * .5, Math.cos(i * 1.05) * 2.4))],
+    };
+  }
+  // houses with flat mud roofs, for the desert; dark stone and thatch for the other worlds
+  function hut(w) { const [a, d, t, f] = STONE[w], [hw, hd] = BOXES.house, wood = '#7a4d34'; return i => [box(hw * 2 + .2, 4, hd * 2 + .2, d, 0, -1.7, 0), box(hw * 2 - .3, 3.1, hd * 2 - .3, i % 2 ? a : t, 0, 1.8, 0), ...(w === 'jungle' ? [wedge(hw * 2 + 1.1, 2.8, hd * 2 + 1.2, hw * 2 - 3, .2, i % 2 ? '#b8974e' : '#a5853f', 0, 4.6, 0)] : [box(hw * 2 + .1, .4, hd * 2 + .1, d, 0, 3.4, 0), ...[-1, 1].flatMap(q => [box(hw * 2, .6, .3, t, 0, 3.8, q * (hd - .15)), box(.3, .6, hd * 2, t, q * (hw - .15), 3.8, 0)]), box(2.6, 1.9, 2.6, a, -1.4 + i * .5, 4.3, -.6), w === 'sands' && i % 2 ? ball(1.3, 1, f, -1.4 + i * .5, 5.2, -.6) : box(2.8, .3, 2.8, d, -1.4 + i * .5, 5.3, -.6)]), box(1.2, 2.1, .16, wood, -1.2, 1.3, hd - .1), ...[[1.4, hd - .1], [1.4, -hd + .1], [-1.4, -hd + .1]].map(([x, z]) => box(1, 1.1, .16, w === 'lava' ? '#ff9a3c' : '#4a3a34', x, 2, z)), ...(w === 'sands' ? [box(2.2, .1, 1.3, f, 1.4, 2.95, hd + .5, .3)] : [])] }
+  const SKIN = { sands: 'desert', lava: 'dusk', frost: 'snow', jungle: 'tropic' };
+  function props(world) {
+    const b = SKIN[world] || world;
+    const snow = b === 'snow', rk = STONE[world]?.[world === 'sands' ? 1 : 0] || RK[b], P = {
       pine: pine(...(snow ? ['#4d9c86', '#5bb096', 1] : ['#3f9e58', '#4fb566'])), oak: b === 'autumn' ? leafy('#f08a3c', '#f7a93f', '#e2603c') : leafy('#5cc04a', '#6fd257', '#4eb046'),
       palm: [0, 1, 2, 3, 4].map(i => cyl(.2 - i * .02, .25 - i * .02, 1.25, 6, i % 2 ? '#b98654' : '#a87546', .06 * i * i, .6 + i * 1.12, 0, 0, 0, -.1 * i)).concat([0, 1, 2, 3, 4, 5, 6].flatMap(i => { const a = i * .9, x = 1.1, c = i % 2 ? '#3fbf5a' : '#54d169'; return [box(1.5, .09, .55, c, x + Math.cos(a) * .7, 6.05, -Math.sin(a) * .7, 0, a, 0), box(1.2, .08, .4, c, x + Math.cos(a) * 1.85, 5.65, -Math.sin(a) * 1.85, 0, a, -.65)] }), [ball(.22, 0, '#7a4a2a', .9, 5.75, .25), ball(.22, 0, '#7a4a2a', 1.3, 5.7, -.2)]),
       cactus: [cyl(.36, .42, 3, 8, '#4fae62', 0, 1.5, 0), ball(.37, 1, '#4fae62', 0, 3, 0), cyl(.2, .2, .8, 7, '#4fae62', .6, 1.5, 0, 0, 0, Math.PI / 2), cyl(.2, .2, 1, 7, '#5cc070', .95, 1.95, 0), cyl(.2, .2, .7, 7, '#4fae62', -.55, 1.1, 0, 0, 0, Math.PI / 2), cyl(.2, .2, .8, 7, '#5cc070', -.85, 1.45, 0), cyl(.16, .08, .16, 5, '#ff6fa8', 0, 3.4, 0)],
@@ -116,7 +151,7 @@ export function makeArt(THREE, lite) {
       boat: [wedge(1.5, .9, 3.8, 2, 4.6, '#d9804a', 0, .25, 0), box(1.6, .1, 3.8, '#f2d3a0', 0, .62, 0), cyl(.08, .1, 4.6, 6, '#8a5a3a', 0, 2.8, -.2), wedge(.06, 3.4, 2.3, .06, .1, '#ffffff', 0, 2.9, .95, -1), box(.06, .5, .8, '#e8443f', 0, 4.9, .2)],
       buoy: [cyl(.7, .9, .6, 9, '#e8443f', 0, .1, 0), cyl(.3, .6, 1.1, 9, '#ffffff', 0, .9, 0), cyl(.12, .3, .5, 9, '#e8443f', 0, 1.65, 0), ball(.18, 0, '#ffe066', 0, 2, 0)],
     };
-    delete P.house; for (let i = 0; i < 4; i++) P['house' + i] = house(i, snow); return P;
+    delete P.house; for (let i = 0; i < 4; i++) P['house' + i] = SKIN[world] && !snow ? hut(world)(i) : house(i, snow); if (SKIN[world]) Object.assign(P, forts(world)); return P;
   }
   const sails = () => [0, 1, 2, 3].flatMap(i => { const a = i * Math.PI / 2, s = Math.sin(a), c = Math.cos(a); return [box(.16, 4.4, .12, '#8a5a3a', -s * 2.2, c * 2.2, 0, 0, 0, a), box(.95, 3.2, .06, '#ffffff', -s * 2.6 + c * .5, c * 2.6 + s * .5, 0, 0, 0, a)] });
 
@@ -124,12 +159,13 @@ export function makeArt(THREE, lite) {
   // the colour and slope of every spot on the map, worked out once and used for the ground and for the map picture
   const vn = (x, y) => { const h = (i, j) => { let n = Math.imul(i, 374761393) + Math.imul(j, 668265263) | 0; n = Math.imul(n ^ n >>> 13, 1274126177); return ((n ^ n >>> 16) >>> 0) / 4294967296 }, i = Math.floor(x), j = Math.floor(y); let u = x - i, v = y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); const a = h(i, j), b = h(i + 1, j), c = h(i, j + 1), d = h(i + 1, j + 1); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v };
   function* tones(M) {
-    const L = LOOK[M.biome], raw = h => { const k = new THREE.Color(h); return [k.r * .95, k.g * .95, k.b * .95] }, { NX, NZ, H, SF, RD, IN } = M, N = NX * NZ, rgbs = { [GRASS]: L.g.map(raw), [SAND]: L.sand.map(raw), [ROAD]: L.g.map(raw), [ROCK]: L.spot.map(raw), [ICE]: ['#93d8e2', '#87cdd9', '#a5e2ea'].map(raw), [MUD]: L.mud.map(raw) }, cliff = raw(L.cliff), verge = raw(L.road), regions = L.regions?.map(r => r.map(raw));
-    if (M.biome === 'desert') rgbs[ROAD] = rgbs[SAND]; const C = new Uint8Array(N * 3), Q = new Float32Array(N * 3);
+    const raw = h => { const k = new THREE.Color(h); return [k.r * .95, k.g * .95, k.b * .95] }, { NX, NZ, H, SF, RD, IN, BI } = M, N = NX * NZ;
+    const sets = (M.themes || [M.biome]).map(w => { const L = LOOK[w], rgbs = { [GRASS]: L.g.map(raw), [SAND]: L.sand.map(raw), [ROAD]: L.g.map(raw), [ROCK]: L.spot.map(raw), [ICE]: (w === 'frost' ? ['#8fd8f4', '#a2e2f8', '#80cdee'] : ['#93d8e2', '#87cdd9', '#a5e2ea']).map(raw), [MUD]: L.mud.map(raw) }; if (w === 'desert' || w === 'sands') rgbs[ROAD] = rgbs[SAND]; return { rgbs, cliff: raw(L.cliff), verge: raw(L.road), regions: L.regions?.map(r => r.map(raw)) } });
+    const C = new Uint8Array(N * 3), Q = new Float32Array(N * 3);
     for (let j = 0; j < NZ; j++) { for (let i = 0; i < NX; i++) {
       const k = j * NX + i, h = H[k]; if (h < -4) { Q[k * 3 + 1] = 1; continue }
       const dx = H[i ? k - 1 : k] - H[i < NX - 1 ? k + 1 : k], dz = H[j ? k - NX : k] - H[j < NZ - 1 ? k + NX : k], l = Math.sqrt(dx * dx + 4 * STEP * STEP + dz * dz), ny = 2 * STEP / l; Q[k * 3] = dx / l; Q[k * 3 + 1] = ny; Q[k * 3 + 2] = dz / l;
-      const w = ((i * 73856093 ^ j * 19349663) >>> 0) % 1000 / 1000, s = SF[k]; let R = (rgbs[s] || rgbs[GRASS])[w * 3 | 0]; if (regions && (s === GRASS || s === ROAD || s === MUD)) { const v = vn(i * .02 + 3, j * .02 + 8); if (v > .56) R = regions[1][w * 3 | 0]; else if (v > .4) R = regions[0][w * 3 | 0] }
+      const { rgbs, cliff, verge, regions } = sets[BI ? BI[k] : 0] || sets[0], w = ((i * 73856093 ^ j * 19349663) >>> 0) % 1000 / 1000, s = SF[k]; let R = (rgbs[s] || rgbs[GRASS])[w * 3 | 0]; if (regions && (s === GRASS || s === ROAD || s === MUD)) { const v = vn(i * .02 + 3, j * .02 + 8); if (v > .56) R = regions[1][w * 3 | 0]; else if (v > .4) R = regions[0][w * 3 | 0] }
       // steep ground takes the deep colour, in soft bands like a painted map
       let st = Math.min(1, Math.max(0, (.93 - ny) / .2)); st = Math.min(.92, st * (.75 + vn(i * .11, h * .22) * .5)); const v = (.95 + w * .08) * (.94 + vn(i * .07, j * .07) * .12) * (h < .7 && s === SAND ? .82 : 1), rd = RD[k] > 4.5 && RD[k] < 10 ? .45 * (1 - (RD[k] - 4.5) / 5.5) : 0;
       for (let q = 0; q < 3; q++) { let a = R[q]; a += (verge[q] - a) * rd; a += (cliff[q] - a) * st; C[k * 3 + q] = Math.min(255, a * v * 255) }
@@ -154,7 +190,7 @@ export function makeArt(THREE, lite) {
     } if (y % 10 === 9) yield } g.putImageData(im, 0, 0);
     const U = S / STEP; g.lineJoin = g.lineCap = 'round';
     for (const [c, W, al] of [[L.cliff, 13, .35], [L.road, 9, 1]]) { g.strokeStyle = c; g.globalAlpha = al; g.lineWidth = Math.max(W > 9 ? 2.6 : 1.5, W * U); for (const { path, land } of M.routes) { g.beginPath(); let on = false; for (let i = 0; i < path.length; i += 3) { if (land[i]) { on ? g.lineTo(...at(...path[i])) : g.moveTo(...at(...path[i])); on = true } else on = false } g.stroke() } } yield;
-    const DOT = { pine: '#2f6e57', oak: M.biome === 'autumn' ? '#a5502c' : '#3f7a3c', palm: '#2f7d4a', cactus: '#4f8048', dead: '#7a5a48', house: '#f3ead8', barn: '#a83a32', mill: '#fff6e4', light: '#e0483e', tower: '#8a5a3a', tent: '#eba03c' };
+    const DOT = { pine: '#2f6e57', oak: M.biome === 'autumn' ? '#a5502c' : '#3f7a3c', palm: '#2f7d4a', cactus: '#4f8048', wall: '#f0e2c4', bastion: '#fff2d8', keep: '#fff2d8', pyramid: '#f2dca8', obelisk: '#ffe08a', giant: '#1f5a2c', crystal: '#e8fbff', vent: '#ff7a2c', idol: '#d8dcc0', dead: '#7a5a48', house: '#f3ead8', barn: '#a83a32', mill: '#fff6e4', light: '#e0483e', tower: '#8a5a3a', tent: '#eba03c' };
     M.props.forEach((p, i) => { const c = DOT[p.k]; if (!c) return; const home = p.hit?.box, r = Math.max(home ? 1.1 : .55, (home ? 3.8 : 1.6) * U), [X, Y] = at(p.x, p.z); g.globalAlpha = home ? 1 : .75; g.fillStyle = c; g.fillRect(X - r, Y - r, r * 2, r * 2) }); g.globalAlpha = 1;
     for (const d of M.decks) { g.save(); g.translate(...at(d.x, d.z)); g.rotate(-d.yaw - (turn ? Math.PI / 2 : 0)); g.fillStyle = d.kind === 'ramp' ? '#e2673a' : '#6e4a34'; const a = Math.max(1.6, d.hw * 2 * U), b = Math.max(1.6, d.hl * 2 * U); g.fillRect(-a / 2, -b / 2, a, b); g.restore() }
     return { cv, at };
@@ -175,6 +211,14 @@ export function makeArt(THREE, lite) {
     pos = []; col = []; yield* ribbon(M, (a, b, d, f, k) => { pos.push(...a, ...b, ...d, ...b, ...f, ...d); for (let t = 0; t < 6; t++) col.push(...C[k]) });
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(col), 3)); g.computeVertexNormals(); const N = g.attributes.normal; for (let i = 0; i < N.count; i++) if (N.getY(i) < 0) N.setXYZ(i, -N.getX(i), -N.getY(i), -N.getZ(i));
     const road = new THREE.Mesh(g, matte({ side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); road.receiveShadow = true; scene.add(road); yield;
+  }
+  // pools of lava, and the fire inside volcanoes: [where they are, how they glow]
+  function pools(M) {
+    const l = (M.forms || []).filter(f => M.themes[f.b] === 'lava' && (f.kind === 'pond' || f.kind === 'volcano')); if (!l.length) return null;
+    const g = join(l.map(f => { const up = f.kind === 'volcano', q = part(new THREE.CircleGeometry(up ? f.R * .24 : f.R + 7, 24).rotateX(-Math.PI / 2), '#ff7a2c'); q.g.translate(f.x, up ? height(M, f.x, f.z) + .8 : .3, f.z); return q }));
+    return new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { t: { value: 0 } }, vertexShader: 'varying vec3 w; void main(){ vec4 p = modelMatrix*vec4(position,1.); w = p.xyz; gl_Position = projectionMatrix*viewMatrix*p; }',
+      fragmentShader: `varying vec3 w; uniform float t; float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); } float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
+        void main(){ float a = n(w.xz*.28+t*.12), b = n(w.xz*.7-t*.1), k = smoothstep(.34,.62,a*.65+b*.35); vec3 c = mix(vec3(1.,.72,.16), vec3(.86,.16,.03), k); c = mix(c, vec3(.2,.04,.04), smoothstep(.62,.8,a*.65+b*.35)); gl_FragColor = vec4(c,1.);\n#include <colorspace_fragment>\n}` }));
   }
   // ramps and bridges
   function decks(M) {
@@ -212,5 +256,5 @@ export function makeArt(THREE, lite) {
   }
   function sky(M) { const L = LOOK[M.biome]; const m = new THREE.Mesh(new THREE.SphereGeometry(1900, 24, 12), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { a: { value: new THREE.Color(L.sky[0]) }, b: { value: new THREE.Color(L.fog) }, s: { value: new THREE.Vector3(-.5, .55, -.6).normalize() } }, vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec3 d; uniform vec3 a,b,s; void main(){ vec3 n = normalize(d); vec3 c = mix(b,a,pow(smoothstep(-.02,.75,n.y),.7)); float k = dot(n,s); c += vec3(1.,.86,.62)*(pow(max(k,0.),12.)*.16+pow(max(k,0.),900.)*1.4); gl_FragColor = vec4(c,1.);\n#include <colorspace_fragment>\n}' })); m.frustumCulled = false; m.renderOrder = -1; return m }
   const cloud = () => [ball(9, 1, '#ffffff', 0, 0, 0, 0, 0, 0, [1.3, .6, 1]), ball(7, 1, '#ffffff', 10, -1, 2, 0, 0, 0, [1.2, .55, 1]), ball(6.5, 1, '#ffffff', -10, -1, -1, 0, 0, 0, [1.2, .55, 1]), ball(5.5, 1, '#ffffff', 3, 3, -2)];
-  return { tones, picture, join, matte, paint, jeep, lamps, ring, ringGlow, spring, wheel, props, sails, ground, decks, checks, gate, sea, sky, cloud, box, cyl };
+  return { tones, picture, join, matte, paint, jeep, lamps, ring, ringGlow, spring, wheel, props, sails, ground, pools, decks, checks, gate, sea, sky, cloud, box, cyl };
 }

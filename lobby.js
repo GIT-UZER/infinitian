@@ -239,7 +239,7 @@ body:has(#golf) #pcount{top:54px;left:8px}
   const offered = new Set((() => { try { return JSON.parse(sessionStorage.getItem('dc-offered')) || [] } catch { return [] } })());
   let lastPing = 0;
   // which games each page in the side menu holds, as the server names them
-  const PAGE = { 'infinitian.html': ['dive', 'spree', 'golf'], 'minecrafinian.html': ['minecraft'], 'cheminian.html': ['chemistry'], 'aerospacian.html': ['aerospace'], 'englinian.html': ['english'], 'geo.html': ['geo'], 'wordle.html': ['wordle'], 'erk-phone.html': ['phone'], 'plot.html': ['plot'], 'arch-strike.html': ['arch'], 'hopper.html': ['hopper'] };
+  const PAGE = { 'infinitian.html': ['dive', 'spree', 'golf'], 'geo.html': ['geo'], 'wordle.html': ['wordle'], 'erk-phone.html': ['phone'], 'plot.html': ['plot'], 'arch-strike.html': ['arch'], 'hopper.html': ['hopper'] };
   // the numbers: this game and everyone beside the menu button, and every game's own count in the menu
   function counts(j, g) {
     const all = j.all | 0, by = j.by || {}, here = by[g] | 0;
