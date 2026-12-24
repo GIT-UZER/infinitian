@@ -493,8 +493,8 @@ async function daily(req, env, cors) {
 
 // ---------- Island Hopper: one board of times and ghosts per day ----------
 // day can also be 'm-CODE', a map made by a player, whose board stays.
-// GET /hopper?day&id -> the top 50 and your place. GET /hopper/ghost?day&n -> one ghost. POST /hopper {day, id, name, t, g} -> save a time.
-// t is in physics steps; g is the drive itself (base64), which has to go from the start to that day's goal at speeds a car can reach.
+// GET /hopper?day&id -> the top 50 and your place. GET /hopper/ghost?day&n -> one ghost. POST /hopper {day, id, name, t, g, ks} -> save a time.
+// ks is the keys that were pressed (base64), only shown in replays. t is in physics steps; g is the drive itself (base64), which has to go from the start to that day's goal at speeds a car can reach.
 async function hopper(req, url, env, cors) {
   const done = (status, body = null) => new Response(body && JSON.stringify(body), { status, headers: { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' } });
   const now = Date.now(), made = d => /^m-[A-Z2-9]{6}$/.test(d), okDay = d => d === nyDay(now) || d === nyDay(now - 86400e3) || made(d), okId = i => typeof i === 'string' && /^[a-z0-9]{12,40}$/.test(i);
@@ -517,8 +517,8 @@ async function hopper(req, url, env, cors) {
   let a; try { const s = atob(g); if (s.length % 10) return done(400); const u = Uint8Array.from(s, c => c.charCodeAt(0)); a = new Int16Array(u.buffer) } catch { return done(400) }
   let goal; if (made(day)) { const m = await clubAsk(env, { op: 'map', code: day.slice(2) }); if (!m.d) return done(404); goal = custom(m.d).goal } else goal = goalOf(day);
   if (!plausible(a, t, goal)) return done(422);
-  const name = publicName(b.name, 'Driver');
-  const r = await board(day, { op: 'save', id, name, t, g, ip: who, keep: made(day) }); if (r.status !== 200) return done(r.status);
+  const name = publicName(b.name, 'Driver'), ks = typeof b.ks === 'string' && b.ks.length <= 20000 && /^[A-Za-z0-9+/]*={0,2}$/.test(b.ks) ? b.ks : '';
+  const r = await board(day, { op: 'save', id, name, t, g, ks, ip: who, keep: made(day) }); if (r.status !== 200) return done(r.status);
   const out = await r.json(); if (made(day)) await clubAsk(env, { op: 'ran', code: day.slice(2), n: out.count, best: out.top[0].t }); return done(200, out);
 }
 
@@ -626,7 +626,8 @@ const same = (a, b) => { let d = a.length ^ b.length; for (let i = 0; i < a.leng
 export class HopperBoard {
   constructor(state) {
     this.state = state; this.sql = state.storage.sql;
-    this.sql.exec('CREATE TABLE IF NOT EXISTS runs (n INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT UNIQUE NOT NULL, name TEXT NOT NULL, t INTEGER NOT NULL, g TEXT NOT NULL)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS runs (n INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT UNIQUE NOT NULL, name TEXT NOT NULL, t INTEGER NOT NULL, g TEXT NOT NULL, ks TEXT)');
+    try { this.sql.exec('ALTER TABLE runs ADD COLUMN ks TEXT') } catch {}   // boards made before keys were kept; on the others the column is already there
     this.sql.exec('CREATE INDEX IF NOT EXISTS by_t ON runs (t, n)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS ips (ip TEXT PRIMARY KEY, n INTEGER NOT NULL)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS quick (k INTEGER PRIMARY KEY, v TEXT)');   // every time in one row (no ghosts), so showing the board reads one row, not all of them
@@ -654,15 +655,15 @@ export class HopperBoard {
     const m = await req.json();
     if (m.op === 'drop') { await this.state.storage.deleteAlarm(); await this.state.storage.deleteAll(); this.list = []; return Response.json({}) }
     if (m.op === 'top') return Response.json(this.top(m.id));
-    if (m.op === 'ghost') return Response.json(this.sql.exec('SELECT name, t, g FROM runs WHERE n = ?', m.n).toArray()[0] || null);
+    if (m.op === 'ghost') return Response.json(this.sql.exec('SELECT name, t, g, ks FROM runs WHERE n = ?', m.n).toArray()[0] || null);
     const old = this.sql.exec('SELECT n, name, t FROM runs WHERE id = ?', m.id).toArray()[0]; this.all();
     if (!old) {
       // one address can add at most 500 players a day (a school), so made-up players can't flood the board
       if ((this.sql.exec('SELECT n FROM ips WHERE ip = ?', m.ip).toArray()[0]?.n || 0) >= 500) return new Response(null, { status: 429 });
-      this.sql.exec('INSERT INTO runs (id, name, t, g) VALUES (?, ?, ?, ?)', m.id, m.name, m.t, m.g);
+      this.sql.exec('INSERT INTO runs (id, name, t, g, ks) VALUES (?, ?, ?, ?, ?)', m.id, m.name, m.t, m.g, m.ks || '');
       this.sql.exec('INSERT INTO ips (ip, n) VALUES (?, 1) ON CONFLICT(ip) DO UPDATE SET n = n + 1', m.ip);
       this.keep(m.id, m.name, m.t, this.sql.exec('SELECT n FROM runs WHERE id = ?', m.id).one().n);
-    } else if (m.t < old.t) { this.sql.exec('UPDATE runs SET name = ?, t = ?, g = ? WHERE id = ?', m.name, m.t, m.g, m.id); this.keep(m.id, m.name, m.t, old.n) }
+    } else if (m.t < old.t) { this.sql.exec('UPDATE runs SET name = ?, t = ?, g = ?, ks = ? WHERE id = ?', m.name, m.t, m.g, m.ks || '', m.id); this.keep(m.id, m.name, m.t, old.n) }
     else if (m.name !== old.name) { this.sql.exec('UPDATE runs SET name = ? WHERE id = ?', m.name, m.id); this.keep(m.id, m.name, old.t, old.n) }
     if (!m.keep && !(await this.state.storage.getAlarm())) await this.state.storage.setAlarm(Date.now() + 4 * 86400e3);
     return Response.json(this.top(m.id));
