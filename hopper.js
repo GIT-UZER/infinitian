@@ -1,7 +1,7 @@
 // Hopper: the game itself. Map and car: hopper-core.js. Looks: hopper-art.js.
 // Three ways to play: the daily map (with a leaderboard), any numbered map, and races against friends in a party (lobby.js).
-import * as C from './hopper-core.js?v=9';
-import { makeArt, LOOK, lookOf } from './hopper-art.js?v=9';
+import * as C from './hopper-core.js?v=10';
+import { makeArt, LOOK, lookOf } from './hopper-art.js?v=10';
 import { rudeName } from './names.js?v=1';
 import * as Club from './club.js?v=2';
 import { makeLive } from './hopper-live.js?v=1';
@@ -137,7 +137,7 @@ async function main() {
   async function proven(sp, job, run) {
     if (sp.v5 === undefined) { const k = C.known5(sp.seed, sp.level); if (k >= 0) sp.v5 = k }
     if (sp.v5 !== undefined) return C.seeded(sp.seed, sp.lv ?? sp.level, sp.w, sp.v5);
-    busy('Turning your words into a map…'); let first = null; for (let v = 0; v < 8; v++) { const P = C.seeded(sp.seed, sp.level, sp.w, v), m = await run(C.build(P)); if (job !== jobs) throw STOP; P.built = m; first ||= P; if (m.messy) continue; const d = await run(C.driving(m, m.routes[0], C.TPS * 200, 3)); if (d.done) { sp.v5 = v; return P } } sp.v5 = 0; return first;
+    busy('Turning your seed into a map…'); let first = null; for (let v = 0; v < 8; v++) { const P = C.seeded(sp.seed, sp.level, sp.w, v), m = await run(C.build(P)); if (job !== jobs) throw STOP; P.built = m; first ||= P; if (m.messy) continue; const d = await run(C.driving(m, m.routes[0], C.TPS * 200, 3)); if (d.done) { sp.v5 = v; return P } } sp.v5 = 0; return first;
   }
   async function world(sp) {
     const job = ++jobs, name = sp.level === 'p' ? 'Building the next map…' : 'Building the islands…'; building = true; playing = false; race = null; rep = null; lastRun = null; live.leave(); keys.clear(); busy(name); $('hpic').classList.add('wait');
@@ -358,7 +358,7 @@ async function main() {
   const meter = v => { $('hsc').style.setProperty('--v', v); $('hsc').dataset.b = v < 39 ? 0 : v < 75 ? 1 : 2; $('hscv').style.left = clamp(v, 11, 88) + '%'; $('hscv').textContent = v };
   const same = (a, b) => a.level === b.level && a.no === b.no && (a.seed || '').toLowerCase() === (b.seed || '').toLowerCase() && (a.w || '') === (b.w || '') && (a.v || C.MAPS) === (b.v || C.MAPS), kept = () => get('hop-saved', []).filter(m => NAMES[m.level] && (Number.isInteger(m.no) || typeof m.seed === 'string')).slice(0, 12);
   function settings() {   // the map settings show the map you're looking at
-    $('hlv').style.setProperty('--lv', SHADE[level]); $('hlv').children[1].textContent = NAMES[level]; for (const b of document.querySelectorAll('#hdif button')) { b.setAttribute('aria-checked', b.dataset.lv === level); b.disabled = maker === 3 && !'nx'.includes(b.dataset.lv) } $('hver').value = maker; const v5 = maker === 5; $('hworldw').hidden = v5; $('hthemew').hidden = !v5; $('htheme').value = theme; $('hno').inputMode = v5 ? 'text' : 'numeric'; $('hno').maxLength = v5 ? 40 : 9; $('hno').classList.toggle('words', v5); $('hno').setAttribute('aria-label', v5 ? 'Seed: type any words' : 'Map number'); $('hno').placeholder = v5 ? 'Type any words' : '';
+    $('hlv').style.setProperty('--lv', SHADE[level]); $('hlv').children[1].textContent = NAMES[level]; for (const b of document.querySelectorAll('#hdif button')) { b.setAttribute('aria-checked', b.dataset.lv === level); b.disabled = maker === 3 && !'nx'.includes(b.dataset.lv) } $('hver').value = maker; const v5 = maker === 5; $('hworldw').hidden = v5; $('hthemew').hidden = !v5; $('htheme').value = theme; $('hno').inputMode = v5 ? 'text' : 'numeric'; $('hno').maxLength = v5 ? 40 : 9; $('hno').classList.toggle('words', v5 && !/^\d{1,9}$/.test($('hno').value)); $('hno').setAttribute('aria-label', v5 ? 'Seed: a number or any words' : 'Map number'); $('hno').placeholder = v5 ? 'Number or words' : '';
     const s = spec?.level && M?.score; $('hscore').disabled = maker === 3; $('hsc').style.opacity = maker === 3 ? .35 : 1; if (s && !building) { $('hscore').value = s; meter(s) } $('hany').hidden = want === null || maker === 3;
     const l = kept(); $('hsave').setAttribute('aria-pressed', !!spec?.level && l.some(m => same(m, spec))); $('hsaved').innerHTML = l.map((m, i) => `<button type="button" class="num" data-i="${i}" style="--lv:${SHADE[m.level]}"><i></i>${esc(m.seed ?? String(m.no))}</button>`).join(''); for (const b of $('hsaved').children) b.onclick = () => { const m = l[b.dataset.i]; maker = m.seed !== undefined ? 5 : m.v || C.MAPS; m.seed !== undefined ? seed(m.seed, m.level, m.w, m.v5) : random(m.no, m.level, true, m.w) };
     $('hworld').value = where; $('hworld').disabled = maker === 3;
@@ -380,7 +380,7 @@ async function main() {
   const daily = () => quiet(open({ day })), random = (no, lv = level, free = false, w = '') => quiet(open({ level: lv, no, free, ...(w && maker !== 3 ? { w } : {}), ...(maker === 3 ? { v: 3 } : {}) }));
   // the same words are always the same map. Another theme only changes how it looks
   const themed = () => theme === 'any' ? '' : theme, seed = (text, lv = level, w = themed(), v5) => quiet(open({ level: lv, seed: C.tidySeed(text), w, free: false, ...(v5 === undefined ? {} : { v5 }) }));
-  const fresh = () => maker === 5 ? fresh5() : fresh4(), fresh5 = () => { let i; for (let t = 0; t < 4; t++) { i = C.seedLike(level, want, Math.random()); if (C.wordsOf(level, i) !== spec?.seed) break } return seed(C.wordsOf(level, i), level, themed(), parseInt(C.POOL5[level][i], 36)) };
+  const fresh = () => maker === 5 ? fresh5() : fresh4(), fresh5 = () => { let i; for (let t = 0; t < 4; t++) { i = C.seedLike(level, want, Math.random()); if (C.numberOf(level, i) !== spec?.seed) break } return seed(C.numberOf(level, i), level, themed(), parseInt(C.POOL5[level][i], 36)) };
   const fresh4 = () => quiet((async () => { let no, w; for (let i = 0; i < 4; i++) { const x = Math.random(); if (maker === 3) { if (!'nx'.includes(level)) level = 'n'; no = (await old()).anyMap(level, x) } else { w = where === 'any' ? C.anyWorld(Math.random()) : where === 'old' ? '' : where; const pool = level + (w && '-' + w); no = want === null ? C.anyMap(pool, x) : C.mapLike(pool, want, x) } if (no !== spec?.no) break } await random(no, level, false, w) })());
   const typed = () => { if (maker === 5) { const t = C.tidySeed($('hno').value); if (t && t.toLowerCase() !== spec?.seed?.toLowerCase()) seed(t); else if (spec?.seed !== undefined) $('hno').value = spec.seed; return } const v = $('hno').value.replace(/\D/g, '').slice(0, 9); if (v && +v !== spec?.no) random(+v, level, true, spec?.w); else if (spec?.level) $('hno').value = spec.no };
   $('hnew').onclick = fresh; $('henew').onclick = () => spec.draft ? edit() : mode === 'made' ? (menu(), players()) : fresh(); $('hno').onchange = typed; $('hno').onkeydown = e => { if (e.key === 'Enter') $('hno').blur() }; $('hlink').onclick = () => copy($('hlink'), link(), 'COPY MAP LINK');
@@ -411,7 +411,7 @@ async function main() {
   const SECS = 180, HEAD = 12;   // a round, and how much of it is for getting ready
   HQ.play = async o => {
     race = null; raceSoon = true; clearTimeout(HQ.t); show('wait'); $('hbig2').hidden = false; $('hbig2').firstElementChild.textContent = `RACE ${o.round + 1} OF ${o.rounds}`; const end = Date.now() + o.left, go = end - (SECS - HEAD) * 1000, rnd = Lobby.rng(o.seed); let x = 0; for (let i = 0; i <= o.round; i++) x = rnd();
-    try { const i = C.seedLike('p', null, x); await world({ level: 'p', seed: C.wordsOf('p', i), w: '', v5: parseInt(C.POOL5.p[i], 36) }) } catch (e) { if (e !== STOP) { console.error(e); o.submit(0, "the map didn't load") } return }
+    try { const i = C.seedLike('p', null, x); await world({ level: 'p', seed: C.numberOf('p', i), w: '', v5: parseInt(C.POOL5.p[i], 36) }) } catch (e) { if (e !== STOP) { console.error(e); o.submit(0, "the map didn't load") } return }
     $('hbig2').hidden = true; best = null; board = null; tries = { n: 0, wet: 0 }; audio(); const wait = Math.max(3300, go - Date.now()), total = Math.hypot(M.goal.x, M.goal.z); count = 99; race = { go: performance.now() + wait, over: 0, submit: o.submit, near: total, total }; raceSoon = false; restart(); if (wait > 4500) toast('Get ready!'); root.focus();
     const r = race; HQ.t = setTimeout(() => { if (race === r && !r.over) { r.over = performance.now(); const d = Math.hypot(M.goal.x - car.x, M.goal.z - car.z); r.submit(Math.round(300 * clamp(1 - d / total, 0, 1)), Math.round(d) + ' m to go'); toast("Time's up!") } }, Math.max(1000, end - Date.now() - 1500));
   };

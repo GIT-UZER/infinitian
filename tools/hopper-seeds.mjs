@@ -1,4 +1,4 @@
-// Hopper's seed maps: has Inky drive every road of every future day's map, and of a list of word seeds for random mode and parties, looks for anything
+// Hopper's seed maps: has Inky drive every road of every future day's map, and of a list of number seeds for random mode and parties, looks for anything
 // that clips, and writes down which version of each seed is finishable and clean, into hopper-core.js.
 // node tools/hopper-seeds.mjs [days] [seeds of each difficulty]   (only needed when the seed map maker or the car's driving changes, or the days run out)
 import fs from 'node:fs'; import os from 'node:os'; import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads'; import * as C from '../hopper-core.js'; import { clips } from './hopper-clips.mjs';
@@ -14,7 +14,7 @@ function test(P, lv) {
 if (!isMainThread) {
   const next = new Int32Array(workerData.next), out = {};
   for (let j; (j = Atomics.add(next, 0, 1)) < workerData.jobs.length;) { const [lv, i] = workerData.jobs[j], had = lv ? parseInt(C.POOL5[lv]?.[i] ?? '0', 36) || 0 : C.dayInfo(at(i)).variant;   // the version used until now goes first, so maps change only when they have to
-    for (const v of [...new Set([had, ...Array(36).keys()])]) { const r = test(lv ? C.seeded(C.wordsOf(lv, i), lv, '', v) : C.daily(at(i), v), lv); if (r) { out[lv + i] = [v, ...r]; break } } }
+    for (const v of [...new Set([had, ...Array(36).keys()])]) { const r = test(lv ? C.seeded(C.numberOf(lv, i), lv, '', v) : C.daily(at(i), v), lv); if (r) { out[lv + i] = [v, ...r]; break } } }
   parentPort.postMessage(out);
 } else {
   const n = +process.argv[2] || 730, m = +process.argv[3] || 200, jobs = [...Array(n).keys()].map(i => ['', i]); for (const lv of LEVELS) for (let i = 0; i < m; i++) jobs.push([lv, i]);

@@ -1,0 +1,39 @@
+# For copies (forks) of this site: every hour, bring in the newest version from the main one and rebuild the fork's site. It does nothing in the main repository.
+# To turn it on in a fork, once: 1. press "Sync fork" then "Update branch" on the fork's front page. 2. Open the Actions tab and press the green button.
+# 3. Pick "Update this fork" on the left, press "Enable workflow", then "Run workflow" to update right away.
+# It never throws away a fork's own changes. If they clash with an update, or an update changes these workflow files, it stops and asks for a "Sync fork" by hand.
+name: Update this fork
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch: {}
+permissions:
+  contents: write
+  pages: write
+concurrency: update-fork
+jobs:
+  update:
+    if: github.repository != 'Logdegret/infinitian'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      BRANCH: ${{ github.event.repository.default_branch || 'main' }}
+    steps:
+      - name: Get the newest version and rebuild the site
+        run: |
+          if ! out=$(gh api -X POST "repos/$REPO/merge-upstream" -f branch="$BRANCH" 2>&1); then
+            echo "$out"
+            echo "::warning::Couldn't update by itself. Open the fork's front page and press Sync fork."
+            exit 0
+          fi
+          echo "$out"
+          case "$out" in *'"merge_type":"none"'*) echo "Already up to date."; exit 0;; esac
+          # GitHub doesn't always rebuild a site after an update made by a workflow, so ask for it when it didn't
+          sha=$(gh api "repos/$REPO/commits/$BRANCH" --jq .sha)
+          for i in 1 2 3; do
+            sleep "${WAIT:-20}"
+            if [ "$(gh api "repos/$REPO/pages/builds/latest" --jq .commit 2>/dev/null)" = "$sha" ]; then echo "The site is rebuilding."; exit 0; fi
+          done
+          if gh api -X POST "repos/$REPO/pages/builds"; then echo "Asked for a rebuild."; else echo "::warning::Updated, but the site couldn't be rebuilt. Is GitHub Pages turned on?"; fi
