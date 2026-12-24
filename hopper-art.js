@@ -1,5 +1,6 @@
 // Island Hopper's looks: the jeep, every prop, the ground, the sea and the sky. All of it is made here from simple shapes, so there are no model files to download.
-import { height, ribbon, GRASS, SAND, ROAD, ROCK, ICE, MUD, STEP, BOXES } from './hopper-core.js?v=10';
+import { height, ribbon, mulberry, GRASS, SAND, ROAD, ROCK, ICE, MUD, STEP, BOXES } from './hopper-core.js?v=11';
+import { makeBuild } from './hopper-build.js?v=1';
 
 // the look: turquoise sea, soft plains, and steep ground in one deep colour, so every ridge and crater reads from far away
 export const LOOK = {
@@ -53,11 +54,11 @@ export function makeArt(THREE, lite) {
 
   // ---------- the jeep (front is -z) ----------
   const RED = '#c23a35', DRED = '#8e2320', NAVY = '#26344a', DARK = '#1d2233', STEEL = '#8fa3b8';
-  function jeep(red = RED, dark = DRED) {
+  function jeep(red = RED, dark = DRED, roof = '#d4615a') {
     const p = [
       box(1.66, .5, 3.86, red, 0, .02, 0), box(1.5, .2, 3.4, DARK, 0, -.3, 0),
       wedge(1.66, .26, 1.5, 1.5, 1.3, red, 0, .4, -1.15, .08), box(.72, .07, .8, dark, 0, .56, -1.05),
-      wedge(1.62, .74, 2.3, 1.36, 1.84, red, 0, .64, .76, .02), box(1.3, .06, 1.8, '#d4615a', 0, 1.03, .78),
+      wedge(1.62, .74, 2.3, 1.36, 1.84, red, 0, .64, .76, .02), box(1.3, .06, 1.8, roof, 0, 1.03, .78),
       wedge(1.36, .52, .1, 1.2, .1, '#c9dbe6', 0, .64, -.37, .16), wedge(1.4, .4, .1, 1.26, .1, '#53688a', 0, .68, 1.88, -.1),
       wedge(1.67, .46, .82, 1.47, .72, '#86b3c4', 0, .66, .22, .02), wedge(1.67, .46, .8, 1.47, .66, '#86b3c4', 0, .66, 1.16, -.02),
       // face
@@ -199,7 +200,7 @@ export function makeArt(THREE, lite) {
     for (const [c, W, al] of [[L.cliff, 13, .35], [L.road, 9, 1]]) { g.strokeStyle = c; g.globalAlpha = al; g.lineWidth = Math.max(W > 9 ? 2.6 : 1.5, W * U); for (const { path, land } of M.routes) { g.beginPath(); let on = false; for (let i = 0; i < path.length; i += 3) { if (land[i]) { on ? g.lineTo(...at(...path[i])) : g.moveTo(...at(...path[i])); on = true } else on = false } g.stroke() } } yield;
     const DOT = { pine: '#2f6e57', oak: M.biome === 'autumn' ? '#a5502c' : '#3f7a3c', palm: '#2f7d4a', cactus: '#4f8048', wall: '#f0e2c4', bastion: '#fff2d8', keep: '#fff2d8', pyramid: '#f2dca8', obelisk: '#ffe08a', giant: '#1f5a2c', crystal: '#e8fbff', vent: '#ff7a2c', idol: '#d8dcc0', dead: '#7a5a48', house: '#f3ead8', barn: '#a83a32', mill: '#fff6e4', light: '#e0483e', tower: '#8a5a3a', tent: '#eba03c' };
     M.props.forEach((p, i) => { const c = DOT[p.k]; if (!c) return; const home = p.hit?.box, r = Math.max(home ? 1.1 : .55, (home ? 3.8 : 1.6) * U), [X, Y] = at(p.x, p.z); g.globalAlpha = home ? 1 : .75; g.fillStyle = c; g.fillRect(X - r, Y - r, r * 2, r * 2) }); g.globalAlpha = 1;
-    for (const d of M.decks) { g.save(); g.translate(...at(d.x, d.z)); g.rotate(-d.yaw - (turn ? Math.PI / 2 : 0)); g.fillStyle = d.bank ? '#4f8fd8' : d.kind === 'ramp' ? '#e2673a' : '#6e4a34'; const a = Math.max(1.6, d.hw * 2 * U), b = Math.max(1.6, d.hl * 2 * U); g.fillRect(-a / 2, -b / 2, a, b); g.restore() }
+    for (const d of M.decks) { g.save(); g.translate(...at(d.x, d.z)); g.rotate(-d.yaw - (turn ? Math.PI / 2 : 0)); g.fillStyle = d.kind === 'way' ? '#ffd23c' : d.beam || d.piece?.dx !== undefined ? '#ff4f9a' : d.bank ? '#4f8fd8' : d.kind === 'ramp' ? '#e2673a' : '#6e4a34'; const a = Math.max(1.6, d.hw * 2 * U), b = Math.max(1.6, d.hl * 2 * U); g.fillRect(-a / 2, -b / 2, a, b); g.restore() }
     return { cv, at };
   }
   function* ground(M, scene, mat, T) {
@@ -221,15 +222,16 @@ export function makeArt(THREE, lite) {
   }
   // pools of lava, and the fire inside volcanoes: [where they are, how they glow]
   function pools(M) {
-    const l = (M.forms || []).filter(f => M.themes[f.b] === 'lava' && (f.kind === 'pond' || f.kind === 'volcano')); if (!l.length) return null;
-    const g = join(l.map(f => { const up = f.kind === 'volcano', q = part(new THREE.CircleGeometry(up ? f.R * .24 : f.R + 7, 24).rotateX(-Math.PI / 2), '#ff7a2c'); q.g.translate(f.x, up ? height(M, f.x, f.z) + .8 : .3, f.z); return q }));
+    const l = (M.forms || []).filter(f => M.themes && M.themes[f.b] === 'lava' && (f.kind === 'pond' || f.kind === 'volcano')); const L = M.lava || []; if (!l.length && !L.length) return null;
+    const g = join([...L.map(o => { const q = part(new THREE.CircleGeometry(o.r + 1, 24).rotateX(-Math.PI / 2), '#ff7a2c'); q.g.translate(o.x, o.y, o.z); return q }), ...l.map(f => { const up = f.kind === 'volcano', q = part(new THREE.CircleGeometry(up ? f.R * .24 : f.R + 7, 24).rotateX(-Math.PI / 2), '#ff7a2c'); q.g.translate(f.x, up ? height(M, f.x, f.z) + .8 : .3, f.z); return q })]);
     return new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { t: { value: 0 } }, vertexShader: 'varying vec3 w; void main(){ vec4 p = modelMatrix*vec4(position,1.); w = p.xyz; gl_Position = projectionMatrix*viewMatrix*p; }',
       fragmentShader: `varying vec3 w; uniform float t; float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); } float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
         void main(){ float a = n(w.xz*.28+t*.12), b = n(w.xz*.7-t*.1), k = smoothstep(.34,.62,a*.65+b*.35); vec3 c = mix(vec3(1.,.72,.16), vec3(.86,.16,.03), k); c = mix(c, vec3(.2,.04,.04), smoothstep(.62,.8,a*.65+b*.35)); gl_FragColor = vec4(c,1.);\n#include <colorspace_fragment>\n}` }));
   }
+  const build = makeBuild({ THREE, part, box, cyl, ball, wedge, height, mulberry, STEP });
   // ramps and bridges
   function decks(M) {
-    const p = []; for (const d of M.decks) {
+    const p = M.wonders ? build(M) : []; for (const d of M.decks) { if (d.kind === 'way') continue;
       const l = Math.hypot(d.hl * 2, d.y1 - d.y0), tilt = Math.atan2(d.y1 - d.y0, d.hl * 2), n = Math.max(4, Math.round(l / 1.1)), q = [], ramp = d.kind === 'ramp', wall = d.bank, W2 = wall ? d.hw * Math.hypot(1, d.bank) : d.hw;
       for (let i = 0; i < n; i++) { const z = l / 2 - (i + .5) * l / n; q.push(box(W2 * 2, .16, l / n * (wall ? 1 : .92), wall ? (i % 2 ? '#4f8fd8' : '#e9eef6') : ramp ? (i % 3 === 2 ? '#ffcf3f' : '#e8743c') : i % 2 ? '#c98f55' : '#b87f49', 0, -.08, z)) }
       if (ramp) { q.push(box(.24, .3, l, '#ffffff', -d.hw, 0, 0), box(.24, .3, l, '#ffffff', d.hw, 0, 0)); for (const x of [-d.hw + .3, d.hw - .3]) q.push(box(.3, 3, .3, '#9b6636', x, -1.6, -l / 2 + .5)) }

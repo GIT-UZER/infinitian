@@ -3,12 +3,14 @@
 //   play({seed, round, rounds, left, submit}) - show one round; call submit(points, label, [lat,lon], question) once
 //   stop(players, you)                        - the round is over: freeze it
 //   home()                                    - back to the normal game
+// Hopper has parties instead of rounds: the host opens and stops maps. It passes party(state, actions), which draws everything itself
+// (null: the party is over for you), and heard(message) for emotes and chat.
 // Infinitian's lobby game is Fishing Spree: it passes turn(state, actions), and modes lists older games it can still join by link.
 // the in-browser AI judge is gone (it froze slower computers): free the ~2 GB model it saved in this browser
 try { caches.keys().then(ks => ks.filter(k => k.startsWith('webllm')).forEach(k => caches.delete(k))).catch(() => {}) } catch {}
 const Lobby = (() => {
   const API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://localhost:8787' : 'https://deepcut-answers.logankao99.workers.dev';
-  const GAMES = { dive: ['Infinitian', 'infinitian.html', '7 questions, rarest answers win'], spree: ['Fishing Spree', 'infinitian.html', 'take turns naming answers with no repeats. Too slow and the hook gets you'], golf: ['Deep Golf', 'infinitian.html', '6 holes, the same course for everyone, most Stableford points win'], geo: ['Geo Dive', 'geo.html', '5 places, closest pins win'], wordle: ['Infinite Wordle', 'wordle.html', '3 words, fewest guesses win'], phone: ['Erk-Phone', 'erk-phone.html', 'pass tunes around and copy them from memory'], plot: ['Draw the Plot', 'plot.html', '5 topics, finish each line, closest lines win'], hopper: ['Hopper', 'hopper.html', '3 races on 3 new maps, fastest drivers win'], arch: ['Arch Strike', 'arch-strike.html', 'a tank duel: fly your missile through the rock arches'] };
+  const GAMES = { dive: ['Infinitian', 'infinitian.html', '7 questions, rarest answers win'], spree: ['Fishing Spree', 'infinitian.html', 'take turns naming answers with no repeats. Too slow and the hook gets you'], golf: ['Deep Golf', 'infinitian.html', '6 holes, the same course for everyone, most Stableford points win'], geo: ['Geo Dive', 'geo.html', '5 places, closest pins win'], wordle: ['Infinite Wordle', 'wordle.html', '3 words, fewest guesses win'], phone: ['Erk-Phone', 'erk-phone.html', 'pass tunes around and copy them from memory'], plot: ['Draw the Plot', 'plot.html', '5 topics, finish each line, closest lines win'], hopper: ['Hopper', 'hopper.html', 'Drive any map together. The host picks the maps, for free driving or a race'], arch: ['Arch Strike', 'arch-strike.html', 'a tank duel: fly your missile through the rock arches'] };
   const MEDAL = ['🥇', '🥈', '🥉'];
   let cfg, ws, st = null, code = '', leaving = false, tries = 0, note = '', poll, shown = '', ends = 0, autoEnds = 0, lastPhase = '', wantPub = true, solo = false, tipNo = null, want = null;   // want: the game a page with several asked for (Infinitian: spree or golf)   // solo: off playing a run while the party fills up
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -32,7 +34,7 @@ const Lobby = (() => {
     geo: ['Who wants to explore the world?', 'Anyone can join. Waiting for explorers…', 'Maps open, explorers!'],
     wordle: ['Who wants to race for the word?', 'Anyone can join. Waiting for word nerds…', 'Letters ready!'],
     plot: ['Who wants to draw with me?', 'Anyone can join. Waiting for artists…', 'Pencils up, artists!'],
-    hopper: ['Who wants to race?', 'Anyone can join. Waiting for drivers…', 'Engines on, drivers!'],
+    hopper: ['Who wants to drive together?', '', ''],
     phone: ['Who wants to pass a tune along?', 'Anyone can join. Waiting for musicians…', 'The band is ready!'],
   };
   const icon = (g, px = 22) => `<svg viewBox="0 0 10 10" width="${px}" height="${px}" shape-rendering="crispEdges" aria-hidden="true">${(ICON[g] || '').split('/').map((r, y) => [...r].map((c, x) => c === '.' ? '' : `<path d="M${x} ${y}h1v1h-1z" fill="${c === 'w' ? '#fff' : HUE[g]}"/>`).join('')).join('')}</svg>`;
@@ -99,7 +101,7 @@ body:has(#golf) #pcount{top:54px;left:8px}
 #party.full[data-g=golf]{background:repeating-linear-gradient(90deg,#174a2c 0 60px,#1c5633 60px 120px)}
 #party.full[data-g=geo]{background:linear-gradient(#7fd8ff1f 2px,transparent 2px) 0 0/56px 56px,linear-gradient(90deg,#7fd8ff1f 2px,transparent 2px) 0 0/56px 56px,linear-gradient(#0d3a5e,#071a2e)}
 #party.full[data-g=wordle]{background:conic-gradient(#33245c 25%,#2a1d4d 0 50%,#33245c 0 75%,#2a1d4d 0) 0 0/88px 88px}
-#party.full[data-g=hopper]{background:radial-gradient(ellipse at 20% 110%,#e2c96f 0 24%,#f1e3bd 25% 27%,transparent 28%),radial-gradient(ellipse at 88% 108%,#91ad50 0 20%,#f1e3bd 21% 23%,transparent 24%),linear-gradient(#0f5663,#17808c)}
+#party.full[data-g=hopper]{background:linear-gradient(#0f566366,#0f566322)}
 #party.full[data-g=plot]{background:linear-gradient(#ff7ac326 2px,transparent 2px) 0 0/28px 28px,linear-gradient(90deg,#ff7ac326 2px,transparent 2px) 0 0/28px 28px,linear-gradient(#3d1535,#1a0a1c)}
 #party.full[data-g=phone]{background:repeating-linear-gradient(#e2aa6a24 0 2px,transparent 2px 16px) 0 0/100% 130px,linear-gradient(#3f2a18,#1c1209)}
 #party:not(.sea) .pb,#pstrip{border-color:var(--g,#4fd6b8)}#party.dock{border-top-color:var(--g,#4fd6b8)}
@@ -128,7 +130,7 @@ body #pinv{background:#17122b;border:0;border-top:8px solid var(--g,#7ee04a);box
   box.id = 'party'; strip.id = 'pstrip'; document.body.append(box, strip, count);
   const $$ = id => box.querySelector('#' + id);
   const mode = m => { box.dataset.g = strip.dataset.g = cfg.game; box.className = m + (m === 'full' && sea() ? ' sea' : ''); document.body.classList.toggle('inparty', solo || !!st && st.phase !== 'lobby' && st.phase !== 'over') };
-  const sea = () => cfg.game === 'spree', word = g => g === 'spree' ? 'party' : 'lobby';
+  const sea = () => cfg.game === 'spree', word = g => g === 'spree' || g === 'hopper' ? 'party' : 'lobby', W = () => word(cfg.game).toUpperCase(), many = g => word(g) === 'party' ? 'parties' : 'lobbies';
   const has = g => g === cfg.game || (cfg.modes || []).includes(g);
   const secs = t => Math.max(0, Math.ceil((t - Date.now()) / 1000));
   setInterval(() => { const a = document.querySelectorAll('[data-left]'); a.forEach(e => e.textContent = secs(e.dataset.left === 'auto' ? autoEnds : ends)) }, 250);
@@ -150,7 +152,7 @@ body #pinv{background:#17122b;border:0;border-top:8px solid var(--g,#7ee04a);box
     codeBox(); $$('pb').onclick = () => { saveNick(true); close() };
   }
   function codeBox() {
-    const byCode = () => { const c = $$('pc').value.toUpperCase().replace(/[^A-Z]/g, ''); c.length === 4 ? join(c) : $$('pmsg').textContent = `${sea() ? 'Party' : 'Lobby'} codes are 4 letters.` };
+    const byCode = () => { const c = $$('pc').value.toUpperCase().replace(/[^A-Z]/g, ''); c.length === 4 ? join(c) : $$('pmsg').textContent = `${word(cfg.game) === 'party' ? 'Party' : 'Lobby'} codes are 4 letters.` };
     $$('pj').onclick = byCode; $$('pc').onkeydown = e => { if (e.key === 'Enter') byCode() };
   }
   function menu() {
@@ -161,10 +163,10 @@ body #pinv{background:#17122b;border:0;border-top:8px solid var(--g,#7ee04a);box
       <p><small>${GAMES[cfg.game][2]}. Up to 8 players.</small></p>
       <p><input id="pn" maxlength="14" aria-label="Your nickname" placeholder="nickname" autocomplete="off" value="${esc(get('dc-nick', ''))}"></p>
       <p><small>Other players see your nickname, so don't use your real name.</small></p>
-      <button id="pq">QUICK PLAY</button><button id="pm" class="alt">NEW PUBLIC LOBBY</button><button id="pv" class="alt">NEW PRIVATE LOBBY</button>
-      <p><input id="pc" maxlength="4" size="6" aria-label="Lobby code" placeholder="CODE" autocapitalize="characters" autocomplete="off"><button id="pj" class="alt">JOIN</button></p>
+      <button id="pq">QUICK PLAY</button><button id="pm" class="alt">NEW PUBLIC ${W()}</button><button id="pv" class="alt">NEW PRIVATE ${W()}</button>
+      <p><input id="pc" maxlength="4" size="6" aria-label="${W()} code" placeholder="CODE" autocapitalize="characters" autocomplete="off"><button id="pj" class="alt">JOIN</button></p>
       <p id="pmsg" role="status" style="color:#ffc857">${esc(note)}</p></div>
-      <div class="pb"><h2>OPEN LOBBIES</h2><ul id="pl"><li><small>Looking for lobbies…</small></li></ul></div><button id="pb" class="alt">BACK</button>`;
+      <div class="pb"><h2>OPEN ${many(cfg.game).toUpperCase()}</h2><ul id="pl"><li><small>Looking for ${many(cfg.game)}…</small></li></ul></div><button id="pb" class="alt">BACK</button>`;
     note = '';
     $$('pq').onclick = async () => {
       const r = (await fetchRooms() || []).filter(x => x.game === cfg.game && x.n < x.max).sort((a, b) => (a.phase !== 'lobby') - (b.phase !== 'lobby') || b.n - a.n)[0];
@@ -175,14 +177,14 @@ body #pinv{background:#17122b;border:0;border-top:8px solid var(--g,#7ee04a);box
     $$('pb').onclick = close;
     refresh(); clearInterval(poll); poll = setInterval(() => { if (!document.hidden) refresh() }, 5000);
   }
-  const fetchRooms = () => fetch(API + '/lobbies').then(r => r.ok ? r.json() : null).catch(() => null);
+  const fetchRooms = () => fetch(API + '/lobbies').then(r => r.ok ? r.json() : null).then(l => l && l.filter(x => x.game !== 'hopper' || x.party)).catch(() => null);   // Hopper's old races, on copies of the site, aren't parties
   async function refresh() {
     const r = await fetchRooms(), ul = $$('pl'); if (!ul) return;
     if (!r) { ul.innerHTML = `<li><small>Could not reach the ${word(cfg.game)} server. Trying again…</small></li>`; return }
     // this game's lobbies first, everything else under its own heading with its own colour and icon
     const row = x => `<li class="${sea() ? '' : 'gr'}" data-g="${x.game}">${sea() ? '' : icon(x.game, 30)}<span>${sea() ? esc(x.host) + "'s party" : esc(GAMES[x.game][0])} <small>${sea() ? '' : esc(x.host) + "'s " + word(x.game) + ' · '}${x.n}/${x.max} · ${x.phase === 'lobby' ? 'waiting' : x.game === 'phone' ? 'playing' : 'playing, jump in'}</small></span><button class="alt" data-c="${esc(x.code)}" data-g="${x.game}" ${x.n >= x.max ? 'disabled' : ''}>${x.n >= x.max ? 'FULL' : 'JOIN'}</button></li>`;
     const mine = r.filter(x => x.game === cfg.game), rest = sea() || cfg.game === 'golf' ? [] : r.filter(x => GAMES[x.game] && x.game !== cfg.game && x.game !== 'dive' && x.game !== 'golf');
-    ul.innerHTML = (mine.map(row).join('') || `<li><small>${sea() ? 'No open parties right now. Create one and others can join you!' : `No open ${esc(GAMES[cfg.game][0])} lobbies yet. Start one!`}</small></li>`)
+    ul.innerHTML = (mine.map(row).join('') || `<li><small>${sea() ? 'No open parties right now. Create one and others can join you!' : `No open ${esc(GAMES[cfg.game][0])} ${many(cfg.game)} yet. Start one!`}</small></li>`)
       + (rest.length ? '<li class="gh">OTHER GAMES</li>' + rest.map(row).join('') : '');
     ul.querySelectorAll('button').forEach(b => b.onclick = () => has(b.dataset.g) ? join(b.dataset.c) : saveNick() && (location.href = url(b.dataset.c, b.dataset.g)));
   }
@@ -190,7 +192,7 @@ body #pinv{background:#17122b;border:0;border-top:8px solid var(--g,#7ee04a);box
   let rude = () => false; import('./names.js?v=1').then(m => { rude = m.rudeName }).catch(() => {});
   const saveNick = keep => { const i = $$('pn'), v = i && i.value.trim().slice(0, 14); if (!i) return true; if (v && rude(v)) { if (keep) return true; const m = $$('pmsg'); if (m) m.textContent = "That name isn't allowed. Pick another one."; i.focus(); i.select(); return false } if (v || !keep) put('dc-nick', v || 'Diver'); return true };
   const make = pub => { wantPub = pub; join(newCode(), true) };
-  function close() { want = null; tipOff(); solo = false; clearInterval(poll); st = null; shown = ''; mode(''); box.innerHTML = ''; history.replaceState(null, '', location.pathname); cfg.home() }
+  function close() { want = null; if (cfg.party) cfg.party(null); tipOff(); solo = false; clearInterval(poll); st = null; shown = ''; mode(''); box.innerHTML = ''; history.replaceState(null, '', location.pathname); cfg.home() }
 
   // ---- connection ----
   function join(c, create) {
@@ -202,12 +204,13 @@ body #pinv{background:#17122b;border:0;border-top:8px solid var(--g,#7ee04a);box
   }
   function connect(create) {
     const w = ws = new WebSocket(API.replace(/^http/, 'ws') + '/party/' + code);
-    w.onopen = () => w.send(JSON.stringify({ t: 'join', id: pid, code, name: get('dc-nick', 'Diver'), game: cfg.game, create: !!create, pub: wantPub }));
+    w.onopen = () => w.send(JSON.stringify({ t: 'join', id: pid, code, name: get('dc-nick', 'Diver'), game: cfg.game, create: !!create, pub: st ? st.pub : wantPub, ...(cfg.party ? { party: 1, hue: cfg.hue?.() } : {}) }));
     w.onmessage = e => {
       if (w !== ws) return; let m; try { m = JSON.parse(e.data) } catch { return }
-      if (m.t === 'no') { leaving = true; if (m.why === 'taken') return make(wantPub); return back({ full: `That ${word(cfg.game)} is full.`, none: `That ${word(cfg.game)} has closed.` }[m.why] || 'Could not join.') }
+      if (m.t === 'no') { leaving = true; if (m.why === 'taken') return make(wantPub); return back({ full: `That ${word(cfg.game)} is full.`, none: `That ${word(cfg.game)} has closed.`, old: 'That one is on an older version of the game.' }[m.why] || 'Could not join.') }
       if (m.t === 'dup') { cfg.dup && cfg.dup(); return }
       if (m.t === 'at') { cfg.live && cfg.live(m.n, m.d); return }
+      if (m.t === 'em' || m.t === 'c' || m.t === 'say') { cfg.heard && cfg.heard(m); return }
       if (m.t !== 'state') return;
       if (m.game !== cfg.game && has(m.game)) cfg.game = m.game;
       if (m.game !== cfg.game) { leaving = true; w.close(); location.href = url(code, m.game); return }
@@ -215,7 +218,7 @@ body #pinv{background:#17122b;border:0;border-top:8px solid var(--g,#7ee04a);box
     };
     w.onclose = () => {
       if (w !== ws || leaving) return;
-      if (tries++ < 5) { trouble(`Trying again (${tries} of 5)…`); const alone = st && st.phase === 'lobby' && st.players.filter(p => p.online).length <= 1; return void setTimeout(() => { if (w === ws && !leaving) connect(create && !st || alone) }, 1200 * tries) }
+      if (tries++ < 5) { trouble(`Trying again (${tries} of 5)…`); const alone = st && (st.party || st.phase === 'lobby') && st.players.filter(p => p.online).length <= 1; return void setTimeout(() => { if (w === ws && !leaving) connect(create && !st || alone) }, 1200 * tries) }
       back(st ? 'Connection lost.' : `Could not reach the ${word(cfg.game)} server.`);
     };
   }
@@ -279,7 +282,7 @@ body #pinv{background:#17122b;border:0;border-top:8px solid var(--g,#7ee04a);box
     offered.add(p.code); try { sessionStorage.setItem('dc-offered', JSON.stringify([...offered].slice(-50))) } catch {}
     const t = document.createElement('div'); t.id = 'pinv'; t.setAttribute('role', 'status');
     t.dataset.g = p.game;
-    t.innerHTML = `<p>${icon(p.game, 28)} <b>${esc(p.host || 'Diver')}</b> just started a public ${p.game === 'spree' ? 'Fishing Spree party' : p.game === 'arch' ? 'Arch Strike match' : esc(GAMES[p.game][0]) + ' lobby'} (${p.n | 0}/${p.max | 0}). Want to join?</p><div><button type="button">JOIN</button><button type="button">no thanks</button></div>`;
+    t.innerHTML = `<p>${icon(p.game, 28)} <b>${esc(p.host || 'Diver')}</b> just started a public ${p.game === 'spree' ? 'Fishing Spree party' : p.game === 'hopper' ? 'Hopper party' : p.game === 'arch' ? 'Arch Strike match' : esc(GAMES[p.game][0]) + ' lobby'} (${p.n | 0}/${p.max | 0}). Want to join?</p><div><button type="button">JOIN</button><button type="button">no thanks</button></div>`;
     const [go, no] = t.querySelectorAll('button');
     // the party's own link: it opens the right game and asks for a nickname first if there isn't one yet
     go.onclick = () => { invOff(); location.href = url(p.code, p.game) };
@@ -289,15 +292,19 @@ body #pinv{background:#17122b;border:0;border-top:8px solid var(--g,#7ee04a);box
   document.addEventListener('visibilitychange', () => { if (!document.hidden) ping() });
   setInterval(ping, 60e3);
 
-  function back(why) { tipOff(); unsolo(); const playing = st && (st.phase === 'play' || st.game === 'spree'); drop(); if (playing) cfg.stop([], -1); note = why; menu() }
+  function back(why) { tipOff(); unsolo(); const playing = st && (st.phase === 'play' || st.game === 'spree'); drop(); if (cfg.party) cfg.party(null); else if (playing) cfg.stop([], -1); note = why; menu() }
   function leave() { back('') }
 
   // ---- screens ----
   const ranked = () => st.players.map((p, i) => ({ ...p, i })).sort((a, b) => b.score - a.score);
-  const unit = () => ['wordle', 'golf', 'plot', 'hopper'].includes(cfg.game) ? ' pts' : ' m';
+  const unit = () => ['wordle', 'golf', 'plot'].includes(cfg.game) ? ' pts' : ' m';
   const rows = reveal => ranked().map((p, k) => `<li class="${p.i === st.you ? 'me' : ''} ${p.online ? '' : 'off'}"><span>${MEDAL[k] || k + 1 + '.'} ${esc(p.name)}${p.i === st.you ? ' (you)' : ''}${p.online ? '' : ' (left)'}${reveal ? `<small>${p.res && p.res.label ? esc(p.res.label) : 'no answer'}</small>` : ''}</span><b>${reveal ? `<small>+${p.res ? p.res.pts : 0}</small>` : ''}${p.score}${unit()}</b></li>`).join('');
   function render() {
     const s = st, isHost = s.host === s.you, was = lastPhase; lastPhase = s.phase;
+    if (s.party && cfg.party) {   // Hopper draws its own party, in 3D. Until it has loaded, the connecting screen stays up
+      history.replaceState(null, '', '?lobby=' + s.code);
+      cfg.party({ ...s, isHost }, { send, leave, strip, tag, url: () => url(s.code), show() { if (shown !== 'party') { shown = 'party'; box.innerHTML = '' } mode('') } }); return;
+    }
     const key = s.phase + s.round + ':' + s.seed;
     if (s.phase === 'lobby') {
       shown = key; tipOff(); unsolo(); mode('full'); history.replaceState(null, '', '?lobby=' + s.code);
@@ -354,7 +361,7 @@ body #pinv{background:#17122b;border:0;border-top:8px solid var(--g,#7ee04a);box
     }
     shown = key; mode('full');
     const top = ranked()[0], won = top && top.i === s.you;
-    box.innerHTML = `<div class="pb">${badge(s.game)}${face(won ? 'star' : 'happy', won ? (s.game === 'golf' ? 'You win! Best golfer in the sea!' : s.game === 'hopper' ? 'You win! Fastest jeep on the islands!' : s.game === 'plot' ? 'You win! You can read the internet!' : 'You win! Deepest diver of all!') : esc(top ? top.name : '') + ' takes it. Rematch?')}<h2>${won ? 'YOU WIN!' : 'GAME OVER'}</h2><ul>${rows()}</ul>
+    box.innerHTML = `<div class="pb">${badge(s.game)}${face(won ? 'star' : 'happy', won ? (s.game === 'golf' ? 'You win! Best golfer in the sea!' : s.game === 'plot' ? 'You win! You can read the internet!' : 'You win! Deepest diver of all!') : esc(top ? top.name : '') + ' takes it. Rematch?')}<h2>${won ? 'YOU WIN!' : 'GAME OVER'}</h2><ul>${rows()}</ul>
       ${isHost ? '<button id="pa">PLAY AGAIN</button>' : '<p><small>The host can start another game.</small></p>'}<button id="px" class="alt">LEAVE</button></div>`;
     if ($$('pa')) $$('pa').onclick = () => send({ t: 'again' });
     $$('px').onclick = leave;

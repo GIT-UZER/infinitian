@@ -15,7 +15,7 @@
 import { blocked, isWrong, tidyEntry } from './blocked.js';
 import { rudeName } from './names.js';
 import { tidyChat, chatTrouble } from './chat.js';
-import { TPS, BOARD, goalOf, plausible, tidy, trouble, custom } from './hopper-core.js';
+import { TPS, BOARD, goalOf, plausible, tidy, trouble, custom, tidySeed } from './hopper-core.js';
 const CATEGORIES = ["A US state", "A country in Africa", "A country in Europe", "A country in Asia", "A country in South America", "A US state capital", "A chemical element", "A Greek letter", "A NATO phonetic alphabet word", "A constellation", "An NFL team (nickname)", "An NBA team (nickname)", "An MLB team (nickname)", "A Canadian province or territory", "A Shakespeare play", "A US president (last name)", "A bone in the human body", "A musical instrument", "A fruit", "A programming language", "A landlocked country", "A Summer Olympics host city", "A type of pepper", "A cheese", "A vegetable", "A dog breed", "A bird", "A shark", "A dinosaur", "A Greek god or goddess", "A planet or dwarf planet", "A gemstone", "A tree", "A herb or spice", "A pasta shape", "A car brand", "A currency", "A European capital city", "A US national park", "A board game", "A dance style", "A martial art", "A type of bread", "A type of cloud", "A country in North America or the Caribbean", "A Pixar movie", "A Disney animated movie", "A Marvel superhero", "A DC superhero", "A Harry Potter character", "A Star Wars character", "A Simpsons character", "A Pokemon", "A Mario character", "A video game console", "A video game franchise", "A Broadway musical", "A music genre", "A fast food chain", "A soft drink or beverage brand", "A candy", "A breakfast cereal", "A pizza topping", "A sandwich", "A cocktail", "A coffee drink", "A type of tea", "A breakfast food", "A dessert", "A Japanese dish", "A Mexican dish", "An Italian dish", "An Indian dish", "A Chinese dish", "A nut", "A flower", "A farm animal", "A wild cat", "An insect", "A reptile", "A sea creature", "A primate", "A river", "A famous mountain", "A desert", "An ocean or sea", "A lake", "A US city", "A famous landmark", "A tech company", "A social media app", "A color", "A shape", "A fabric", "A language", "A unit of measurement", "A rock or mineral", "A weather event", "A human organ", "A muscle in the human body", "A type of doctor", "A job", "A tool", "A kitchen item", "A piece of furniture", "A room in a house", "An item of clothing", "A type of shoe", "A type of boat or ship", "An aircraft", "A famous painter", "A classical composer", "A philosopher", "A Roman emperor", "A king or queen of England", "A Norse god", "An Egyptian god or goddess", "A Chinese zodiac animal", "A cat breed", "A horse breed", "A fish", "A snake", "A whale or dolphin", "A mythical creature", "A comic book villain", "A Minecraft mob", "A SpongeBob character", "An anime series", "A Lord of the Rings character", "A TV sitcom", "A cartoon show", "A horror movie", "A Studio Ghibli movie", "A Taylor Swift song", "A rock band", "A rapper", "A Beatles song", "A sport", "An NHL team (nickname)", "A soccer club", "A famous soccer player", "A famous scientist", "A famous explorer", "An ancient civilization", "A war", "A moon in our solar system", "A school subject", "A card game", "A fairy tale or nursery story", "A classic novel", "A capital city in Africa", "A capital city in Asia", "An island", "A volcano", "An airline", "A clothing brand", "A store or supermarket chain", "An ice cream flavor", "A soup", "A type of cake", "A sauce or condiment", "A mushroom", "A computer part or accessory", "A holiday", "A family member", "A feeling or emotion", "A body part", "A piece of jewelry", "A type of hat", "A meat", "A metal", "A vehicle", "A bird of prey", "A dairy product", "A religion", "A rodent", "A water sport", "A winter sport", "A makeup or beauty product", "A type of building", "A building material", "A book genre", "Something you take camping", "A gardening tool", "A kitchen appliance", "A royal or noble title", "A type of science", "A landform or natural feature", "A citrus fruit", "An art form", "Something you plug into a wall outlet that isn't a phone charger", "Something a teacher might take away from a student", "Something you'd find in a junk drawer", "An animal people keep as a pet that isn't a cat or dog", "Something you do while waiting in a long line", "Something that has buttons but isn't clothing", "Something you'd hear at a baseball game", "A job where you usually wear a uniform", "Something that comes in a pair", "Something you can find at a birthday party", "Something that melts", "Something with wheels that isn't a car", "A reason someone might be late to school", "A food you usually eat with your hands", "Something you need a ticket to get into", "An animal with stripes or spots", "Something that can float on water", "Something you would find at the beach", "Something people collect as a hobby", "Something that beeps", "Something that has a screen", "Something you'd find in a doctor's office", "Something people are afraid of", "A word that rhymes with cat", "Something you'd pack for a sleepover", "Something that has a lot of keys", "Something you do on a rainy day", "Something that can be folded", "Something kids beg their parents for", "Something that grows", "Something you'd see at a farm", "Something that goes up and down", "Something you do every morning", "Something that's sticky", "Something you'd find in a garage", "Something that has a shell", "Something that's hard to do with your eyes closed", "Something you can find in the sky", "A country with the letter L in its name", "A skincare brand", "A fruit with a part inside that people usually don’t eat (or eat separately from the flesh)", "Something people forget to bring on a trip", "An animal that comes out mostly at night", "Something that gets smaller the more you use it", "A food that is usually yellow", "Something you might see from a train window", "A job that didn't exist 100 years ago", "Something that has a handle", "Something you would find in a wizard's house", "Something that is hard to say quickly", "An animal that can live both on land and in water", "Something people line up for", "Something you can find in a pencil case", "A food that comes in a can", "Something that makes people cry", "Something you would put on top of ice cream", "Something that is always cold", "A reason to call the fire department", "Something with a tail that isn't an animal", "Something you would not want to find in your bed", "A thing you can catch that isn't a ball", "Something in a classroom that isn't furniture", "A sound that keeps people awake at night", "Something that has rings", "Something you would see in a cowboy movie", "A kind of line", "Something people do to fall asleep", "A game you can play without any equipment", "A word people use to say something is good", "Something you would find in a haunted house", "Something that is sold by weight", "Something a superhero might need", "A food that can be spicy", "Something that can fly but isn't a bird", "Something that has a password", "Something you could build a house out of", "Something you do at a campsite", "Something you can spread on toast", "An animal that builds its own home", "Something you might find between the couch cushions", "Something that needs water to work", "Something people do with snow", "Something that has teeth but isn't an animal", "Something that smells really bad", "Something a pirate would own", "A way to say goodbye", "Something you need to make a movie", "Something you would find in an elevator", "Something you can do with one hand", "A thing that gets better with age", "Something you would bring to a snowy mountain", "Something in the kitchen that can hurt you", "A place where you have to be quiet", "Something you would find in a toolbox", "Something you can't do underwater", "Something that people put in their hair", "A thing people do for good luck", "Something a dog would say if it could talk", "Something that has a lid", "An animal that people think is scary", "Something you would see at an airport", "Something that people hang on a wall", "Something you do with your friends that you wouldn't do with your parents", "A thing that comes in many flavors", "Something you would find in a spaceship", "Something a baby does", "Something people find in their pocket", "A bad place to fall asleep", "Something that can be long or short", "Something that has a button you shouldn't press", "A food people argue about", "Something Santa might need on Christmas Eve", "Something you would hang on a Christmas tree", "Something that happens in a Christmas movie", "A Christmas gift nobody wants", "Something you do when you're too excited to sleep", "Something warm and cozy", "Something that's only fun in winter", "Something you might hear on Christmas morning", "Something people eat at Christmas dinner", "Something you can make out of paper", "Something a snowman might say", "Something people do on a family holiday", "Something that has a bow on it", "A person you would want to be stuck in the snow with", "Something you return to a store", "A food made from leftovers", "Something you can do with an empty box", "A reason to wake up early", "Something that has numbers on it", "Something you can't buy in a store", "A word you would use to describe a cat", "Something you would find in an old castle", "A thing that makes a good first impression", "Something you can stack", "A sound a kitchen makes", "Something people say they will start in the new year", "A tiny thing that can ruin your day", "An animal you could easily outrun", "A Roman god or goddess", "A Formula 1 driver", "A famous tennis player", "A famous basketball player", "A type of apple", "A city in Japan", "A famous poet", "A famous inventor", "A mountain range", "A French dish", "A Thai dish", "A Korean dish", "A Spanish dish", "A Greek dish", "A Winter Olympics host city", "A country in Oceania", "A James Bond movie", "A Premier League club", "A Batman villain", "A Christmas song", "A Disney princess", "A Marvel movie", "A Star Wars movie", "A Best Picture winner", "A Christmas movie", "A superhero movie", "An animated movie", "A Tom Hanks movie", "A famous movie director", "A famous actor or actress", "A city in Canada", "A city in Australia", "A city in Italy", "A city in Germany", "A city in France", "A city in Spain", "A city in Mexico", "A city in Brazil", "A city in India", "A city in China", "A city in the UK"];
 const hits = new Map();        // best-effort per-player rate limit
 // AI services, tried in order; when one fails or is out of requests (or over budget) the next is tried.
@@ -710,11 +710,9 @@ export class LiveRoom {
     }
     if (m.t === 'c') {
       if (this.env.CHAT === 'off') return;
-      const x = tidyChat(m.x), no = why => ws.send(JSON.stringify({ t: 'no', x: why })); if (!x) return;
-      const l = (this.said.get(me.i) || []).filter(q => now - q.at < 15000);
-      if (l.length >= 5 || l.length && now - l.at(-1).at < 900) return no('Slow down a little.'); if (l.some(q => q.x === x.toLowerCase())) return no('You just said that.');
-      l.push({ at: now, x: x.toLowerCase() }); this.said.set(me.i, l); const why = chatTrouble(x, rudeName); if (why) return no(why);
-      this.tell({ t: 'c', i: me.i, name: me.name, x });   // the sender too, so what you see is what was sent
+      const l = this.said.get(me.i) || []; this.said.set(me.i, l); const r = chatLine(l, m.x, now); if (!r) return;
+      if (r.no) return ws.send(JSON.stringify({ t: 'no', x: r.no }));
+      this.tell({ t: 'c', i: me.i, name: me.name, x: r.x });   // the sender too, so what you see is what was sent
     }
   }
   webSocketClose(ws) { const me = this.who(ws); try { ws.close(1000) } catch {} if (me) { ws.serializeAttachment(null); this.moved.delete(me.i); this.said.delete(me.i); this.tell({ t: 'out', i: me.i }, ws) } }
@@ -954,7 +952,7 @@ const GAMES = {                // seconds per round, rounds, most points a round
   spree: { secs: TURN_MS / 1000, rounds: 0, max: 0, turns: true },   // Fishing Spree: duel rules for up to 8
   phone: { secs: 60, rounds: 0, max: 100, chain: true },   // Erk-Phone: telephone with tunes, one round per player
   golf: { secs: 150, rounds: 6, max: 5 },   // Deep Golf: one hole per round, scored in Stableford points (par = 2, birdie = 3...)
-  hopper: { secs: 180, rounds: 3, max: 2000, live: true },   // Island Hopper: three races, a new map each; players see each other drive
+  hopper: { secs: 180, rounds: 3, max: 2000, live: true },   // Hopper. New pages make parties (s.party, below); this is the three races that copies of the site with older pages still play
   plot: { secs: 45, rounds: 5, max: 1000 },   // Draw the Plot: draw a topic's page views over the years, up to 1000 for a perfect line
 };
 // ---- Erk-Phone ----
@@ -979,6 +977,25 @@ const randomTune = () => { let t = 0; return Array.from({ length: 5 }, (_, i) =>
 // answers can't stall forever). After a "no" there are at least RETRY_MS left to try something else.
 const JUDGE_MS = 10000, JUDGE_HOLDS = 3, RETRY_MS = 4000;
 const MAX_PLAYERS = 8, REVEAL_MS = 8000, GRACE_MS = 2000, TURN_GRACE_MS = 1000, AUTOSTART_MS = 30000, BEAT_MS = 60000, STALE_MS = 150000;
+// Hopper parties: no rounds and no points. The host picks a map and how to play it (free drive or a race), opens it, and stops or changes it whenever they like.
+const HUE_N = 10, EMOTE_N = 6, LOAD_MS = 25000, COUNT_MS = 4000;   // jeep colours, emotes, the longest a race waits for slow computers, and the countdown
+// the map a host picked: today's, a seed, or a player's map. null: not a map. {no}: words that can't be shown to everyone
+function partyMap(m) {
+  if (!m || typeof m !== 'object') return null;
+  if (m.k === 'day') return { k: 'day', day: nyDay(Date.now()) };
+  if (m.k === 'made') return /^[A-Z2-9]{6}$/.test(m.code) ? { k: 'made', code: m.code } : null;
+  if (m.k !== 'seed') return null;
+  const seed = tidySeed(m.seed); if (!seed) return null;
+  const why = /^\d{1,10}$/.test(seed) ? '' : chatTrouble(seed, rudeName); if (why) return { no: "That seed can't be shown to everyone. Try another one." };
+  const v6 = Number.isInteger(m.v6) && m.v6 >= 0 && m.v6 < 20 ? m.v6 : undefined;   // which try of the seed the host's computer could finish
+  return { k: 'seed', seed, ...(v6 === undefined ? {} : { v6, ...(m.short ? { short: true } : {}) }) };
+}
+// one chat message: {x} to pass on, {no: why}, or null for nothing. l is what this player said lately
+function chatLine(l, raw, now) {
+  const x = tidyChat(raw); if (!x) return null; while (l.length && now - l[0].at >= 15000) l.shift();
+  if (l.length >= 5 || l.length && now - l.at(-1).at < 900) return { no: 'Slow down a little.' }; if (l.some(q => q.x === x.toLowerCase())) return { no: 'You just said that.' };
+  l.push({ at: now, x: x.toLowerCase() }); const why = chatTrouble(x, rudeName); return why ? { no: why } : { x };
+}
 const label = s => String(s || '').replace(/[^\p{L}\p{N} _.,'’&()·-]/gu, '').slice(0, 48);
 
 // The list of open public rooms (a single instance named "index").
@@ -1109,6 +1126,12 @@ export class PartyRoom {
 
   broadcast(s, except) {
     const on = this.online(except), host = this.host(s, on), now = Date.now();
+    if (s.party) {   // go: ms until the race starts (below zero: how long ago it did), null while computers are still loading the map
+      const m = { t: 'state', party: true, code: s.code, game: s.game, pub: s.pub, phase: s.phase, host, map: s.map, mode: s.mode, run: s.run, go: s.go ? s.go - now : null, chat: this.env.CHAT !== 'off', left: 0,
+        players: s.players.map(p => ({ name: p.name, hue: p.hue, online: on.has(p.id), here: p.here === s.run, time: p.time ?? null })) };
+      for (const w of this.state.getWebSockets()) { const id = this.idOf(w); if (id && w !== except) try { w.send(JSON.stringify({ ...m, you: s.players.findIndex(p => p.id === id) })) } catch {} }
+      return;
+    }
     const base = {
       t: 'state', code: s.code, game: s.game, pub: s.pub, phase: s.phase, round: s.round, rounds: s.rounds || GAMES[s.game].rounds, seed: s.seed, host,
       left: s.deadline ? Math.max(0, s.deadline - now) : 0, auto: s.autoAt ? Math.max(0, s.autoAt - now) : 0,
@@ -1132,7 +1155,7 @@ export class PartyRoom {
   async list(s, except) {
     const on = s ? this.online(except) : new Set(), open = s && s.pub && on.size > 0;
     const stub = this.env.LOBBY.get(this.env.LOBBY.idFromName('index'));
-    const info = open ? { game: s.game, phase: s.phase, n: on.size, max: MAX_PLAYERS, host: s.players[this.host(s, on)]?.name || 'Diver' } : null;
+    const info = open ? { game: s.game, phase: s.phase, n: on.size, max: MAX_PLAYERS, host: s.players[this.host(s, on)]?.name || 'Diver', ...(s.party ? { party: true } : {}) } : null;
     if (s && !s.pub) return;
     try { await stub.fetch('https://lobby/', { method: 'POST', body: JSON.stringify({ code: s ? s.code : this.code, info }) }) } catch {}
   }
@@ -1141,7 +1164,27 @@ export class PartyRoom {
     const t = [s.deadline && s.deadline + (s.phase === 'play' ? this.grace(s) : 0), s.autoAt, s.pub && Date.now() + BEAT_MS].filter(Boolean);
     if (t.length) await this.state.storage.setAlarm(Math.min(...t)); else await this.state.storage.deleteAlarm();
   }
-  grace(s) { return GAMES[s.game].turns ? TURN_GRACE_MS : GRACE_MS; }
+  // ---- Hopper parties ----
+  // a race starts for everyone at once: when every computer here has the map ready, or after LOAD_MS
+  ready(s, on, late) { if (s.phase === 'play' && s.mode === 'race' && !s.go && (late || s.players.every(p => !on.has(p.id) || p.here === s.run))) { s.go = Date.now() + COUNT_MS; s.deadline = 0 } }
+  async party(ws, s, m, on, p, isHost) {
+    if (m.t === 'hue' && Number.isInteger(m.h) && m.h >= 0 && m.h < HUE_N && p.hue !== m.h) p.hue = m.h;
+    else if (m.t === 'here' && s.phase === 'play' && m.n === s.run && p.here !== s.run) { p.here = s.run; if (s.mode !== 'race' || s.go) return this.save(s); this.ready(s, on) }
+    else if (m.t === 'done' && s.phase === 'play' && s.mode === 'race' && m.n === s.run && p.time == null && s.go && Date.now() > s.go) {   // in ticks. The room's own clock has the last word, give or take the connection
+      const at = (Date.now() - s.go) / 1000 * TPS; p.time = Math.round(Math.min(at, Math.max(at - 3 * TPS, +m.at || 0)));
+    }
+    else if (!isHost) return;   // everything from here on is the host's to decide
+    else if (m.t === 'pick' || m.t === 'open') {
+      if (m.map !== undefined) { const map = partyMap(m.map); if (!map) return; if (map.no) return ws.send(JSON.stringify({ t: 'say', x: map.no })); if (m.t === 'open' || s.phase === 'lobby') s.map = map }
+      if ((m.mode === 'free' || m.mode === 'race') && (m.t === 'open' || s.phase === 'lobby')) s.mode = m.mode;
+      if (m.t === 'open') { s.phase = 'play'; s.run++; s.go = 0; s.deadline = s.mode === 'race' ? Date.now() + LOAD_MS : 0; s.players.forEach(x => { x.time = null }) }
+      else { await this.save(s); return this.broadcast(s) }   // only a pick: the list of rooms hasn't changed
+    }
+    else if (m.t === 'stop' && s.phase === 'play') { s.phase = 'lobby'; s.go = 0; s.deadline = 0; s.players = s.players.filter(x => on.has(x.id)); s.players.forEach(x => { x.time = null }) }
+    else return;
+    return this.commit(s);
+  }
+  grace(s) { return s.party ? 0 : GAMES[s.game].turns ? TURN_GRACE_MS : GRACE_MS; }
   async commit(s, except) { await this.save(s); await this.arm(s); this.broadcast(s, except); await this.list(s, except); }
 
   begin(s) {
@@ -1197,7 +1240,7 @@ export class PartyRoom {
     s.players.forEach(x => { x.score = 0; x.res = null }); s.order = null; s.chains = null; s.rounds = 0;
   }
   // public rooms start by themselves, so nobody is stuck waiting for an idle host
-  countdown(s, n) { s.autoAt = s.pub && s.phase === 'lobby' && n >= 2 ? s.autoAt || Date.now() + AUTOSTART_MS : 0; }
+  countdown(s, n) { s.autoAt = s.pub && !s.party && s.phase === 'lobby' && n >= 2 ? s.autoAt || Date.now() + AUTOSTART_MS : 0; }
   everyoneDone(s, on) { const here = s.players.filter((p, i) => on.has(p.id) && (!s.order || !GAMES[s.game].chain || s.order.includes(i))); return here.length > 0 && here.every(p => p.res); }
 
   // has the AI judge approved this answer? c is the category and q is what the player typed. Players whose own list
@@ -1223,6 +1266,14 @@ export class PartyRoom {
       const out = JSON.stringify({ t: 'at', n: a.name, d: m.d }); for (const w of this.state.getWebSockets()) if (w !== ws && w.readyState === 1 && this.idOf(w)) try { w.send(out) } catch {}
       return;
     }
+    // emotes and chat in a party: passed on to everyone here, never saved
+    if (m.t === 'em' || m.t === 'c') {
+      const a = ws.deserializeAttachment() || {}, now = Date.now(); if (!a.id || !a.party) return; let out;
+      if (m.t === 'em') { if (!Number.isInteger(m.e) || m.e < 0 || m.e >= EMOTE_N || now - ((this.moods ||= new WeakMap()).get(ws) || 0) < 500) return; this.moods.set(ws, now); out = { t: 'em', n: a.name, e: m.e } }
+      else { if (this.env.CHAT === 'off') return; const all = this.said ||= new Map(), l = all.get(a.id) || []; all.set(a.id, l); const r = chatLine(l, m.x, now); if (!r) return; if (r.no) return ws.send(JSON.stringify({ t: 'say', x: r.no, chat: true })); out = { t: 'c', n: a.name, x: r.x } }
+      const text = JSON.stringify(out); for (const w of this.state.getWebSockets()) if (w.readyState === 1 && this.idOf(w)) try { w.send(text) } catch {}
+      return;
+    }
     // looked up before loading the room, so nothing else can change it between the load and the save
     const ok = m.t === 'ans' && await this.vouch(m).catch(() => false);
     // an Infinitian round's points are checked against its answer (-1: the lists couldn't be read, so the points stand)
@@ -1236,22 +1287,28 @@ export class PartyRoom {
       if (!s) {
         if (!m.create || !Object.hasOwn(GAMES, m.game)) return no('none');
         s = { code: m.code, game: m.game, pub: !!m.pub, phase: 'lobby', players: [], round: 0, seed: 0, deadline: 0, autoAt: 0 };
-      } else if (m.create && !s.players.some(p => p.id === id)) return no('taken');
+        if (m.party && m.game === 'hopper') Object.assign(s, { party: true, map: { k: 'day', day: nyDay(Date.now()) }, mode: 'free', run: 0, go: 0 });
+      } else if (s.game === 'hopper' && !!s.party !== !!m.party) return no('old');   // an older page can't be in a party, and the other way round
+      else if (m.create && !s.players.some(p => p.id === id)) return no('taken');
       if (!s.players.some(p => p.id === id)) {
         const on = this.online();
         if (s.pub && s.phase === 'over') this.reset(s, on);   // the last game just ended: a new face starts the next one
         // (not during Fishing Spree, where a seat number is also a place in the turn order)
         if (s.players.length >= MAX_PLAYERS && !(GAMES[s.game].turns && s.phase === 'play')) s.players = s.players.filter(p => on.has(p.id));   // free the seats of people who left
         if (s.players.length >= MAX_PLAYERS) return no('full');
-        let name = publicName(m.name);
-        for (let k = 2; s.players.some(p => p.name === name); k++) name = publicName(m.name).slice(0, MAX_NAME - 2) + ' ' + k;
+        const plain = s.party ? 'Driver' : 'Diver'; let name = publicName(m.name, plain);
+        for (let k = 2; s.players.some(p => p.name === name); k++) name = publicName(m.name, plain).slice(0, MAX_NAME - 2) + ' ' + k;
         // public games take newcomers at any time. Fishing Spree: straight into the water, with as few lives as whoever has the fewest left
         const swim = s.pub && GAMES[s.game].turns && s.phase === 'play' ? Math.min(LIVES, ...s.players.filter(p => p.lives > 0).map(p => p.lives)) : 0;
         // Erk-Phone's chains are set when a game starts, so there a newcomer listens until the next one
         s.players.push({ id, name, score: 0, lives: swim, out: 0, res: s.phase === 'play' && !(GAMES[s.game].chain) ? null : { pts: 0, label: '' } });
       }
+      if (s.party) {   // the colour they chose, or the first one nobody has
+        const p = s.players.find(p => p.id === id), free = [...Array(HUE_N).keys()].find(h => !s.players.some(x => x.hue === h));
+        p.hue = Number.isInteger(m.hue) && m.hue >= 0 && m.hue < HUE_N ? m.hue : p.hue ?? free ?? 0; p.here = -1;
+      }
       for (const w of this.state.getWebSockets()) if (w !== ws && this.idOf(w) === id) { w.serializeAttachment({ id: null }); try { w.close(1000, 'replaced') } catch {} }
-      ws.serializeAttachment({ id, ...(GAMES[s.game].live ? { live: true, name: s.players.find(p => p.id === id).name } : {}) });
+      ws.serializeAttachment({ id, ...(GAMES[s.game].live ? { live: true, name: s.players.find(p => p.id === id).name, ...(s.party ? { party: true } : {}) } : {}) });
       this.countdown(s, this.online().size);
       return this.commit(s);
     }
@@ -1260,6 +1317,7 @@ export class PartyRoom {
     const on = this.online(), idx = s.players.findIndex(p => p.id === this.idOf(ws));
     if (idx < 0) return;
     const p = s.players[idx], isHost = idx === this.host(s, on);
+    if (s.party) return this.party(ws, s, m, on, p, isHost);
 
     if (m.t === 'start' && isHost && s.phase === 'lobby' && on.size >= 2) { this.begin(s); return this.commit(s) }
     if (m.t === 'again' && isHost && s.phase === 'over') {
@@ -1305,6 +1363,7 @@ export class PartyRoom {
     if (!s) return;
     const on = this.online();
     if (!on.size) return this.shut(s);
+    if (s.party) { if (s.deadline && now >= s.deadline) { this.ready(s, on, true); return this.commit(s) } await this.arm(s); return this.list(s) }
     if (s.autoAt && now >= s.autoAt && s.phase === 'lobby') { s.autoAt = 0; if (on.size >= 2) this.begin(s) }
     else if (s.phase === 'play' && now >= s.deadline + this.grace(s)) GAMES[s.game].turns ? this.hooked(s, on) : GAMES[s.game].chain ? this.step(s) : this.reveal(s);
     else if (s.phase === 'reveal' && now >= s.deadline) {
@@ -1322,6 +1381,7 @@ export class PartyRoom {
     const on = this.online(ws);
     if (!on.size) return this.shut(s);
     if (on.has(id)) return;
+    if (s.party) { this.ready(s, on); return this.commit(s, ws) }   // their seat is kept, so a host whose connection drops is still the host when they're back
     if (s.phase === 'lobby') s.players = s.players.filter(p => p.id !== id);
     this.countdown(s, on.size);
     if (s.phase === 'play' && !GAMES[s.game].turns && this.everyoneDone(s, on)) GAMES[s.game].chain ? this.step(s) : this.reveal(s);

@@ -52,6 +52,20 @@ export function dna(text, variant = 0) {
   const t = tidySeed(text).toLowerCase() + (variant ? '#' + variant : ''); let num = ''; for (let i = 0; i < 4; i++) num += String(stir(hashStr(i + ':hopper-seed:' + t)) % 1e9).padStart(9, '0');
   const G = { num, text: tidySeed(text), variant }; let at = 0; for (const [k, n] of GENES) { G[k] = +num.slice(at, at + n); at += n } return G;
 }
+// v6: the number also decides how hard the map is, its wonders and its shortcuts, so a seed is all there is to choose. 45 digits
+export const GENES6 = [['level', 3, 'Difficulty'], ['shape', 6, 'Shape'], ['hills', 6, 'Hills'], ['land', 4, 'Big landform'], ['season', 2, 'Season and theme'], ['road', 6, 'Road'], ['wonders', 6, 'Wonders'], ['cuts', 3, 'Shortcuts'], ['pieces', 5, 'Pieces'], ['nature', 4, 'Trees, rocks and flowers']];
+export function dna6(text, variant = 0) {
+  const t = tidySeed(text).toLowerCase(), of = t => { let num = ''; for (let i = 0; i < 5; i++) num += String(stir(hashStr(i + ':hopper-six:' + t)) % 1e9).padStart(9, '0'); return num }, base = of(t);
+  // another try at the same seed keeps how hard it is, its season and its theme
+  const num = variant ? (o => base.slice(0, 3) + o.slice(3, 19) + base.slice(19, 21) + o.slice(21))(of(t + '#' + variant)) : base, G = { v: 6, num, text: tidySeed(text), variant }; let at = 0; for (const [k, n] of GENES6) { G[k] = +num.slice(at, at + n); at += n } G.lv = G.level < 260 ? 'e' : G.level < 540 ? 'n' : G.level < 790 ? 'h' : 'x'; return G;
+}
+export const seeded6 = (text, variant = 0, level) => { const G = dna6(text, variant), P = plan(text, variant, level || G.lv, themeOf(G), G); P.season = SEASONS[G.season % 4]; P.land5 = landOf(G); return P };
+// the numbers handed out: any of three billion, each a map of its own
+export const SEEDS6 = 3e9, number6 = (x = Math.random()) => String(Math.floor(x * SEEDS6));
+// maps for parties, all driven beforehand by tools/hopper-six.mjs: which version of each seed, and how busy v6 maps usually are
+export const POOL6 = '000000000100000020100000010000010000100100200000000000001000110000000001100010000000100001000000000000000000000000000000000000100100010000000001000300000010000000020001000000000000000010000000100000000000000000000000';
+export const SPREAD6 = { e: [24.4, 35.1, 37.1, 42.4, 45.1, 51.3, 58.9, 63.1, 67.6, 70.3, 75.6], n: [34.4, 40.6, 45, 51.8, 58.9, 66, 70.4, 75.4, 82.7, 86.3, 105.6], h: [39.9, 44.2, 49, 51.9, 54.5, 60.4, 64.7, 69.4, 70.5, 83.4, 97.9], x: [26.1, 31, 32.9, 34.5, 36, 37.8, 38.7, 39.5, 41.8, 45.9, 47.4], p: [18.6, 25.6, 28.1, 29.8, 32.4, 35.3, 36.8, 38.9, 40.6, 43.9, 57.1] };
+export const party6 = x => { let i = Math.floor(x * POOL6.length); while (POOL6[i] === '_') i = (i + 1) % POOL6.length; return i };
 export const landOf = G => { const v = G.land % 100; return v < 34 ? 'cliff' : v < 68 ? 'mountain' : v < 80 ? 'crater' : 'none' };
 export const LANDS = { cliff: 'A cliff in the middle', mountain: 'A big mountain', crater: 'A giant crater', none: 'None this time' };
 export const themeOf = G => THEMES['gdtusflj'[(G.season / 4 | 0) % 8]];   // the theme a seed gets when nobody picks one
@@ -62,7 +76,7 @@ export const numberOf = (level, i) => String(1e6 + stir(hashStr(i + ':hopper-num
 export const POOL5 = { e: '00000100010000000000001010020000210000000000100010000000100001000100000000000001000100100100000000000000010000001000000000010000000000000000000010000000000010000001110100001000000010000110000001000110', n: '06110000012000310202010208113001022463210320020033020032210113022101020031000100201300001001000122110003200101300013000030021010001030404101112011020000012101010030262101000310031000002100011100124000', h: '40110000000110001100212000101410100011121100000001110700110010010010510000000540110052400100264032402101010100010100112010100201000120302020001001040100212000011030113220010001200000000000211100020101', x: '00000000010000000000000000000000001000000100000000000000001000000000000001000000000100000000000000000010000000000000000000000000000000000000000000000000000000000001000001000000000000000000000000010000', p: '01002200001000000000000000010000000101000000000000200000010200000000010000000001100100000000000100000000210100001000001110000101100000001000000010100100030001000000100010000001100000000112000100000000' };
 export const SCORES5 = { e: '282m2r0n0q2e1x1r2o0a1h171s1a281y0j1p072n081m041u2c0y0c251e0f2f251m200k0q0o0x1j06222h0w0f0c232017292i230o2j07070g1421010i0r2n2j0j1v2j1x2h1x1e0n092i0k2110102o081k27230c282h2n111a0u161r192k101i10031c1l102k1j1y2j2a130j2i1p0f070z0r0r0j2b1m1o0o1u2s1i130a171a1k0k221o070o13272h0j0t250m0a190a0y0o071021171x1j1d0r040t17132j2h2m182g1w2b1x1w0a0n1t03111d1k102k050j1z0b2b1e2d170v2c0o1b1j27092m1s291i1f291o0h1v1c0f', n: '210n2f1i16111o060u1u2a1n1r0k0a1w0f0g1x0w112i0a2d1o0p03152i1k1o262j2n1p1e192n06111i0a012l162j2f0z0e0l0d0x0s0k1a28240z2s0c0y0i1m1d2g1a0r090a0v0e0x0e2807170h281i2j0z1b2p1b231r202h051k2g2e2b1a202f0h1l2i0p2a1t0q101y0s1i0c2r240j0a1r011h2n1008260t250d0y1q0k0z2k0718101b1z0q2m201p1e1p231y011d1l1n1409071v2k062a282m2j201f0q0n0c0n091e0q220k1o1q23081b1l1o191f0m282a1y12201i2e2j2p0x1b0u0y062c020b0e0s2928171p2d2r', h: '2d111s1w290q091o0g281s090j231u0n2614160k271x0g29052e2j2i0z151e140p2d0c180p0k0i12230n1w0c0g221c2n140s0l1d1m1s1g2l2h2b2n1y0u1h2c2h280u2o102s160g190z1f182d2a0k0m0d1i1y1g210p1h2o0b081d0s190a1n0m1z232q0g1c2r1e2l21122a1i132k1l0d0h070205181q0q140o0u071t0z1v03050r05201t0j151m150w2d1l2r04141w2b0o081l2j062j1312260f2r1j011s2q1u1z0b0w1s2c220l2f1g2l101s1a09051b2a1a1w26240k0p131g2i0a112g1d2l2l022p1v1g1z2705200k', x: '2l0o2i2i0o231q0v0f1h1a262i1i121e021e0v142n1e291l2i170w0s0i0e1l1w23250j0q021z0v2i0t130m222d0d25252p1q0j162i0g091s0a0y240l2n2l141o081x1b0y1l2i2o2k2c1e0p1y2c0z2i0a1a0w072m0n2d1z1r122n1d1h0y1v0m0r1h1s0h1g010c150j2f2g12120f1v1c0a2n091n0j250g0d2d06131b0u1o1k080i0y1f1d0k1o182o20191y0n2e2k0l042s151p2j2f030s1w280m0u2c0b1m2c2c052115190f1y0y030p03210h071s0g0r1c2i2908151u1f09141r1t1q1w1i272j1e1l2510080r282f2i', p: '20191016090j0x2j2d1d0z210j1x0i2s1c0d1f1x1d1v1v2d220i072l2d2j1e1y270p0v0v2m1g1f110g0a16241u081d0j0u1w1n0e2k2e0t1w2601160914230a2p1w0m2o0z141x1r271p1e1b0l2g060x0x290c1d2j1t071m0b0n0x2o1w2j0e242m030n22260u2l0w2m20170p0a1f0u1g2c0m040o1q0728281w1a1t1g292s0k1v1z0c0x110a2r080g070o092j040r291529140j2a2n1i1o190q1g0w1m1y0u2e1d1e2k081h29082e1d2f0h2i0t0u0u0q231k07251y282e260c0t17061o07240x1t111j1b1g2a0j2c2j0s' };
 export const DAYS5 = '00mk00pi10s430ei30j000o000oh00jd10dx10kl00mj10hg30u730kg20n630lc00j200iv10ax00mg30kv30qx10p530y800d570tt30gi00j710hu00ng20e200km50es20pz10np00kl20d820oh00ap00g500bk70on00ma00gs00cu50l230mu10js40lx00hw00s520f850ge00gk00k120nr00df10ft30fx30ai10c310hp00je00hg00p300gx00kj00ni10px20bl10kj20ea00kb50gu30dk00nj10nw30j850kz00my10ik10az00jj00hn00px20k100uy00fc50du10dr40lv10kj00oa00kw00j430ce00p510kf00m960cw00wi30vh20mq00qv30ib00k920m700gx20nc10j100jk20wf20kg00n810ty00k510lk60jz60cb20k430qh10nv20uf20fr00e320i300l210ln00e200kl10dw30u300lh20eh00ox10js00st00s910rp00m630tl20mo20h600fj00b700t400ou00s710ir00jv00kb30q200i300d600er10r130v110d900fq10cw00jm10hl10s200i030d600fv10sq00c030ik00e410or00gb20e720uk00ic60nj00so00bt20g720by30tx10r400rn00cl00jb20ho10ia10ho50oe00e210di10ia00jo10lr00ja00kr20bf20qe10fx20gz00go00ki00ft10i840in00ey00p220i500jg00bo00lp10mz00l700eq00ig10er00m900k610da10ip10uo00qm50ov00cw00jx00h810e540kf10q120qf00dt00jb10t710hu60m800dw10lr10fi00hw00h600ou10ef20xd10or00e320dy20ov00kz10li10c410f010g400km00cr10x610it10kd10c210g810ga10i830dw20ho00mi00jk10mm20x700s330mf00wc00oc60aa10bw00ri00mx10nd10h900mb10l240nh00pd00jz10ka10ih30jh30n600jz10l700qt10qz00cb30g100kw00jp00hs00ji10wx40i100e210ht10ot00kh10dr10b910hj20k510ls10kp00fu00aj00g010sb10md00pa00iq10fs00pd00uh40m700kr40m800if10ko20i100gy00ib10ne00o640gn60eg10i820q000jl10oh00tx40ng40pd00gu00rq50fo10hx30iv10k600ed10ez00fr00j900n410dw00f900kx00kk00ai00o300lo20gr00mb10nl10l740pq20kc50l130e500ew20jf20sa10n230nh00o010li00od00mk30g700bx00ea00hi10on00nb00ep50i940dr00lj00ho00bu30p100hu00eo00gi00kl30gz30do10mj00s700hk00ny00hb10le00g120fm20nd00q450i410p310cj00cs00h100q700mf10n100rg00bw10az40rb40ij00e250fh00ha20dd10wj00c530l010iv60gm30fh00j200kh00fc20vy10nm30nc20t500ds10h800jg50dv40gm10m640ca10oo20dd20ur00es00m600tf20is10pw20bt00u500ii00kt30ep00ja00kj00j310ch20fc30l300cy00c600qm20hp40ph00rj20c600nv10nf00se20h610rh00gd00ep10k820w600oz50n300g700kw00dc00fa00sq10p210gm30mw50o200ao00es00ku40gt10pf20ht00ti00fx00s720ny10by10mk00jj10gp10lh00dr50nx10mn00hx30i810kc10j800mv00mk00ox40kl20er00ou00ds30hg10jv20oc00d810oj00dx50lt00n200sg20p100n910i410ge10uv00mt10tu10ia30go00ce00jp20jb50go00rn00bx10o500mg10gq10fs00jo10e620d300pi00lg20kd00gq00gk10nu70ug00w970bm00xl00ub00hr10pt10go10oj00js50pa40up20h900fv20i900jb10o220ln40pb40iq00fg30pq20pp00cj20oe00ds00ql20g600lx30qx30d240fi20ol00o910th10oo20d100ms00wi10q500f110pv00hh20ly10g700n910ix00fp00sg30pa00g210mi00ft90ez00nj10p300gs00gl00na10d600im40u520bq10rm10ju20ly00k510jo00ul00be00i500bq20mn00pg00mr10oj10gp00lw00f210lw00in00sz00ds10oq00eo20mo10ft00so30td00fj00v410hv10e700qw00gj00s510ff00og10ng00mz00cl10qn00qd00h130j900g810u120hf10v820ls10j510gj10sk00e710h110uj10cz20f200o400eb10mo10lw00pr10uu50qg00rb10m410ck00qg00ph00e900l910qu00l610hf00es10cz10g160ot40j730f910io30ii00hw00pu10j900fw20jk00hd10f200j230nc00bo10nm10s920l400e100h100bc10bp10rr10p320m040px00pp00w530hm00lx20ro00hl00ng00dm30jl20as00jo10lm10l200e200jl10mq';
-export const genesOf = P => { const G = P.G; let at = 0; const say = { shape: SHAPES[G.shape % 6] + ' islands', hills: HILLS[G.hills % 5], land: LANDS[P.isl.some(i => i.big) ? P.land5 : 'none'], season: P.season[0].toUpperCase() + P.season.slice(1), road: P.ways.length - 1 ? `${P.ways.length - 1} side road${P.ways.length > 2 ? 's' : ''}` : 'One road' }; return GENES.map(([k, n, name]) => { const d = G.num.slice(at, at + n); at += n; return [k, d, name, say[k] || ''] }) };
+export const genesOf = P => { const G = P.G; let at = 0; const say = { shape: SHAPES[G.shape % 6] + ' islands', hills: HILLS[G.hills % 5], land: LANDS[P.isl.some(i => i.big) ? P.land5 : 'none'], season: P.season[0].toUpperCase() + P.season.slice(1), road: P.ways.length - 1 ? `${P.ways.length - 1} side road${P.ways.length > 2 ? 's' : ''}` : 'One road' }; if (G.v === 6) { say.level = { e: 'Easy', n: 'Normal', h: 'Hard', x: 'Extreme' }[P.level] || ''; say.wonders = P.isl.filter(i => i.set).map(i => WONDERS[i.set.kind]).join(' and ') || 'None' } return (G.v === 6 ? GENES6 : GENES).map(([k, n, name]) => { const d = G.num.slice(at, at + n); at += n; return [k, d, name, say[k] || ''] }) };
 export const mapOf = (level, i, theme) => { const n = POOL5[level].length; let k = i % n; while (POOL5[level][k] === '_') k = (k + 1) % n; return seeded(numberOf(level, k), level === 'd' ? '' : level, theme, parseInt(POOL5[level][k], 36)) };
 export const seedLike = (level, want, x) => { const l = [...POOL5[level]].map((c, i) => [c === '_' ? 1e9 : want === null ? 0 : Math.abs(parseInt(SCORES5[level].slice(i * 2, i * 2 + 2), 36) - want), i]).filter(a => a[0] < 1e9).sort((a, b) => a[0] - b[0] || a[1] - b[1]); return l[Math.floor(x * (want === null ? l.length : 12))][1] };
 export const known5 = (text, level) => { const t = tidySeed(text).toLowerCase(), p = POOL5[level] || ''; for (let i = 0; i < p.length; i++) if (p[i] !== '_' && numberOf(level, i).toLowerCase() === t) return parseInt(p[i], 36); return -1 };
@@ -79,27 +93,27 @@ export function plan(day, variant = 0, level = '', world = '', G = null) {
   const biome = themes ? themes[0] : look, forts = themes && !dots && (!G || G.land % 7 < 4), lone = G && !dots && landOf(G) !== 'none' ? (G.land / 100 | 0) % 2 ? 3 : 1 : 0;
   const target = dots ? 520 + r() * 420 : V.far ? rnd(...V.far) : level === 'p' ? 650 + r() * 450 : 900 + Math.pow(r(), 1.2) * 1900;   // how far it is: some days a sprint, some days a journey
   const size = () => dots ? rnd(14, 24) : V.size * (kind === 'isles' ? rnd(34, 66) : kind === 'big' ? rnd(125, 205) : r() < .45 ? rnd(110, 170) : rnd(34, 64));
-  const isl = []; let a = rnd(0, 6.283), len = 0;
+  const six = G?.v === 6, WS = six ? pickWonders(G, level) : null, far = WS ? Math.max(Math.max(...WS.keys()) + 2, level === 'p' ? 0 : 8) : 0, castle = WS && [...WS.values()].some(w => w.kind === 'castle'); const isl = [], hook = six ? hooks(G, dots) : null; let a = rnd(0, 6.283), len = 0;
   const r0 = dots ? 30 : kind === 'isles' ? 44 : 75;
   isl.push({ x: -Math.sin(a) * r0 * .5, z: -Math.cos(a) * r0 * .5, r: r0, e: 3.2, main: true, a });
-  while (len < target && isl.length < 40) {
+  while ((len < target || isl.length < far) && isl.length < 40) {
     const p = isl[isl.length - 1]; let ok = null;
     for (let t = 0; t < 14 && !ok; t++) {
-      const fort = forts && (isl.length === 2 || isl.length === 5), na = p.fort ? p.a + rnd(-1, 1) * t * .02 : p.a + rnd(-1, 1) * (.75 + t * .06), rr = fort ? rnd(74, 98) : lone && isl.length === lone ? rnd(104, 142) : size(), d = p.r + rr + (dots ? rnd(6, 11) : rnd(ga, gb)), x = p.x - Math.sin(na) * d, z = p.z - Math.cos(na) * d;
-      if (isl.every((q, i) => i === isl.length - 1 || Math.hypot(q.x - x, q.z - z) > q.r + rr + (dots ? 7 : 34))) ok = { x, z, r: rr, e: clamp(p.e + rnd(-1.4, 1.4), 2.6, 6.5), main: true, a: na, fort };
+      const set = WS?.get(isl.length), fort = forts && !set && !castle && (isl.length === 2 || isl.length === 5) && !(six && isl.length === 2), na = p.fort || p.set ? p.a + rnd(-1, 1) * t * .02 : hook && t < 9 && hook[isl.length] ? p.a + hook[isl.length] * rnd(.72, 1.12) : p.a + rnd(-1, 1) * (.75 + t * .06), rr = set ? set.need : fort ? rnd(74, 98) : lone && isl.length === lone ? rnd(104, 142) : size(), d = p.r + rr + (dots ? rnd(6, 11) : rnd(ga, gb)), x = p.x - Math.sin(na) * d, z = p.z - Math.cos(na) * d;
+      if (isl.every((q, i) => i === isl.length - 1 || Math.hypot(q.x - x, q.z - z) > q.r + rr + (dots ? 7 : 34))) ok = { x, z, r: rr, e: clamp(p.e + rnd(-1.4, 1.4), 2.6, 6.5), main: true, a: na, fort }; if (ok && set) ok.set = set;
     }
     if (!ok) break;
     p.out = ok.a; len += Math.hypot(ok.x - p.x, ok.z - p.z); isl.push(ok);
   }
-  const main = isl.length, last = isl[main - 1]; if (G) r = mulberry(stir(G.road + 2e6));   // from here on it's the road's part of the number
+  const main = isl.length, last = isl[main - 1]; if (last.set) delete last.set; if (G) r = mulberry(stir(G.road + 2e6));   // from here on it's the road's part of the number
   // side routes: chains of islands that leave the main way and join it again further on, with roads of their own
   const sides = [], ang = (p, q) => Math.atan2(-(q.x - p.x), -(q.z - p.z)), dist = (p, q) => Math.hypot(q.x - p.x, q.z - p.z);
   const ssize = () => dots ? rnd(13, 23) : kind === 'isles' ? rnd(28, 54) : kind === 'big' ? rnd(48, 105) : rnd(30, 82);
   for (let i = 0; i < main - 2 && sides.length < 5;) {
-    if (isl[i].fort) { i++; continue }
+    if (isl[i].fort || isl[i].set) { i++; continue }
     let got = null, j = 0;
     for (let t = 0; t < 90 && !got; t++) {
-      j = Math.min(main - 1, i + 2 + (r() * 3 | 0)); if (isl[j].fort) continue; const T = isl[j], s = t & 1 ? 1 : -1, ch = []; let c = isl[i], len = 0, way = 0; for (let k = i; k < j; k++) way += dist(isl[k], isl[k + 1]);
+      j = Math.min(main - 1, i + 2 + (r() * 3 | 0)); if (isl[j].fort || isl[j].set || level === 'x' && isl.slice(i, j).some(q => q.set)) continue; const T = isl[j], s = t & 1 ? 1 : -1, ch = []; let c = isl[i], len = 0, way = 0; for (let k = i; k < j; k++) way += dist(isl[k], isl[k + 1]);
       for (let q = 0; q < 9; q++) {
         const g = dist(c, T) - c.r - T.r, aT = ang(c, T); if (ch.length && g >= 7 && g <= 20) { len += dist(c, T); if (len > way * .62 && len < way * 1.4) got = ch; break } if (g < 7) break;
         let rr = ssize(), a = aT + s * (ch.length ? rnd(-.15, .75) : rnd(.6, 1.4)), gap = dots ? rnd(6, 11) : rnd(ga, gb - 1); if (ch.length && g < 2 * rr + 40) { gap = Math.min(13, g * .2); rr = (g - 2 * gap) / 2; a = aT; if (rr < (dots ? 12 : 18)) break }
@@ -110,9 +124,9 @@ export function plan(day, variant = 0, level = '', world = '', G = null) {
     }
     if (got) { const from = isl.length; isl.push(...got); sides.push({ i, j, seq: [...Array(i + 1).keys(), ...got.map((_, k) => from + k), ...Array.from({ length: main - j }, (_, k) => j + k)] }); i = r() < .5 ? j - 1 : j } else i++;
   }
-  const roads = isl.length;
+  const roads = isl.length, cutsPlan = six ? pickCuts(G, isl, main, sides, level) : null, planned = isl.length;
   // small extra islands, for shortcuts only some people will spot
-  for (let i = 0, want = Math.ceil(main * (kind === 'big' ? 1.5 : .9)); i < want * 6 && isl.length < roads + want; i++) {
+  for (let i = 0, want = Math.ceil(main * (kind === 'big' ? 1.5 : .9)); i < want * 6 && isl.length < planned + want; i++) {
     const p = isl[r() * roads | 0], rr = rnd(16, 38), an = rnd(0, 6.283), d = p.r + rr + rnd(9, 18), x = p.x - Math.sin(an) * d, z = p.z - Math.cos(an) * d;
     if (isl.every(q => Math.hypot(q.x - x, q.z - z) > q.r + rr + 7)) isl.push({ x, z, r: rr, e: clamp(p.e + rnd(-1, 1.5), 2.6, 7), a: an });
   }
@@ -123,31 +137,32 @@ export function plan(day, variant = 0, level = '', world = '', G = null) {
   }
   const goal = { x: last.x - Math.sin(last.a) * last.r * .3, z: last.z - Math.cos(last.a) * last.r * .3 };
   // the way: control points, straight where it crosses water, wandering across the bigger islands
-  for (const p of isl) { p.mid = rnd(-.5, .5) * p.r; if (p.fort) p.mid = 0 }
+  for (const p of isl) { p.mid = rnd(-.5, .5) * p.r; if (p.fort || p.set) p.mid = 0 }
   // the big landform goes on the biggest island in the middle of the way, and the road goes around it
-  let big = -1; if (lone) { for (let i = 1; i < main - 1; i++) if (!isl[i].fort && isl[i].r > 88 && (big < 0 || isl[i].r > isl[big].r)) big = i; if (big > 0) { const p = isl[big]; p.big = landOf(G); if (p.big !== 'cliff') p.mid = (G.land & 1 ? 1 : -1) * p.r * .46 } }
+  let big = -1; if (lone) { for (let i = 1; i < main - 1; i++) if (!isl[i].fort && !isl[i].set && isl[i].r > 88 && (big < 0 || isl[i].r > isl[big].r)) big = i; if (big > 0) { const p = isl[big]; p.big = landOf(G); if (p.big !== 'cliff') p.mid = (G.land & 1 ? 1 : -1) * p.r * .46 } }
   // two worlds on one map: the second one starts about halfway
   if (themes) isl.forEach((p, i) => { let q = i; if (i >= main) { let d = 1e9; for (let k = 0; k < main; k++) { const e = dist(isl[k], p) - isl[k].r; if (e < d) { d = e; q = k } } } p.b = themes[1] && q >= Math.ceil(main / 2) ? 1 : 0 });
   const wayOf = seq => through(isl, seq, goal);
   const ways = [wayOf([...Array(main).keys()]), ...sides.map(q => wayOf(q.seq))], path = ways[0];
   const yaw = Math.atan2(-(path[4][0]), -(path[4][1]));
   if (G) for (const [q, seq] of [[...Array(main).keys()], ...sides.map(q => q.seq)].entries()) seq.forEach((k, i) => { const p = isl[k], d = p.doors ||= []; if (i) { const A = ang(isl[seq[i - 1]], p); d.push(Math.atan2(Math.cos(A), Math.sin(A))) } if (i < seq.length - 1) { const O = ang(p, isl[seq[i + 1]]); d.push(Math.atan2(-Math.cos(O), -Math.sin(O))) } if (p.r > 55) d.push(Math.atan2(-Math.sin(p.a) * p.mid, Math.cos(p.a) * p.mid)) });
-  return { G, day, variant, seed, kind, biome, themes: themes || [biome], world, isl, main, roads, goal, path, ways, yaw, level, rnd: r };
+  return { ...(six ? { cutsPlan, bad: isl.filter(q => q.set).length < WS.size } : {}), G, day, variant, seed, kind, biome, themes: themes || [biome], world, isl, main, roads, goal, path, ways, yaw, level, rnd: r };
 }
 
 // a road from the start through these islands to the goal
 function through(isl, seq, goal) {
   const ang = (p, q) => Math.atan2(-(q.x - p.x), -(q.z - p.z));
-  const cp = [[0, 0]], m = seq.length;
+  let cp = [[0, 0]]; const m = seq.length, runs = [];
   for (let i = 0; i < m; i++) {
     const p = isl[seq[i]], A = i ? ang(isl[seq[i - 1]], p) : 0, O = i < m - 1 ? ang(p, isl[seq[i + 1]]) : 0, ld = Math.min(20, p.r * .5);
     if (i) cp.push([p.x + Math.sin(A) * p.r, p.z + Math.cos(A) * p.r], [p.x + Math.sin(A) * (p.r - ld), p.z + Math.cos(A) * (p.r - ld)]);
-    if (p.r > 55 && i && i < m - 1) cp.push([p.x + Math.cos(p.a) * p.mid, p.z - Math.sin(p.a) * p.mid]);
+    if (p.set && i && i < m - 1) { const at = spotOf(p), W = p.set.way; cp.push(at(W[0][0], W[0][1])); runs.push(cp, [seq[i], W.map(q => [...at(q[0], q[1]), q[2], q[3]])]); cp = [at(W.at(-1)[0], W.at(-1)[1])] }
+    else if (p.r > 55 && i && i < m - 1) cp.push([p.x + Math.cos(p.a) * p.mid, p.z - Math.sin(p.a) * p.mid]);
     if (i < m - 1) cp.push([p.x - Math.sin(O) * (p.r - ld), p.z - Math.cos(O) * (p.r - ld)], [p.x - Math.sin(O) * p.r, p.z - Math.cos(O) * p.r]);
   }
-  cp.push([goal.x, goal.z]);
-  const path = []; let px = null, pz = 0;
-  for (let i = 0; i < cp.length - 1; i++) {
+  cp.push([goal.x, goal.z]); runs.push(cp);
+  const path = []; let px = null, pz = 0; if (runs.length > 1) path.way = [];
+  for (const run of runs) if (typeof run[0] === 'number') for (const [x, z, h, how] of run[1]) { if (px !== null && Math.hypot(x - px, z - pz) < .7) continue; path.way[path.length] = [how, h, run[0]]; path.push([x, z]); px = x; pz = z } else { const cp = run; for (let i = 0; i < cp.length - 1; i++) {
     const A = cp[Math.max(0, i - 1)], B = cp[i], C = cp[i + 1], D = cp[Math.min(cp.length - 1, i + 2)], n = Math.max(2, Math.ceil(Math.hypot(C[0] - B[0], C[1] - B[1]) / 1.5));
     // tangents scaled by the distance, so uneven points don't make loops
     const L = Math.hypot(C[0] - B[0], C[1] - B[1]), tan = (P, Q) => { const d = Math.hypot(Q[0] - P[0], Q[1] - P[1]) || 1; return [(Q[0] - P[0]) / d * L, (Q[1] - P[1]) / d * L] }, t1 = tan(A, C), t2 = tan(B, D);
@@ -156,7 +171,7 @@ function through(isl, seq, goal) {
       const x = h[0] * B[0] + h[1] * t1[0] + h[2] * C[0] + h[3] * t2[0], z = h[0] * B[1] + h[1] * t1[1] + h[2] * C[1] + h[3] * t2[1];
       if (px === null || Math.hypot(x - px, z - pz) >= 1.5) { path.push([x, z]); px = x; pz = z }
     }
-  }
+  } }
   path.push([goal.x, goal.z]); return path;
 }
 
@@ -204,10 +219,10 @@ export function* build(P) {
   x0 = Math.floor(x0 / STEP - 6) * STEP; z0 = Math.floor(z0 / STEP - 6) * STEP;
   const NX = Math.ceil((x1 - x0) / STEP) + 7, NZ = Math.ceil((z1 - z0) / STEP) + 7, N = NX * NZ;
   const H = new Float32Array(N).fill(-9), IN = new Float32Array(N).fill(-99), SF = new Uint8Array(N), RD = new Float32Array(N).fill(99), BI = new Uint8Array(N), theme = i => P.themes[i.b | 0];
-  for (const i of isl) { i.hill = i.r > 100 ? rnd(36, 66) : i.r > 55 ? rnd(24, 42) : i.r > 30 ? rnd(12, 26) : rnd(2, 9); i.hill *= V.hill; i.flat = r() < .1; if (i.up !== undefined) { i.hill *= [.12, .55, 1, 1.5][i.up]; i.flat = false } if (i.fort) { i.hill *= .5; i.flat = false } if (G) { i.hill *= .55 + (G.hills % 997) / 997 * .85; if (i.big) i.hill *= i.big === 'cliff' ? .4 : .5 } }
+  for (const i of isl) { i.hill = i.r > 100 ? rnd(36, 66) : i.r > 55 ? rnd(24, 42) : i.r > 30 ? rnd(12, 26) : rnd(2, 9); i.hill *= V.hill; i.flat = r() < .1; if (i.up !== undefined) { i.hill *= [.12, .55, 1, 1.5][i.up]; i.flat = false } if (i.fort) { i.hill *= .5; i.flat = false } if (i.set) { i.hill *= .3; i.y = i.e + 2.4 } if (i.stone) i.hill = 1; if (G) { i.hill *= .55 + (G.hills % 997) / 997 * .85; if (i.big) i.hill *= i.big === 'cliff' ? .4 : .5 } }
   const style = G ? G.hills % 5 : 0, shape = G ? G.shape % 6 : 0;
   // inside: metres from the shore, wobbled so no island is a circle
-  const inside = (i, x, z) => (shape && i.r > 30 && i !== isl[0] && i !== isl[P.main - 1] ? i.r * rim(i, Math.atan2(z - i.z, x - i.x), shape) : i.r) - Math.hypot(x - i.x, z - i.z) - (fbm(x * .03 + 9, z * .03 + 4, 3) - .5) * Math.min(34, i.r * .75);
+  const inside = (i, x, z) => (shape && i.r > 30 && !i.set && i !== isl[0] && i !== isl[P.main - 1] ? i.r * rim(i, Math.atan2(z - i.z, x - i.x), shape) : i.r) - Math.hypot(x - i.x, z - i.z) - (fbm(x * .03 + 9, z * .03 + 4, 3) - .5) * Math.min(i.set ? 16 : i.stone ? 5 : 34, i.r * .75);
   for (const i of isl) {
     const T = theme(i), R = i.r * 1.3 + 9, a0 = Math.max(0, Math.floor((i.x - R - x0) / STEP)), a1 = Math.min(NX - 1, Math.ceil((i.x + R - x0) / STEP)), b0 = Math.max(0, Math.floor((i.z - R - z0) / STEP)), b1 = Math.min(NZ - 1, Math.ceil((i.z + R - z0) / STEP));
     for (let b = b0; b <= b1; b++) {
@@ -225,7 +240,7 @@ export function* build(P) {
   // the road: level along the way, right up to the edge of each island
   // landforms: craters, ringed hills, long ridges and ponds, so big islands have places to remember
   const pts = P.ways.flat().filter((_, i) => i % 4 === 0), clear = (x, z) => { let d = 1e9; for (const p of pts) d = Math.min(d, Math.hypot(p[0] - x, p[1] - z)); return d }, forms = [], LK = new Uint8Array(N);
-  for (const i of isl) { if (i.r < 46 || i.big) continue;
+  for (const i of isl) { if (i.r < 46 || i.big || i.set) continue;
     for (let q = 0, want = Math.round(i.r * i.r / 2600), got = 0; q < want * 9 && got < want; q++) { if (q % 24 === 23) yield;
       const an = rnd(0, 6.283), D = Math.sqrt(r()) * i.r * .8, x = i.x + Math.cos(an) * D, z = i.z + Math.sin(an) * D, kind = pickOne(r, G ? FORMS5 : FORMS[theme(i)] || ['crater', 'rings', 'ridge', 'ridge', 'pond']), R = kind === 'volcano' ? rnd(26, Math.max(27, Math.min(44, i.r * .45))) : kind === 'lake' ? rnd(12, 24) : kind === 'ridge' ? rnd(24, i.r * .55) : kind === 'pond' ? rnd(8, 17) : rnd(17, Math.min(44, i.r * .36)), c = clear(x, z);
       if (inside(i, x, z) < (kind === 'ridge' ? 14 : R + 7) || c < (kind === 'pond' ? R + 15 : kind === 'ridge' ? 0 : R * .75) || forms.some(f => Math.hypot(f.x - x, f.z - z) < f.R + R + 4)) continue;
@@ -245,16 +260,17 @@ export function* build(P) {
   for (const path of P.ways) {
     const n = path.length, py = new Float32Array(n), land = new Uint8Array(n), own = new Uint8Array(n).fill(1), join = new Array(n);
     for (let i = 0; i < n; i++) { const [t, e] = isAt(...path[i]); land[i] = t > 1 ? 1 : 0; py[i] = Math.max(e, H[at(...path[i])]) }
-    for (let i = 0; i < 6; i++) land[i] = 1;
+    for (let i = 0; i < 6; i++) land[i] = 1; const way = path.way; if (way) for (let i = 0; i < n; i++) if (way[i]) { land[i] = way[i][0] ? 0 : 1; py[i] = isl[way[i][2]].y + way[i][1] }
     for (let i = 0; i < n;) { if (!land[i]) { i++; continue } let j = i; while (j < n && land[j]) j++;   // even out each stretch of land
       const s = py.slice(i, j); for (let k = i; k < j; k++) { let sum = 0, c = 0; for (let q = Math.max(i, k - 9); q <= Math.min(j - 1, k + 9); q++) { sum += s[q - i]; c++ } py[k] = sum / c }
       // steep, but never steeper than the jeep can climb, and level where it meets the water, for the jumps
       const lim = k => .06 + V.steep * Math.min(1, Math.min(k - i, j - 1 - k) / 16); for (let k = i + 1; k < j; k++) py[k] = Math.min(py[k], py[k - 1] + lim(k)); for (let k = j - 2; k >= i; k--) py[k] = Math.min(py[k], py[k + 1] + lim(k));
       // level all the way through a fort
       if (P.isl.some(q => q.fort)) for (const q of isl) if (q.fort) { let a = -1, b = -1, lo = 1e9; for (let k = i; k < j; k++) if (Math.hypot(path[k][0] - q.x, path[k][1] - q.z) < 31) { if (a < 0) a = k; b = k; lo = Math.min(lo, py[k]) } if (a < 0) continue; q.y = Math.min(q.y ?? 1e9, lo); for (let k = a; k <= b; k++) py[k] = lo; for (let k = b + 1; k < j; k++) py[k] = Math.min(py[k], py[k - 1] + lim(k)); for (let k = a - 1; k >= i; k--) py[k] = Math.min(py[k], py[k + 1] + lim(k)) }
+      if (way) for (const q of isl) if (q.set) { let a = -1, b = -1; for (let k = i; k < j; k++) if (Math.hypot(path[k][0] - q.x, path[k][1] - q.z) < q.set.need - 17 || way[k]?.[2] === isl.indexOf(q)) { if (a < 0) a = k; b = k } if (a < 0) continue; for (let k = a; k <= b; k++) py[k] = q.y; for (let k = b + 1; k < j; k++) py[k] = clamp(py[k], py[k - 1] - .3, py[k - 1] + lim(k)); for (let k = a - 1; k >= i; k--) py[k] = clamp(py[k], py[k + 1] - .3, py[k + 1] + lim(k)) }
       i = j }
     // where a side road splits off or joins, it takes the height of the road that's already there
-    if (routes.length) { for (let i = 0; i < n; i++) { if (i % 150 === 149) yield; let d = 30, h = 0, w = null; for (const o of routes) for (let k = 0; k < o.path.length; k++) { const ax = o.path[k][0] - path[i][0]; if (ax > d || ax < -d) continue; const e = Math.hypot(ax, o.path[k][1] - path[i][1]); if (e < d) { d = e; h = o.py[k]; w = [o, k] } } if (d < 12) join[i] = w; if (d < 1.2) own[i] = 0; if (d < 30) py[i] = lerp(h, py[i], smooth((d - 1) / 28)) } }
+    if (routes.length) { for (let i = 0; i < n; i++) { if (i % 150 === 149) yield; let d = 30, h = 0, w = null; for (const o of routes) for (let k = 0; k < o.path.length; k++) { const ax = o.path[k][0] - path[i][0]; if (ax > d || ax < -d) continue; const e = Math.hypot(ax, o.path[k][1] - path[i][1]); if (e < d) { d = e; h = o.py[k]; w = [o, k] } } if (d < 12) join[i] = w; if (d < 1.2) own[i] = 0; if (d < 30 && !way?.[i]) py[i] = lerp(h, py[i], smooth((d - 1) / 28)) } }
     routes.push({ path, py, land, own, join, gaps: [] }); yield;
   }
   yield; if (G) r = mulberry(stir(G.pieces + 6e6)); const set = G ? pickPieces(P, routes, r) : [];   // from here on it's the pieces' part of the number
@@ -270,9 +286,12 @@ export function* build(P) {
   const near = []; for (let k = 0; k < N; k++) if (RD[k] < 10.5 && IN[k] > 1) near.push(k); const soft = new Float32Array(near.length);
   for (let t = 0; t < 5; t++) { near.forEach((k, i) => { soft[i] = (H[k] * 4 + H[k - 1] + H[k + 1] + H[k - NX] + H[k + NX]) / 8 }); near.forEach((k, i) => { if (Math.min(H[k - 1], H[k + 1], H[k - NX], H[k + NX]) > 0) H[k] = soft[i] }); yield }
   // the start and the goal stand on level ground
-  const FL = new Uint8Array(N), M0 = { x0, z0, NX, NZ, H, IN, RD, FL }; pad(M0, 0, 0, height(M0, 0, 0), 9, 9); for (const q of isl) if (q.fort) q.fort = fortAt(M0, P, q, routes); pad(M0, P.goal.x, P.goal.z, height(M0, P.goal.x, P.goal.z), GOAL_R + 2.5, 9);
+  const FL = new Uint8Array(N), M0 = { x0, z0, NX, NZ, H, IN, RD, FL }; pad(M0, 0, 0, height(M0, 0, 0), 9, 9); for (const q of isl) if (q.fort) q.fort = fortAt(M0, P, q, routes);
+  let bad = !!P.bad; for (const q of isl) if (q.set) { const at = spotOf(q); for (const [u, v, R] of q.set.pads) pad(M0, ...at(u, v), q.y, R, 13); for (const [u, v, R] of q.set.pads) for (let a = 0; a < 12; a++) { const [x, z] = at(u + Math.cos(a * .5236) * R * .85, v + Math.sin(a * .5236) * R * .85); if (Math.abs(height(M0, x, z) - q.y) > 1.2) bad = true }
+    if (q.set.kind === 'volcano') cone(M0, q, at) }
+  pad(M0, P.goal.x, P.goal.z, height(M0, P.goal.x, P.goal.z), GOAL_R + 2.5, 9);
   // what the ground is made of
-  const Bs = P.themes;
+  const Bs = P.themes, cones = isl.filter(q => q.set?.kind === 'volcano');
   for (let b = 0; b < NZ; b++) { for (let a = 0; a < NX; a++) {
     const k = b * NX + a; if (H[k] < -4) continue; const x = x0 + a * STEP, z = z0 + b * STEP;
     const sl = Math.hypot(H[k + (a < NX - 1 ? 1 : 0)] - H[k - (a ? 1 : 0)], H[k + (b < NZ - 1 ? NX : 0)] - H[k - (b ? NX : 0)]) / (2 * STEP), m = fbm(x * .021 + 70, z * .021 + 30, 3), B = LIKE[Bs[BI[k]]] || Bs[BI[k]];
@@ -281,14 +300,14 @@ export function* build(P) {
     if (IN[k] < 6 && B !== 'snow') s = SAND;
     if (Bs[BI[k]] === 'lava') s = m > .6 ? MUD : m < .46 ? ROCK : GRASS;
     if (sl > .62) s = ROCK; if (LK[k]) s = !G || Bs[0] === 'frost' || P.season === 'winter' ? ICE : B === 'desert' ? SAND : MUD;
-    if (RD[k] < HALF) s = ROAD;
+    if (cones.length && cones.some(q => { const d = Math.hypot(x - q.lx, z - q.lz); return d < q.set.out - 1 })) s = ROCK; if (RD[k] < HALF) s = ROAD;
     SF[k] = s;
   } if (!(b & 7)) yield }
 
-  const M = { ...P, x0, z0, NX, NZ, H, IN, SF, RD, FL, BI, routes, py: routes[0].py, land: routes[0].land, gaps: routes[0].gaps, forms, decks: [], props: [], bins: new Map(), pieces: set }, known = [];
+  const M = { ...P, x0, z0, NX, NZ, H, IN, SF, RD, FL, BI, routes, py: routes[0].py, land: routes[0].land, gaps: routes[0].gaps, forms, decks: [], props: [], bins: new Map(), pieces: set }, known = []; if (bad) M.messy = true;
   for (const p of set) if (PIECES[p.id].kind === 'strip') strip(M, routes[p.route], p);
   // crossings: short gaps are left to the jump, wider ones get a ramp, and the widest (and a few others) a bridge
-  for (const { path, py, land, gaps } of routes) for (let i = 1, n = path.length; i < n - 1; i++) if (land[i - 1] && !land[i]) {
+  for (const { path, py, land, gaps } of routes) for (let i = 1, n = path.length; i < n - 1; i++) if (land[i - 1] && !land[i] && !path.way?.[i]) {
     let j = i; while (j < n && !land[j]) j++; if (j >= n) break;
     let e = i - 1, f = j; while (e > 0 && height(M, ...path[e]) < py[i - 1] - .45) e--; while (f < n - 1 && height(M, ...path[f]) < py[j] - .45) f++;
     const [ax, az] = path[e], [bx, bz] = path[f], w = Math.hypot(bx - ax, bz - az), ya = py[e], yb = py[f], yaw = Math.atan2(-(bx - ax), -(bz - az)), g = { from: e, to: f, w, how: 'jump' }, dx = (bx - ax) / w, dz = (bz - az) / w;
@@ -298,9 +317,9 @@ export function* build(P) {
     if (g.how !== 'jump' && !same) { const D = M.decks.at(-1), hit = M.decks.slice(0, -1).filter(o => cross(o, D)); D.gap = g; if (hit.length) { if (D.kind === 'ramp') { M.decks.pop(); g.how = 'jump' } else { for (const o of hit) if (o.kind === 'ramp') { M.decks.splice(M.decks.indexOf(o), 1); o.gap.how = 'jump' } else M.messy = true } } }
     if (!same) known.push({ ax, az, bx, bz, how: g.how }); gaps.push(g); i = j;
   }
-  if (G) { bridges(M, r); for (const p of set) if (DECKED.has(PIECES[p.id].kind)) p.gone = !lay5(M, routes[p.route], p); M.pieces = set.filter(p => !p.gone); yield }
+  if (G) { bridges(M, r); if (G.v === 6) { const was = M.decks.slice(); yield* raiseWonders(M); if (M.decks.some(d => d.kind === 'way' && was.some(o => Math.hypot(o.x - d.x, o.z - d.z) < o.hl + d.hl + 6 && cross(o, d)))) M.messy = true; layCuts(M, isAt) } for (const p of set) if (DECKED.has(PIECES[p.id].kind)) p.gone = !lay5(M, routes[p.route], p); M.pieces = set.filter(p => !p.gone); yield }
   // more ramps, off the road: they fling you towards the extra islands
-  for (const q of isl.slice(P.roads)) {
+  for (const q of isl.slice(P.roads)) { if (q.stone) continue;
     let p = null, d = 1e9; for (const m of isl) if (m !== q) { const e = Math.hypot(m.x - q.x, m.z - q.z) - m.r; if (e < d) { d = e; p = m } }
     if (r() < (P.kind === 'dots' ? .9 : .3)) continue; const w = Math.hypot(q.x - p.x, q.z - p.z), dx = (q.x - p.x) / w, dz = (q.z - p.z) / w; let s = Math.max(0, p.r * .4); while (s < w && isAt(p.x + dx * s, p.z + dz * s)[0] > 2) s += 1.5;
     const ex = p.x + dx * (s - 2), ez = p.z + dz * (s - 2), l = 10; if (RD[at(ex - dx * 5, ez - dz * 5)] < 9 || s < 9) continue;
@@ -319,7 +338,7 @@ export function* build(P) {
       FL[k] = 1 } }
   if (G) { r = mulberry(stir(G.nature + 7e6)); binDecks(M) }
   yield* decorate(M, r, rnd, fbm);
-  M.score = scoreOf(busy(M), (G ? SPREAD5 : SPREAD)[M.level || 'd']);
+  M.score = scoreOf(busy(M), (G ? G.v === 6 ? SPREAD6 : SPREAD5 : SPREAD)[M.level || 'd']);
   M.start = { x: 0, y: height(M, 0, 0) + 1.24, z: 0, yaw: P.yaw };
   M.goal = { ...P.goal, y: height(M, P.goal.x, P.goal.z) };
   return M;
@@ -354,7 +373,7 @@ function cross(p, q) { for (const [a, b] of [[p, q], [q, p]]) { const c = Math.c
 export const SPREAD = { d: [13.1, 21.8, 25.9, 30.1, 33.8, 37.2, 40.4, 43.8, 47.1, 51.4, 75.2], e: [10.8, 16.6, 19, 20.8, 22.5, 23.5, 24.4, 25.5, 26.5, 28.2, 33.3], n: [12.7, 23.9, 28.8, 32.6, 36.4, 39.5, 42.8, 46, 49.3, 55, 75.3], h: [17.3, 24.2, 27.4, 30.5, 33.4, 37.1, 40.8, 44.5, 48.8, 53.6, 68.6], x: [15.3, 20, 21.2, 22.9, 24.5, 26.3, 27.5, 28.6, 29.7, 31.5, 35.7], p: [10.3, 16.1, 18.7, 20.6, 22.3, 24.1, 26, 28.3, 30, 33.6, 42.8] };
 export const SPREAD5 = { d: [20.5, 31.4, 36.3, 41.3, 45.9, 49.9, 54.5, 58.2, 62.2, 68.7, 98.6], e: [11.8, 18.1, 22, 24.3, 25.7, 27.4, 29.1, 31.1, 33, 37.1, 46.8], n: [20.7, 28.3, 34.8, 40.2, 45.2, 49, 53.1, 58.3, 62.4, 68.6, 84.3], h: [20.1, 31.2, 36.6, 39.6, 43.4, 46.4, 50.1, 53.2, 57.7, 64.4, 77.8], x: [17.5, 22.5, 24.7, 26.1, 27.5, 29, 30, 31.4, 32.8, 34.7, 38.8], p: [13.3, 18.4, 21.1, 23.1, 25.3, 26.2, 28.1, 29.9, 31.8, 35, 51.1] };
 export function busy(M) { const { path, py, land, gaps } = M.routes[0]; let up = 0, turn = 0; for (let i = 8; i < path.length; i += 8) { if (land[i] && land[i - 8]) up += Math.abs(py[i] - py[i - 8]); if (i > 15) { let d = Math.atan2(path[i][0] - path[i - 8][0], path[i][1] - path[i - 8][1]) - Math.atan2(path[i - 8][0] - path[i - 16][0], path[i - 8][1] - path[i - 16][1]); d -= Math.round(d / 6.2832) * 6.2832; turn += Math.abs(d) } }
-  return gaps.filter(g => g.how !== 'bridge').length + (M.routes.length - 1) * 2 + up / 14 + turn / 3 + Math.min(12, M.forms.length * .25) + (M.G ? M.pieces.length * .4 : 0) }
+  return gaps.filter(g => g.how !== 'bridge').length + (M.routes.length - 1) * 2 + up / 14 + turn / 3 + Math.min(12, M.forms.length * .25) + (M.G ? M.pieces.length * .4 : 0) + (M.wonders ? M.wonders.length * 5 + M.cuts.length * 2 : 0) }
 export function scoreOf(b, S) { if (!S) return 50; let i = 0; while (i < 9 && b > S[i + 1]) i++; return clamp(Math.round((i + clamp((b - S[i]) / (S[i + 1] - S[i] || 1), 0, 1)) * 10), 1, 100) }
 
 // ---------- the road's surface: a strip laid on the ground, cut finer wherever the ground under it isn't even, so no grass comes through ----------
@@ -442,6 +461,8 @@ function* decorate(M, r, rnd, fbm) {
     for (const v of [-L * .55, L * .55]) for (const q of [-1, 1]) add('brazier', q * 6.6, v);
     for (const [k, u, v] of [['barrel', -W + 3, L - 5], ['crate', -W + 3, L - 7], ['barrel', -W + 4.3, L - 5.6], ['crate', W - 3, 5 - L], ['well', -(W - 6), 0], ['barrel', -W + 3, 5 - L]]) add(k, side * u, v);
     for (let u = -W - 4; u <= W + 4; u += 6) for (let v = -L - 4; v <= L + 4; v += 6) claim(...at(u, v), 4.4) }
+  for (const w of M.wonders || []) { const at = spotOf({ x: w.x, z: w.z, a: w.yaw }); for (const [u, v, R] of w.set.pads) for (let a = -R; a <= R; a += 6) for (let b = -R; b <= R; b += 6) if (a * a + b * b < R * R) claim(...at(u + a, v + b), 4.4) }
+  for (const w of M.cuts || []) { const c = Math.cos(w.yaw), s = Math.sin(w.yaw); for (let f = -14; f <= 20; f += 4) claim(w.x - s * f, w.z - c * f, 4.5); let A = M.isl[w.i]; for (const B of w.n ? [...isl.slice(w.to, w.to + w.n), isl[w.j]] : []) { const d = Math.hypot(B.x - A.x, B.z - A.z); for (let t = B.stone ? 0 : d - B.r - 6; t < d - (B.stone ? 0 : B.r * .5); t += 4) if (t > A.r - 4 || A.stone) claim(A.x + (B.x - A.x) / d * t, A.z + (B.z - A.z) / d * t, 4) ; A = B } }
   if (M.G) return yield* nature5(M, r, rnd, fbm, { read, claim, open, free, span, put, bin, solid });
   // what a player put down comes before everything else
   const mine = []; for (const big of [true, false]) (M.extra || []).forEach(([k, x, z, yaw], n) => { if (k === 'ramp' || !!BOXES[k] !== big) return; let p = null, at;   // where it was put, or else the nearest spot with room
@@ -501,7 +522,7 @@ function* decorate(M, r, rnd, fbm) {
 // how far out the shore is in each direction, 1 for a plain circle. Never pulled in where a road comes ashore
 function rim(i, a, shape) {
   const w = a - i.a; let d = shape === 1 ? Math.pow(.5 - .5 * Math.cos(5 * w), 1.4) : shape === 2 ? Math.pow(.5 - .5 * Math.cos(3 * w), 2) : shape === 3 ? (1 - .7071 / Math.max(Math.abs(Math.cos(w)), Math.abs(Math.sin(w)))) * 2.6 : shape === 4 ? Math.exp(-((Math.atan2(Math.sin(w), Math.cos(w)) / .55) ** 2)) * 1.25 : .5 + .3 * Math.sin(7 * w) + .2 * Math.sin(11 * w + 1);
-  d = clamp(d, 0, 1.25); let door = 0; for (const q of i.doors || []) { const e = Math.abs(Math.atan2(Math.sin(a - q), Math.cos(a - q))); if (e < .85) door = Math.max(door, smooth((.85 - e) / .45)) } return 1 - .32 * d * (1 - door);
+  d = clamp(d, 0, 1.25); let door = 0; for (const q of i.out6 ? [...i.doors, ...i.out6] : i.doors || []) { const e = Math.abs(Math.atan2(Math.sin(a - q), Math.cos(a - q))); if (e < .85) door = Math.max(door, smooth((.85 - e) / .45)) } return 1 - .32 * d * (1 - door);
 }
 const swell = (style, n, x, z) => style === 1 ? Math.pow(1 - Math.abs(2 * n - 1), 2.6) * .85 : style === 2 ? (() => { const t = Math.pow(n, 1.5) * 1.7 * 5, f = Math.floor(t); return (f + smooth((t - f) / .4)) / 5 })() : style === 3 ? Math.max(0, n - .5) * 3.4 : Math.pow(n, 1.6) * .9 + (.5 + .5 * Math.sin(x * .045 + z * .02 + n * 7)) * .28;
 function bigLand(i, x, z, t, h, n2, fbm, P) {
@@ -538,9 +559,9 @@ const PER = {}; for (const p of PIECES) PER[p.kind] = (PER[p.kind] || 0) + 1;
 const along = R => { if (!R.cum) { const { path } = R, c = R.cum = new Float32Array(path.length); for (let i = 1; i < path.length; i++) c[i] = c[i - 1] + Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]) } return R.cum };
 const ahead = (R, k, m) => { const c = along(R), to = c[k] + m; let i = k; if (m >= 0) while (i < c.length - 1 && c[i] < to) i++; else while (i > 0 && c[i] > to) i--; return i };
 function pickPieces(P, routes, r) {
-  const out = [], used = new Map(), kinds = {}, forts = P.isl.filter(i => i.fort), first = [];
+  const out = [], used = new Map(), kinds = {}, forts = P.isl.filter(i => i.fort), sets = P.isl.filter(i => i.set), first = [];
   routes.forEach((R, ri) => { const { path, land, own, join, py } = R, cum = along(R), n = path.length, head = new Float32Array(n), ok = new Uint8Array(n);
-    for (let i = 0; i < n; i++) { const a = path[Math.max(0, i - 3)], b = path[Math.min(n - 1, i + 3)]; head[i] = Math.atan2(b[0] - a[0], b[1] - a[1]); const [x, z] = path[i]; ok[i] = land[i] && own[i] && !join[i] && Math.hypot(x, z) > 34 && Math.hypot(x - P.goal.x, z - P.goal.z) > 40 && !forts.some(f => Math.hypot(f.x - x, f.z - z) < 62) ? 1 : 0 }
+    for (let i = 0; i < n; i++) { const a = path[Math.max(0, i - 3)], b = path[Math.min(n - 1, i + 3)]; head[i] = Math.atan2(b[0] - a[0], b[1] - a[1]); const [x, z] = path[i]; ok[i] = land[i] && own[i] && !join[i] && Math.hypot(x, z) > 34 && Math.hypot(x - P.goal.x, z - P.goal.z) > 40 && !forts.some(f => Math.hypot(f.x - x, f.z - z) < 62) && !sets.some(f => Math.hypot(f.x - x, f.z - z) < f.set.need + 4) ? 1 : 0 }
     // well clear of every other road
     routes.forEach((o, oi) => { if (oi === ri) return; for (let i = 0; i < n; i += 2) if (ok[i]) for (let k = 0; k < o.path.length; k += 4) { const dx = o.path[k][0] - path[i][0], dz = o.path[k][1] - path[i][1]; if (dx * dx + dz * dz < 484 && o.own[k] && (oi < ri || !o.join[k] || true)) { ok[i] = 0; if (i + 1 < n) ok[i + 1] = 0; break } } });
     let i = 0, from = 0; while (i < n - 5) {
@@ -597,7 +618,7 @@ function* nature5(M, r, rnd, fbm, { read, claim, open, free, span, put, solid })
       for (const more of [0, 3, 7]) { const [x, z, yaw] = beside(path, k, side * (9.9 + w + more)); if (raise(role, x, z, 1, Math.atan2(-side * Math.cos(yaw), side * Math.sin(yaw)), 9)) { n++; break } } }); if (n < Math.min(2, q.plan.length)) p.gone = true; yield }
   // a landmark and a few homes on every island, a small town on some of the big ones
   for (const i of isl) { if (i.r < 30 && isl.length > 90 && r() < .6) continue; const want = Math.max(1, Math.round(i.r * i.r / 700)), q0 = r();
-    if (i.r > 85 && !i.fort && !i.big && r() < .55) for (let q = 0; q < 24; q++) { const a = rnd(0, 6.283), d = Math.sqrt(r()) * i.r * .7, X = i.x + Math.cos(a) * d, Z = i.z + Math.sin(a) * d, [lo, hi] = span(X, Z, 16); if (hi - lo > 8 || lo < 1.5) continue; const t = rnd(0, 1.57); for (let u = -2; u <= 2; u++) for (let v = -2; v <= 2; v++) raise('home', X + u * 14 * Math.cos(t) + v * 13.5 * Math.sin(t), Z - u * 14 * Math.sin(t) + v * 13.5 * Math.cos(t), 1, t + (r() * 4 | 0) * Math.PI / 2); break }
+    if (i.r > 85 && !i.fort && !i.big && !i.set && r() < .55) for (let q = 0; q < 24; q++) { const a = rnd(0, 6.283), d = Math.sqrt(r()) * i.r * .7, X = i.x + Math.cos(a) * d, Z = i.z + Math.sin(a) * d, [lo, hi] = span(X, Z, 16); if (hi - lo > 8 || lo < 1.5) continue; const t = rnd(0, 1.57); for (let u = -2; u <= 2; u++) for (let v = -2; v <= 2; v++) raise('home', X + u * 14 * Math.cos(t) + v * 13.5 * Math.sin(t), Z - u * 14 * Math.sin(t) + v * 13.5 * Math.cos(t), 1, t + (r() * 4 | 0) * Math.PI / 2); break }
     for (let t = 0, got = 0; t < want * 14 && got < want; t++) { const x = r(), role = !got && t < want * 7 ? (i.r > 40 ? ['barn', 'mill', 'tower'][q0 * 3 | 0] : ['tower', 'home', 'camp'][q0 * 3 | 0]) : x < .6 ? 'home' : x < .75 ? 'camp' : x < .9 ? 'tower' : 'barn', a = rnd(0, 6.283), d = Math.sqrt(r()) * i.r * .9; if (raise(role, i.x + Math.cos(a) * d, i.z + Math.sin(a) * d, 1, (r() * 8 | 0) * .7854)) got++ } yield }
   for (const p of M.pieces) { const q = PIECES[p.id]; if (p.over || p.gone) continue; const R = M.routes[p.route], { path } = R;
     if (q.kind === 'arch') { let n = 0; for (let i = 0; i < q.n; i++) { const k = ahead(R, p.a, 1 + i * q.gap); if (k > p.b) break; const [x, z, yaw] = beside(path, k, 0), ends = [-6.7, 6.7].map(o => beside(path, k, o)), hs = ends.map(e => span(e[0], e[1], 1.4)); if (Math.max(hs[0][1], hs[1][1]) - Math.min(hs[0][0], hs[1][0]) > 1.6 || ends.some(e => !open(e[0], e[1], 1.6) || read(M.IN, e[0], e[1]) < 4)) continue;
@@ -618,6 +639,102 @@ function* nature5(M, r, rnd, fbm, { read, claim, open, free, span, put, solid })
 }
 const pickOne = (r, a) => a[r() * a.length | 0];
 
+// ---------- v6: wonders, the huge things the road goes through, up or over, and shortcuts nobody built a road to ----------
+// Everything about a wonder is measured from the middle of its island, with v along the road and u to the right of it. h is metres above the level ground there.
+// way: the road through it, [u, v, h, how]: 0 on the ground, 1 on a deck, 2 in the air
+export const WONDERS = { spiral: 'Spiral climb', corkscrew: 'Corkscrew drop', castle: 'Giant castle', colossus: 'Colossus', head: 'Giant head', hand: 'Giant hand', loop: 'Loop-the-loop', volcano: 'Volcano jump', cave: 'Crystal cave', stones: 'Sky stones', coaster: 'Rollercoaster' };
+const ODDS = { spiral: 1.6, corkscrew: 1, castle: 1.7, colossus: 1, head: .9, hand: .9, loop: 1.4, volcano: 1, cave: .8, stones: .9, coaster: 1.1 };
+function pickWonders(G, level) {
+  const r = mulberry(stir(G.wonders + 8e6)), want = level === 'x' || level === 'h' ? 2 : level === 'p' ? 1 : 1 + (r() < (level === 'e' ? .35 : .6) ? 1 : 0), out = new Map(), left = Object.keys(ODDS); let at = 2 + (r() * 2 | 0);
+  for (let i = 0; i < want; i++) { let sum = 0, x = r(); for (const k of left) sum += ODDS[k]; x *= sum; let kind = left[0]; for (const k of left) { x -= ODDS[k]; if (x <= 0) { kind = k; break } } if (level === 'x' && !i) kind = 'spiral'; left.splice(left.indexOf(kind), 1); out.set(at, wonder(kind, level, r)); at += 2 + (r() * 2 | 0) }
+  return out;
+}
+function wonder(kind, level, r) {
+  const L = { e: 0, n: 1, h: 2, x: 3 }[level] ?? 1, rnd = (a, b) => a + r() * (b - a), way = [], dir = r() < .5 ? -1 : 1, look = r() * 1000 | 0, W = { kind, dir, look, L, way, hw: [3.6, 3.2, 2.9, 2.45][L], rail: [1, 1, .6, .5][L], pads: [], solid: [], loops: [], lava: null };
+  let u = 0, v = 0, a = 0, h = 0; const put = how => way.push([u, v, h, how]), start = V => { v = V; put(0) };
+  const go = (len, up = 0, how = 1) => { const n = Math.max(1, Math.round(len / 1.5)); for (let i = 0; i < n; i++) { u += Math.sin(a) * len / n; v += Math.cos(a) * len / n; h += up / n; put(how) } };
+  const turn = (R, q, up = 0, how = 1) => { const n = Math.max(2, Math.round(Math.abs(q) * R / 1.5)), s = 2 * R * Math.sin(Math.abs(q) / n / 2); for (let i = 0; i < n; i++) { a += q / n / 2; u += Math.sin(a) * s; v += Math.cos(a) * s; a += q / n / 2; h += up / n; put(how) } };
+  const leap = (len, down = h) => { const h0 = h; go(len, -down, 2); h = h0 - down };
+  const box = (U, V, hw, hd, y0, y1, q = 0) => W.solid.push({ u: U, v: V, hw, hd, y0, y1, a: q }), post = (U, V, R, y0, y1) => W.solid.push({ u: U, v: V, r: R, y0, y1 });
+  if (kind === 'spiral') { const R = W.R = [19, 17, 15.5, 14.5][L] + rnd(0, 2.5), n = W.n = L === 0 ? 1 : L === 3 ? 2 + (r() < .5 ? 1 : 0) : r() < .75 ? 2 : 1, per = W.per = rnd(5.8, 7.2), v0 = W.v0 = -14; start(v0 - 18); go(12, 0, 0); go(6, .5); turn(R, dir * 6.28319 * n, per * n - .5); W.H = h; go(8); go(7, 1.3); W.top = v; leap(24 + 5 * n);
+    post(dir * R, v0, W.core = R - W.hw - (L > 1 ? 3 : 1.2), 0, W.H + 1.5); W.need = Math.max(2 * R + W.hw + 20, 64); W.pads = [[dir * R, v0, R + W.hw + 4], [0, v0 - 18, 11], [0, 24, 15]] }
+  else if (kind === 'corkscrew') { const R = W.R = [18, 16.5, 15, 14][L] + rnd(0, 2), n = W.n = L > 1 ? 2 : r() < .5 ? 1 : 2, per = W.per = rnd(5.8, 6.6), H = W.H = per * n, run = H / .3, v0 = W.v0 = 6; start(v0 - run - 12); go(6, 0, 0); go(6, .5); go(run - 3, H - .5); go(3); turn(R, dir * 6.28319 * n, -H); go(8, 0, 0); W.core = R - W.hw - 1.2; post(dir * R, v0, W.core, 0, H + 1); W.need = Math.max(2 * R + W.hw + 20, run + 26); W.pads = [[dir * R, v0, R + W.hw + 4], [0, v0 - run / 2, run / 2 + 9]] }
+  else if (kind === 'castle') { const H = W.H = rnd(7.4, 9.6), run = W.run = H / .31, d = dir, T = 8.5; W.v1 = -46; W.w = rnd(25, 31); start(-54); go(18, 0, 0); turn(T, d * Math.PI / 2, 0, 0); go(2, 0, 0); turn(T, -d * Math.PI / 2, 0, 0); go(run, H); turn(T, -d * Math.PI / 2); go(2); turn(T, d * Math.PI / 2); W.v2 = v - T - 1; go(6); go(6, 1.1); W.top = v; leap(24);
+    const w = W.w, b = W.v2, f = W.v1, wall = H - .9; for (const s of [-1, 1]) { box(s * w, (b + f) / 2, 1.3, (b - f) / 2, 0, wall); box(s * (w + 7) / 2, f, (w - 7) / 2, 1.3, 0, wall); for (const V of [f, b]) post(s * w, V, 3.6, 0, H + 6); post(s * 8.4, f, 3, 0, H + 9) } box(0, b, w, 1.3, 0, wall); W.kv = (b + f) / 2 - 2; W.ku = -d * (w - 10); W.kh = rnd(19, 32); box(W.ku, W.kv, 5.5, 5.5, 0, W.kh); W.need = Math.max(b + 58, 84); W.pads = [[0, (b + f) / 2, Math.hypot(w, (b - f) / 2) + 5], [0, W.top + 24, 14], [0, f - 14, 11]] }
+  else if (kind === 'colossus') { const s = W.s = rnd(1, 1.75); start(-30); go(60, 0, 0); for (const q of [-1, 1]) box(q * 8.6 * Math.sqrt(s), 0, 2.6 * s, 3.4 * s, 0, 14 * s); W.need = 56; W.pads = [[0, 0, 24], [0, -24, 10], [0, 24, 10]] }
+  else if (kind === 'head') { const s = W.s = rnd(1, 1.6); start(-30); go(60, 0, 0); for (const q of [-1, 1]) box(q * (5.4 + 3.2 * s), 0, 3.2 * s, 9 * s, 0, 30 * s); W.need = 56; W.pads = [[0, 0, 22], [0, -24, 10], [0, 24, 10]] }
+  else if (kind === 'hand') { const H = W.H = rnd(7.5, 11), run = W.run = H / .3; start(-run - 14); go(6, 0, 0); go(run, H); go(9); go(6, 1.4); W.top = v; leap(26); for (const q of [-1, 1]) for (let i = 0; i < 2; i++) post(q * (W.hw + 2), W.top - 12 + i * 6.5, 1.3, H - 2, H + 8); W.need = Math.max(run + 26, 64); W.pads = [[0, -run / 2 - 4, run / 2 + 9], [0, 26, 17], [0, 6, 13]] }
+  else if (kind === 'loop') { const n = W.n = L === 0 ? 1 : 1 + (r() * 3 | 0), R = W.R = rnd(6.6, 9.4), gap = 2 * R + 7, v0 = -(n - 1) * gap / 2; start(v0 - 26); go((n - 1) * gap + 52, 0, 0); for (let i = 0; i < n; i++) W.loops.push([v0 + i * gap, R, i % 2 ? -dir : dir]); W.need = Math.max((n - 1) * gap / 2 + 44, 56); W.pads = []; for (let V = v0 - 20; V <= -v0 + 21; V += 10) W.pads.push([0, V, 13]) }
+  else if (kind === 'volcano') { const H = W.H = rnd(7, 9.5), run = W.run = H / .31, g = W.gap = [13, 15, 17, 19][L]; start(-run - g / 2 - 12); go(6, 0, 0); go(run + 6, H); W.top = v; h -= 1.6; go(g, 0, 2); go(run, -(H - 1.6)); go(6, 0, 0); W.need = run + g / 2 + 27; W.pads = [[0, -run / 2 - g / 2, run / 2 + 8], [0, run / 2 + g / 2, run / 2 + 8], [0, 0, 30]]; W.lava = { u: 0, v: W.top + g / 2, r: g / 2 + 1, y: 1.4 }; W.out = g / 2 + run * .76; W.lip = g / 2 + 2.6 }
+  else if (kind === 'cave') { const len = W.len = rnd(34, 56); start(-len / 2 - 12); go(len + 24, 0, 0); for (const q of [-1, 1]) box(q * 11, 0, 4.4, len / 2, 0, 16); W.need = Math.max(len / 2 + 28, 56); W.pads = [[0, 0, len / 2 + 5], [0, -len / 2 - 6, 9], [0, len / 2 + 6, 9]] }
+  else if (kind === 'stones') { const H = W.H = rnd(6, 10), run = W.run = H / .3, n = W.n = 2 + (r() * 2 | 0), g = W.gap = [8, 9.5, 11, 12][L], l = 13; W.at = []; const all = run + n * (g + l) + g + 8; start(-all / 2 - 14); go(6, 0, 0); go(run, H); go(5); for (let i = 0; i < n; i++) { go(g, 0, 2); W.at.push(v + l / 2); go(l) } W.top = v; leap(24); W.need = all / 2 + 38; W.pads = []; for (let V = -all / 2 - 8; V < all / 2 + 22; V += 9) W.pads.push([0, V, 14]) }
+  else { const amp = rnd(2.2, 3.4), H = W.H = amp * 2 + 1.5, q = rnd(.45, .8), R = 20, n = 2 + (r() * 2 | 0); start(-62); go(6, 0, 0); go(H / .3, H); go(4); const from = way.length; turn(R, dir * q); for (let i = 0; i < n; i++) { turn(R, -dir * 2 * q); if (i < n - 1) turn(R, dir * 2 * q) } if (n % 2) turn(R, dir * q); else turn(R, dir * q); go(4); const to = way.length, waves = Math.max(2, Math.round((to - from) * 1.5 / 34)); for (let i = from; i < to; i++) way[i][2] -= amp * (1 - Math.cos((i - from) / (to - 1 - from) * 6.28319 * waves)); go(H / .3, -H); go(6, 0, 0);
+    // put it in the middle: the way in and the way out are both on the road's line only when it ends where it began
+    const e = way.at(-1), half = (e[1] + way[0][1]) / 2; for (const p of way) p[1] -= half; W.off = e[0]; W.need = (e[1] - way[0][1]) / 2 + 20; W.pads = []; for (let i = 0; i < way.length; i += 7) W.pads.push([way[i][0], way[i][1], 12]); W.hw = Math.max(W.hw, 2.9); W.rail = 1; W.cap = 14 }
+  return W;
+}
+// from a wonder's own directions to the map's
+const spotOf = q => { const c = Math.cos(q.a), s = Math.sin(q.a); return (u, v) => [q.x + c * u - s * v, q.z - s * u - c * v] };
+// the way goes around bays, so there's something to cut across: which islands turn, and to which side
+function hooks(G, dots) { const r = mulberry(stir(G.cuts + 1e7)), out = []; let i = 1 + (r() * 2 | 0), s = r() < .5 ? -1 : 1; while (i < 40) { const n = (dots ? 4 : 3) + (r() * 2 | 0); for (let k = 0; k < n; k++) out[i + 1 + k] = s; i += n + 2; s = -s } return out }
+// shortcuts: from one island straight to a later one, over water no road crosses. A giant ramp, a thin beam, a broken bridge or a line of small islands
+export const CUTS = { jump: 'Mega jump', beam: 'Balance beam', broken: 'Broken bridge', stones: 'Stepping islands' };
+function pickCuts(G, isl, main, sides, level) {
+  const r = mulberry(stir(G.cuts + 9e6)), D = (p, q) => Math.hypot(q.x - p.x, q.z - p.z), line = (p, q, o) => { const dx = q.x - p.x, dz = q.z - p.z, l = dx * dx + dz * dz, t = clamp(((o.x - p.x) * dx + (o.z - p.z) * dz) / l, 0, 1); return Math.hypot(p.x + dx * t - o.x, p.z + dz * t - o.z) }, list = [], out = [], roads = [];
+  for (let i = 0; i < main - 1; i++) roads.push([i, i + 1]); for (const q of sides) for (let i = 1; i < q.seq.length; i++) if (q.seq[i] >= main || q.seq[i - 1] >= main) roads.push([q.seq[i - 1], q.seq[i]]);
+  for (let i = 0; i < main - 2; i++) for (let j = i + 2; j <= Math.min(main - 1, i + 7); j++) { const p = isl[i], q = isl[j]; if (p.fort || p.set) continue; let way = 0; for (let k = i; k < j; k++) { way += D(isl[k], isl[k + 1]) * 1.1; const W = k > i && isl[k].set?.way; if (W) way += Math.max(0, W.length * 1.45 - Math.abs(W.at(-1)[1] - W[0][1])) } const d = D(p, q), g = d - p.r - q.r; if (g < 9 || g > 230 || way - d < 8) continue;
+    const near = isl.reduce((m, o, k) => k === i || k === j ? m : Math.min(m, line(p, q, o) - o.r), 1e9); list.push([(way - d) * (.6 + r() * .8), i, j, g, near, way]) }
+  list.sort((a, b) => b[0] - a[0]); const want = 1 + (r() * 3 | 0), open = (s, i, j) => !roads.some(([a, b]) => line(isl[a], isl[b], s) < s.r + 8) && !isl.some((o, k) => D(o, s) < o.r + s.r + (k === i || k === j ? 3 : 8));
+  for (const [, i, j, g, near, way] of list) { if (out.length >= want) break; if (out.some(c => i < c.j && c.i < j)) continue; const p = isl[i], q = isl[j], d = D(p, q), dx = (q.x - p.x) / d, dz = (q.z - p.z) / d, x = r(); let add = null, kind = near < 5 ? 'stones' : g <= 27 ? (x < .7 ? 'jump' : 'beam') : g <= 58 ? (x < .4 ? 'beam' : x < .75 ? 'broken' : 'stones') : 'stones', save = way - d;
+    // a line of small islands may swing out around whatever is in the way
+    if (kind === 'stones') { const w = { e: 8, n: 9, h: 10, x: 11 }[level] || 9, flip = r() < .5 ? 1 : -1; for (const k of [0, .1, -.1, .2, -.2, .3, -.3, .42, -.42, .58, -.58, .75, -.75]) { const bow = k * flip * d, pt = t => [p.x + dx * d * t - dz * bow * 4 * t * (1 - t), p.z + dz * d * t + dx * bow * 4 * t * (1 - t)], cum = [0]; for (let n = 1; n <= 80; n++) { const A = pt((n - 1) / 80), B = pt(n / 80); cum.push(cum[n - 1] + Math.hypot(B[0] - A[0], B[1] - A[1])) } const L = cum[80], G2 = L - p.r - q.r; if (way - L < 6) continue;
+        const l = []; let n = Math.max(1, Math.round((G2 - w) / (w + 25))), rr = (G2 - w * (n + 1)) / (2 * n); if (rr > 21) rr = (G2 - w * (++n + 1)) / (2 * n); if (rr < 7.5) continue; for (let m = 0; m < n; m++) { const at = p.r + w + rr + m * (2 * rr + w); let z = 0; while (cum[z] < at) z++; const [X, Z] = pt(z / 80); l.push({ x: X, z: Z, r: rr, e: 3.4, a: Math.atan2(-dx, -dz), stone: true }) } if (!l.every(s => open(s, i, j))) continue; add = l; save = way - L; break } if (!add) continue } else add = [];
+    const to = add[0] || q, e = D(p, to), c = { i, j, kind, save: Math.round(save), dx: (to.x - p.x) / e, dz: (to.z - p.z) / e, to: add.length ? isl.length : j }; out.push(c); const end = add.at(-1) || p; (p.out6 ||= []).push(Math.atan2(c.dz, c.dx)); (q.out6 ||= []).push(Math.atan2(end.z - q.z, end.x - q.x)); isl.push(...add); c.n = add.length }
+  return out;
+}
+// the decks of a wonder, laid along its way, and everything solid about it
+function* raiseWonders(M) {
+  const seen = new Set(), dead = [], block = (o, R) => { for (let a = Math.floor((o.x - R - 3) / 12); a <= Math.floor((o.x + R + 3) / 12); a++) for (let b = Math.floor((o.z - R - 3) / 12); b <= Math.floor((o.z + R + 3) / 12); b++) { const k = a * 4096 + b, l = M.bins.get(k); l ? l.push(o) : M.bins.set(k, [o]) } };
+  M.wonders = []; M.loops = []; M.lava = [];
+  for (const R of M.routes) { const { path } = R, way = path.way; if (!way) continue; R.cap ||= new Float32Array(path.length);
+    for (let i = 0; i < path.length;) { if (!way[i]) { i++; continue } let j = i; const q = M.isl[way[i][2]]; while (j < path.length && way[j] && way[j][2] === way[i][2]) j++; const S = q.set, piece = { wonder: S.kind };
+      for (let k = i; k < j; k++) if (way[k][0] === 2) { let e = k; while (e < j && way[e][0] === 2) e++; const how = e < j && way[e][0] === 1 ? 'jump' : 'fly'; R.gaps.push({ from: k - 1, to: e, w: Math.hypot(path[e][0] - path[k - 1][0], path[e][1] - path[k - 1][1]), how }); k = e }
+      if (S.cap) for (let k = i; k < j; k++) R.cap[k] = S.cap;
+      if (!seen.has(q)) { seen.add(q); let run = 0;
+        for (let k = i; k < j;) { if (way[k][0] !== 1) { k++; continue } let e = k; while (e < j && way[e][0] === 1) e++; k = Math.max(i, k - 1); e--;   // one run of deck, from the point before it
+          if (way[k][0] === 2) k++; for (let a = k; a < e;) { const b = Math.min(e, a + 3), p0 = path[a], p1 = path[b], w = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), ya = q.y + way[a][1], yb = q.y + way[b][1], g = (yb - ya) / w, o = .5, yaw = Math.atan2(-(p1[0] - p0[0]), -(p1[1] - p0[1])); if (w < .5) break;
+            const d = { kind: 'way', x: (p0[0] + p1[0]) / 2, z: (p0[1] + p1[1]) / 2, yaw, hw: S.hw, hl: w / 2 + o, y0: ya - g * o, y1: yb + g * o, piece, first: a === k, last: b === e }; if (a === k && way[k][1] < .1) { d.y0 -= .05 } d.rail = [-1, 1].filter(s => { const f = run % 9 / 9; return (way[a][1] > 1.6 || way[b][1] > 1.6) && (S.rail === 1 || f < S.rail || (S.kind === 'spiral' || S.kind === 'corkscrew') && s === S.dir) }); run++; M.decks.push(d);
+            const c = Math.cos(yaw), s = Math.sin(yaw); for (const t of d.rail) { const X = d.x + c * t * (d.hw + .1), Z = d.z - s * t * (d.hw + .1); dead.push([{ box: true, x: X, z: Z, c, s, hw: .14, hd: d.hl - .3, top: Math.max(ya, yb) + .95, bot: Math.min(ya, yb) - .6 }, d.hl]) } a = b }
+          k = e + 1 }
+        const at = spotOf(q); for (const o of S.solid) { const [x, z] = at(o.u, o.v), y = { top: q.y + o.y1, bot: q.y + o.y0 - 3 }; if (o.r) dead.push([{ x, z, r: o.r, ...y }, o.r]); else dead.push([{ box: true, x, z, c: Math.cos(q.a + o.a), s: Math.sin(q.a + o.a), hw: o.hw, hd: o.hd, ...y }, Math.hypot(o.hw, o.hd)]) }
+        for (const [v, R0, side] of S.loops) { const [x, z] = at(0, v); M.loops.push({ x, z, y: q.y, R: R0, side, yaw: q.a, s: Math.sin(q.a), c: Math.cos(q.a) }) }
+        if (S.lava) { const [x, z] = at(S.lava.u, S.lava.v); M.lava.push({ x, z, r: S.lava.r, y: q.y + S.lava.y }) }
+        M.wonders.push({ kind: S.kind, name: WONDERS[S.kind], x: q.x, z: q.z, y: q.y, yaw: q.a, set: S }) }
+      i = j }
+    R.gaps.sort((a, b) => a.from - b.from); yield }
+  for (const [o, R] of dead) block(o, R);
+}
+function layCuts(M, isAt) {
+  M.cuts = []; for (const c of M.cutsPlan || []) { const p = M.isl[c.i], q = M.isl[c.to], { dx, dz } = c, D = Math.hypot(q.x - p.x, q.z - p.z), yaw = Math.atan2(-dx, -dz), on = t => [p.x + dx * t, p.z + dz * t]; let s = p.r * .4, e = D - q.r * .4; while (s < D && isAt(...on(s))[0] > 1.5) s += .75; while (e > 0 && isAt(...on(e))[0] > 1.5) e -= .75; const g = e - s; if (g < 4) continue;
+    const add = [], [ex, ez] = on(s - 1), [fx, fz] = on(e + 1), ya = height(M, ex, ez), yb = height(M, fx, fz); if (ya < 1 || yb < 1) continue; let ramp = null;
+    if (c.kind === 'beam' || c.kind === 'broken' && g < 26) add.push({ kind: 'bridge', beam: true, x: (ex + fx) / 2, z: (ez + fz) / 2, yaw, hw: 1.6, hl: (g + 2) / 2 + 2, y0: ya + .12, y1: yb + .12 });
+    else if (c.kind === 'broken') { const l = (g + 2 - 13) / 2; for (const t of [0, 1]) { const m = t ? e + 1 - l / 2 + 1 : s - 1 + l / 2 - 1, [x, z] = on(m); add.push({ kind: 'bridge', beam: true, x, z, yaw, hw: 2.4, hl: l / 2 + 1, y0: t ? yb + 1 : ya + .1, y1: t ? yb + .1 : ya + 2.2 }) } }
+    else { const l = c.kind === 'jump' ? 15 : 10, [x, z] = on(s - l / 2), [bx, bz] = on(s - l + 1); ramp = { kind: 'ramp', x, z, yaw, hw: 3.8, hl: l / 2, y0: height(M, bx, bz) - .05, y1: height(M, ...on(s - 1)) + (c.kind === 'jump' ? 3.2 + Math.max(0, g - 18) * .13 : 1.8) }; add.push(ramp) }
+    // from each small island to the next: a ramp where the gap is wide
+    let far = false; if (c.n) { const l = [...M.isl.slice(c.to, c.to + c.n), M.isl[c.j]]; if (g > 31) far = true; for (let k = 0; k + 1 < l.length && !far; k++) { const A = l[k], B = l[k + 1], d = Math.hypot(B.x - A.x, B.z - A.z), X = (B.x - A.x) / d, Z = (B.z - A.z) / d, o = t => [A.x + X * t, A.z + Z * t]; let a = 0, b = Math.min(d, d - B.r * .4); while (a < d && isAt(...o(a))[0] > 1.5) a += .75; while (b > 0 && isAt(...o(b))[0] > 1.5) b -= .75; const w = b - a; if (w > 27) far = true; else if (w > 13 && a > 6) { const h = 8, [x, z] = o(a - h / 2); add.push({ kind: 'ramp', x, z, yaw: Math.atan2(-X, -Z), hw: 3.2, hl: h / 2, y0: height(M, ...o(a - h + .5)) - .05, y1: height(M, ...o(a - 1)) + 1.2 + (w - 13) * .1 }) } } } if (far) continue;
+    if (add.some(d => M.decks.some(o => Math.hypot(o.x - d.x, o.z - d.z) < o.hl + d.hl + 8 && cross(o, d)))) continue;
+    // not on top of a road: it has to be found, not driven into
+    if (ramp && M.routes.some(R => R.path.some((a, k) => R.land[k] && k % 2 === 0 && Math.hypot(a[0] - ramp.x, a[1] - ramp.z) < 7))) continue;
+    for (const d of add) d.piece = c; M.decks.push(...add); const [x, z] = on(s - (ramp ? 17 : 4)); M.cuts.push({ kind: c.kind, name: CUTS[c.kind], x, z, y: height(M, x, z), yaw, save: c.save, i: c.i, j: c.j, to: c.to, n: c.n, ex, ez, ey: ya, fx, fz, fy: yb }) }
+}
+// how a v6 map is measured for the page
+export function statsOf(M) { const R = M.routes[0]; let m = 0; for (let i = 1; i < R.path.length; i++) m += Math.hypot(R.path[i][0] - R.path[i - 1][0], R.path[i][1] - R.path[i - 1][1]); return { length: Math.round(m), jumps: R.gaps.filter(g => g.how === 'jump' || g.how === 'ramp').length, ways: M.routes.length, wonders: (M.wonders || []).map(w => w.name), cuts: (M.cuts || []).map(c => c.name) } }
+// the cone of a volcano the road jumps across, with a pool inside
+function cone(M, q, at) {
+  const { x0, z0, NX, NZ, H } = M, S = q.set, [X, Z] = at(S.lava.u, S.lava.v), E = S.out; q.lx = X; q.lz = Z;
+  for (let b = Math.max(0, Math.floor((Z - E - z0) / STEP)); b <= Math.min(NZ - 1, (Z + E - z0) / STEP); b++) for (let a = Math.max(0, Math.floor((X - E - x0) / STEP)); a <= Math.min(NX - 1, (X + E - x0) / STEP); a++) { const d = Math.hypot(x0 + a * STEP - X, z0 + b * STEP - Z), k = b * NX + a; H[k] = Math.max(H[k] - 0, q.y + (d > S.lip ? (S.H - 1) * Math.pow(clamp(1 - (d - S.lip) / (S.out - S.lip), 0, 1), 1.15) : (S.H - 1) * smooth((d - S.lip + 5) / 5))) }
+}
+
 // ---------- the car ----------
 // A springy box on four wheels. x right, y up, z back; it drives towards -z. It can only jump while it's touching the ground.
 const G = 24, REST = .5, WR = .58, WX = 1.02, WY = -.3, WZ = 1.42, KS = 33, CS = 6.5;
@@ -629,7 +746,7 @@ export const JUMP = 10.2 * Math.sqrt(FLOAT), VMAX = 36, PULL = 5.4;
 // how fast the car can go on each kind of ground. The extra push that gets it moving fades to nothing there, so it picks up sooner but never goes faster
 const TOP = FEEL.map(f => { let a = 5, b = VMAX; for (let i = 0; i < 40; i++) { const v = (a + b) / 2; PULL * f[2] * (1 - Math.pow(v / VMAX, 2.4)) > v * f[1] * .25 + .00048 * v * v ? a = v : b = v } return a });
 export function newCar(M) {
-  const s = M.start, c = { x: s.x, y: s.y, z: s.z, vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0, qx: 0, qy: Math.sin(s.yaw / 2), qz: 0, qw: Math.cos(s.yaw / 2), steer: 0, t: 0, on: 4, touch: false, can: true, left: true, jt: -999, held: false, hop: false, gas0: 0, ask: 0, brk: 0, roof: 0, surf: 2, slip: 0, comp: [.13, .13, .13, .13], spin: 0, last: 0, zip: 0, ev: 0, done: false, wet: false };
+  const s = M.start, c = { x: s.x, y: s.y, z: s.z, vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0, qx: 0, qy: Math.sin(s.yaw / 2), qz: 0, qw: Math.cos(s.yaw / 2), steer: 0, t: 0, on: 4, touch: false, can: true, left: true, jt: -999, held: false, hop: false, gas0: 0, ask: 0, brk: 0, roof: 0, surf: 2, slip: 0, comp: [.13, .13, .13, .13], spin: 0, last: 0, zip: 0, ev: 0, done: false, wet: false, rl: 0, rq: 0, rv: 0, rs: 0 };
   return c;
 }
 export const EV = { jump: 1, land: 2, bump: 4, splash: 8, goal: 16, zip: 32 };
@@ -658,7 +775,7 @@ const INV = [.8, .62, 1.15];   // how easily it turns about its own x, y and z
 const SWERVE = 3, LAUNCH = 11, FASTEST = 44;
 // inp: gas -1..1, steer -1 (left)..1, tilt -1..1, jump, slide (handbrake), moves (true for a player)
 export function step(c, inp, M) {
-  c.ev = 0; if (c.done || c.wet) return c;
+  c.ev = 0; if (c.done || c.wet) return c; if (c.rl) return ride(c, M);
   const dt = 1 / TPS, { qx, qy, qz, qw } = c;
   const m00 = 1 - 2 * (qy * qy + qz * qz), m01 = 2 * (qx * qy - qz * qw), m02 = 2 * (qx * qz + qy * qw), m10 = 2 * (qx * qy + qz * qw), m11 = 1 - 2 * (qx * qx + qz * qz), m12 = 2 * (qy * qz - qx * qw), m20 = 2 * (qx * qz - qy * qw), m21 = 2 * (qy * qz + qx * qw), m22 = 1 - 2 * (qx * qx + qy * qy);
   let ax = 0, ay = c.hop ? -G * FLOAT : -G, az = 0, tx = 0, ty = 0, tz = 0;
@@ -731,7 +848,7 @@ export function step(c, inp, M) {
   c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt;
   // trees, rocks and houses: the car is three balls in a row
   const list = M.bins.get(Math.floor(c.x / 12) * 4096 + Math.floor(c.z / 12));
-  if (list) for (const o of list) { if (c.y - .55 > o.top) continue; for (let q = -1; q <= 1; q++) {
+  if (list) for (const o of list) { if (c.y - .55 > o.top || c.y + 1 < o.bot) continue; for (let q = -1; q <= 1; q++) {
     const cx = c.x + m02 * q * 1.15, cz = c.z + m22 * q * 1.15; let nx, nz, d;
     if (o.box) { const lx = cx - o.x, lz = cz - o.z, u = lx * o.c - lz * o.s, v = lx * o.s + lz * o.c, cu = clamp(u, -o.hw, o.hw), cv = clamp(v, -o.hd, o.hd); let du = u - cu, dv = v - cv; d = Math.hypot(du, dv);
       if (d > 1) continue; if (d < 1e-6) { const eu = o.hw - Math.abs(u), ev = o.hd - Math.abs(v); if (eu < ev) { du = Math.sign(u) || 1; dv = 0; d = -eu } else { du = 0; dv = Math.sign(v) || 1; d = -ev } } else { du /= d; dv /= d } nx = du * o.c + dv * o.s; nz = -du * o.s + dv * o.c; d = 1 - d }
@@ -746,9 +863,24 @@ export function step(c, inp, M) {
   if (c.touch && !c.on && speed < 4) { if (++c.roof > TPS * .7) { const yaw = Math.atan2(m02, m22); c.qx = c.qz = 0; c.qy = Math.sin(yaw / 2); c.qw = Math.cos(yaw / 2); c.y += 1.3; c.wx = c.wy = c.wz = 0; c.vy = 2; c.roof = 0 } } else c.roof = 0;
   if (!was && c.on) c.ev |= EV.land;
   c.spin += fwd * dt / WR; c.t++;
+  if (M.loops) loopIn(c, M);
+  if (M.lava) for (const l of M.lava) if (c.y < l.y + .9 && Math.hypot(c.x - l.x, c.z - l.z) < l.r) { c.wet = c.hot = true; c.ev |= EV.splash }
   if (c.y < .25 && height(M, c.x, c.z) < .6) { c.wet = true; c.ev |= EV.splash }
   const gx = c.x - M.goal.x, gz = c.z - M.goal.z; if (gx * gx + gz * gz < GOAL_R * GOAL_R && c.y < M.goal.y + 9) { c.done = true; c.ev |= EV.goal }
   return c;
+}
+
+// a loop: driven into at any real speed, it carries the car all the way around, slower over the top, and out on the other side
+const RIDE = .95, WIDE = 2.7;
+function loopIn(c, M) {
+  for (let i = 0; i < M.loops.length; i++) { const l = M.loops[i], dx = c.x - l.x, dz = c.z - l.z, f = -(dx * l.s + dz * l.c), s = dx * l.c - dz * l.s, v = -(c.vx * l.s + c.vz * l.c); if (f < 0 || f > 1.2 || v < 7 || Math.abs(s) > 4 || c.y > l.y + 2.6) continue; if (f - v / TPS >= .02) continue;
+    c.rl = i + 1; c.rq = 0; c.rv = clamp(v, 17, 32); c.rs = s; c.hop = false; c.ev |= EV.zip; return }
+}
+function ride(c, M) {
+  const l = M.loops[c.rl - 1], dt = 1 / TPS, r = l.R - RIDE; c.rv = clamp(c.rv - 13 * Math.sin(c.rq) * dt, 12, 34); c.rq += c.rv / l.R * dt; const q = Math.min(c.rq, 6.28319), t = q / 6.28319, side = l.side * WIDE * (2 * t - 1), s = lerp(c.rs, side, smooth(t * 5)), f = r * Math.sin(q), y = l.y + l.R - r * Math.cos(q), x = l.x + l.c * s - l.s * f, z = l.z - l.s * s - l.c * f;
+  c.vx = (x - c.x) * TPS; c.vy = (y - c.y) * TPS; c.vz = (z - c.z) * TPS; c.x = x; c.y = y; c.z = z; const a = Math.sin(l.yaw / 2), b = Math.cos(l.yaw / 2), sq = Math.sin(q / 2), cq = Math.cos(q / 2); c.qx = b * sq; c.qy = a * cq; c.qz = -a * sq; c.qw = b * cq;
+  c.on = 4; c.touch = c.left = c.can = true; c.last = c.t; c.surf = WOOD; c.slip = 0; c.comp = [.13, .13, .13, .13]; c.wx = c.wy = c.wz = 0; c.spin += c.rv * dt / WR; c.t++;
+  if (c.rq >= 6.28319) { c.rl = 0; c.x -= l.s * .6; c.z -= l.c * .6; c.vx = -l.s * c.rv; c.vz = -l.c * c.rv; c.vy = 0 } return c;
 }
 
 // ---------- Inky at the wheel: follows the road, to prove a map can be finished and to give everyone a ghost to race ----------
@@ -756,7 +888,7 @@ export function step(c, inp, M) {
 const STYLES = [[.32, 15, .07], [.24, 10, .05], [.4, 12, .1], [.2, 7, .03], [.28, 20, .12], [.34, 6, .07]];
 export function driver(M, R = M.routes[0], [AHEAD, CORNER, EARLY] = STYLES[0]) {
   const { path, land } = R, n = path.length; let at = 0;
-  const jumps = R.gaps.filter(g => g.how !== 'bridge'), cur = new Float32Array(n), top = new Float32Array(n);
+  const jumps = R.gaps.filter(g => g.how !== 'bridge' && g.how !== 'fly'), cur = new Float32Array(n), top = new Float32Array(n);
   for (let i = 6; i < n - 6; i++) { const a = Math.atan2(path[i][0] - path[i - 6][0], path[i][1] - path[i - 6][1]), b = Math.atan2(path[i + 6][0] - path[i][0], path[i + 6][1] - path[i][1]); let d = Math.abs(a - b); if (d > Math.PI) d = 2 * Math.PI - d; cur[i] = d / 9; if (land[i - 6] && land[i + 6]) top[i] = Math.max(0, (2 * R.py[i] - R.py[i - 6] - R.py[i + 6]) / 81) }
   return c => {
     let best = 1e9; for (let i = Math.max(0, at - 5); i < Math.min(n, at + 40); i++) { const d = Math.hypot(path[i][0] - c.x, path[i][1] - c.z); if (d < best) { best = d; at = i } }
