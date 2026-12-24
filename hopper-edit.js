@@ -2,7 +2,7 @@
 // so a player's map is as clean as any other. The picture under the islands is the real map. Making maps needs an account (club.js).
 import * as C from './hopper-core.js?v=13';
 import { LOOK, makeArt } from './hopper-art.js?v=14';
-import * as Club from './club.js?v=3';
+import * as Club from './club.js?v=4';
 import { rudeName } from './names.js?v=1';
 import { makeView } from './hopper-edit3.js?v=8';
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), copy = o => JSON.parse(JSON.stringify(o));
