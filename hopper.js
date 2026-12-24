@@ -1,7 +1,7 @@
 // Hopper: the game itself. Map and car: hopper-core.js. Looks: hopper-art.js.
 // Three ways to play: the daily map (with a leaderboard), any map from a seed or a player, and parties with friends (hopper-party.js), where the host picks the maps.
-import * as C from './hopper-core.js?v=12';
-import { makeArt, LOOK, lookOf } from './hopper-art.js?v=12';
+import * as C from './hopper-core.js?v=13';
+import { makeArt, LOOK, lookOf } from './hopper-art.js?v=13';
 import { rudeName } from './names.js?v=1';
 import * as Club from './club.js?v=3';
 import { makeLive } from './hopper-live.js?v=2';
@@ -100,11 +100,26 @@ async function main() {
 
   // ---------- replays: any finished drive, seen again ----------
   let rep = null, lastRun = null; const RS = [.5, 1, 1.5, 2, 4], keyEls = [...document.querySelectorAll('#hrkeys kbd')], times = v => (v === .5 ? '½' : v) + '×';
-  const repAt = t => { const d = rep.d, n = d.length / 5, l = n - 2, k0 = Math.min(l, Math.floor(t / C.GHOST_EVERY)), span = k0 === l ? Math.max(1, rep.t1 - l * C.GHOST_EVERY) : C.GHOST_EVERY, k = clamp((t - k0 * C.GHOST_EVERY) / span, 0, 1), a = k0 * 5, P0 = (i, j) => d[clamp(i, 0, n - 1) * 5 + j] / (j === 1 ? 64 : 16);
-    const sm = j => { const p0 = P0(k0 - 1, j), p1 = P0(k0, j), p2 = P0(k0 + 1, j), p3 = P0(k0 + 2, j); return p1 + .5 * k * (p2 - p0 + k * (2 * p0 - 5 * p1 + 4 * p2 - p3 + k * (3 * (p1 - p2) + p3 - p0))) }, dv = j => { const p0 = P0(k0 - 1, j), p1 = P0(k0, j), p2 = P0(k0 + 1, j), p3 = P0(k0 + 2, j); return k0 === l ? p2 - p1 : .5 * (p2 - p0 + k * (2 * (2 * p0 - 5 * p1 + 4 * p2 - p3) + k * 3 * (3 * (p1 - p2) + p3 - p0))) };   // a smooth curve through the snapshots
-    qb.slerpQuaternions(readQ(d, a, qa), readQ(d, a + 5, qb), k); const s = C.TPS / span; return { x: sm(0), y: sm(1), z: sm(2), vx: dv(0) * s, vy: dv(1) * s, vz: dv(2) * s, qx: qb.x, qy: qb.y, qz: qb.z, qw: qb.w } };
+  // A run is ten rounded snapshots a second. Drawn as they are, the jeep jolts at every one, so first take out the rounding (never moving a point further than it was rounded),
+  // then run one curve through them all whose speed and turning never change suddenly
+  const ROUND = [1 / 32, 1 / 128, 1 / 32, 1 / 254, 1 / 254, 1 / 254, 1 / 254];
+  function curves(d) {
+    const n = d.length / 5, m = n - 1, ch = ROUND.map(() => new Float64Array(n));   // the last snapshot is the finish, less than a full step after the one before
+    for (let i = 0; i < n; i++) { const a = i * 5; ch[0][i] = d[a] / 16; ch[1][i] = d[a + 1] / 64; ch[2][i] = d[a + 2] / 16; readQ(d, a, qa); if (i && qa.x * ch[3][i - 1] + qa.y * ch[4][i - 1] + qa.z * ch[5][i - 1] + qa.w * ch[6][i - 1] < 0) qa.set(-qa.x, -qa.y, -qa.z, -qa.w); ch[3][i] = qa.x; ch[4][i] = qa.y; ch[5][i] = qa.z; ch[6][i] = qa.w }
+    return ch.map((y, c) => {
+      const x = y.slice(), g = new Float64Array(n), b = new Float64Array(n), u = new Float64Array(n), h = ROUND[c];
+      for (let k = 0; k < 80; k++) { g.fill(0); for (let i = 0; i < m - 3; i++) { const e = x[i + 3] - 3 * x[i + 2] + 3 * x[i + 1] - x[i]; g[i] -= e; g[i + 1] += 3 * e; g[i + 2] -= 3 * e; g[i + 3] += e } for (let i = 1; i < m; i++) x[i] = clamp(x[i] - g[i] / 40, y[i] - h, y[i] + h) }
+      for (let i = 1; i < m - 1; i++) { const p = .5 * b[i - 1] + 2; b[i] = -.5 / p; u[i] = (3 * (x[i + 1] - 2 * x[i] + x[i - 1]) - .5 * u[i - 1]) / p } b[m - 1] = 0; for (let i = m - 2; i >= 0; i--) b[i] = b[i] * b[i + 1] + u[i];
+      return { x, b };
+    });
+  }
+  const repAt = t => {
+    const E = C.GHOST_EVERY, l = rep.d.length / 5 - 2, i = Math.min(l, Math.floor(t / E)), end = i === l, span = end ? Math.max(1, rep.t1 - l * E) : E, k = clamp((t - i * E) / span, 0, 1), a = 1 - k, s = C.TPS / span;
+    const on = ({ x, b }) => { const p = x[i], q = x[i + 1]; if (end) { const v = (p - x[i - 1] + b[i - 1] / 6) * span / E, w = q - p; return [p + k * (v + k * (2 * w - 2 * v + k * (v - w))), v + k * (4 * (w - v) + k * 3 * (v - w))] } return [a * p + k * q + ((a * a * a - a) * b[i] + (k * k * k - k) * b[i + 1]) / 6, q - p + ((1 - 3 * a * a) * b[i] + (3 * k * k - 1) * b[i + 1]) / 6] };
+    const [x, y, z, qx, qy, qz, qw] = rep.c.map(on); qb.set(qx[0], qy[0], qz[0], qw[0]).normalize(); return { x: x[0], y: y[0], z: z[0], vx: x[1] * s, vy: y[1] * s, vz: z[1] * s, qx: qb.x, qy: qb.y, qz: qb.z, qw: qb.w };
+  };
   function replay(d, t, name) {
-    if (building || race || !scene || d.length < 10) return; const back = root.dataset.s; audio(); au?.x.resume?.(); live.close(); standAll(); const sp = get('hop-rv', 1.5); rep = { d, ks: readKeys(d.ks), ki: -1, km: -1, trail: 0, t1: t, t: 0, v: RS.includes(sp) ? sp : 1.5, pause: false, name, back, car, ended: false }; car = C.newCar(M); prev = car; snapCam = true; camYaw = P.yaw; $('hrname').textContent = name; $('hrbar').max = t; $('hrv').textContent = times(rep.v); $('hrkeys').classList.toggle('none', !rep.ks.length); show('replay'); repBtn(); root.focus({ preventScroll: true });
+    if (building || race || !scene || d.length < 10) return; const back = root.dataset.s; audio(); au?.x.resume?.(); live.close(); standAll(); const sp = get('hop-rv', 1.5); rep = { d, c: curves(d), ks: readKeys(d.ks), ki: -1, km: -1, trail: 0, t1: t, t: 0, v: RS.includes(sp) ? sp : 1.5, pause: false, name, back, car, ended: false }; car = C.newCar(M); prev = car; snapCam = true; camYaw = P.yaw; $('hrname').textContent = name; $('hrbar').max = t; $('hrv').textContent = times(rep.v); $('hrkeys').classList.toggle('none', !rep.ks.length); show('replay'); repBtn(); root.focus({ preventScroll: true });
   }
   const repBtn = () => { const b = $('hrp'), w = rep.t >= rep.t1 ? 'Watch again' : rep.pause ? 'Play' : 'Pause'; b.dataset.k = w === 'Pause' ? 'pause' : w === 'Play' ? 'play' : 'again'; b.setAttribute('aria-label', w) };
   const repSeek = t => { t = clamp(t, 0, rep.t1); if (t < rep.t) standAll(); if (Math.abs(t - rep.t) > 60) snapCam = true; rep.t = t; rep.ki = -1; while (rep.ks[rep.ki + 1]?.[0] <= t) rep.ki++; if (t < rep.t1) rep.ended = false; repBtn() };
@@ -112,7 +127,7 @@ async function main() {
   function repStop() { const r = rep; if (!r) return; rep = null; car = r.car; prev = { ...car }; standAll(); snapCam = true; if (r.back === 'end') show('end'); else menu() }
   function repStep(dt) {
     const go = rep.pause || rep.t >= rep.t1 ? 0 : dt * C.TPS * rep.v; rep.t = Math.min(rep.t1, rep.t + go); const c = repAt(rep.t), g = C.groundAt(M, c.x, c.y, c.z).y, yaw = Math.atan2(2 * (c.qx * c.qz + c.qy * c.qw), 1 - 2 * (c.qx * c.qx + c.qy * c.qy)); Object.assign(car, c, { t: rep.t });
-    const v = Math.hypot(c.vx, c.vz), up = c.y - g < 1.25; car.on = up ? 4 : 0; car.can = up; car.comp.fill(up ? .13 : 0); let w = yaw - (rep.yaw ?? yaw); w -= Math.round(w / 6.2832) * 6.2832; rep.yaw = yaw; if (go) { car.steer += (clamp(-w / (go / C.TPS) * 2.2 / Math.max(4, v), -1, 1) - car.steer) * Math.min(1, dt * 8); car.spin += v * go / C.TPS / .5; knock() } else car.vx = car.vy = car.vz = 0;
+    const v = Math.hypot(c.vx, c.vz), loop = (M.loops || []).findIndex(l => { const x = c.x - l.x, z = c.z - l.z, f = -(x * l.s + z * l.c); return c.y > l.y + 1.6 && f > -l.R * .6 && f < l.R + l.g * .6 && Math.abs(x * l.c - z * l.s) < 6 }) + 1, up = !!loop || c.y - g < 1.25; car.rl = loop; car.on = up ? 4 : 0; car.can = up; car.comp.fill(up ? .13 : 0); let w = yaw - (rep.yaw ?? yaw); w -= Math.round(w / 6.2832) * 6.2832; rep.yaw = yaw; if (go) { car.steer += (clamp(-w / (go / C.TPS) * 2.2 / Math.max(4, v), -1, 1) - car.steer) * Math.min(1, dt * 8); car.spin += v * go / C.TPS / .5; knock() } else car.vx = car.vy = car.vz = 0;
     // jumps, boosts and dust, as in the drive itself; then the keys. A quick tap stays lit long enough to see
     let ev = 0; while (rep.ks[rep.ki + 1]?.[0] <= rep.t) ev |= rep.ks[++rep.ki][1]; if (go) { if (ev & 256) fxJump(); if (ev & 512) fxZip(); rep.trail += go; if (rep.trail > (LITE ? 16 : 7)) { rep.trail = 0; car.surf = C.groundAt(M, car.x, car.y, car.z).s ?? car.surf; fxTrail() } }
     let km = rep.ks[rep.ki]?.[1] || 0; for (let i = rep.ki; i > 0 && rep.ks[i][0] > rep.t - 16 * rep.v; i--) km |= rep.ks[i - 1][1]; inp.gas = (km & 1) - (km >> 1 & 1); km &= 255; if (km !== rep.km) { rep.km = km; keyEls.forEach(e => e.classList.toggle('on', !!(km & +e.dataset.b))) }
@@ -285,7 +300,7 @@ async function main() {
     if (view === 2) { cam.position.copy(v3.set(0, 1.42, -.65).applyQuaternion(quat)).add(pos); look.set(0, 1.2, -12).applyQuaternion(quat).add(pos); cam.up.set(0, 1, 0).applyQuaternion(quat).lerp(UP, .35).normalize() }
     else { const [back, up, ahead, lh] = view === 1 ? [15, 9.5, 5, .5] : view === 3 ? [10, 40, 9, 0] : [(tall ? 10.4 : 7.9) + v * .02 + (still ? 0 : clamp(LEAN.a, -10, 16) * .07), tall ? 5 : 3.75, tall ? 5 : 5.5, tall ? -.9 : .95]; v3.set(pos.x + sx * back, pos.y + up, pos.z + sz * back); const fy = Math.max(C.height(M, v3.x, v3.z), 0) + 1.3; if (v3.y < fy) v3.y = fy; if (snapCam) camP.copy(v3); else { camP.x = v3.x; camP.z = v3.z; camP.y += (v3.y - camP.y) * k } cam.position.copy(camP); look.set(pos.x - sx * ahead, pos.y + lh, pos.z - sz * ahead); cam.up.copy(UP) }
     // through a loop the camera swings out to the side, so you see the car go all the way around
-    if (car.rl) loopAt = M.loops[car.rl - 1]; loopK = snapCam ? +!!car.rl : clamp(loopK + (car.rl ? dt * 3 : -dt * 2), 0, 1); if (loopK > 0 && loopAt && view !== 2) { const l = loopAt, t = loopK * loopK * (3 - 2 * loopK), o = -l.side * (l.R * 1.5 + 6), b = l.R * 1.4 + 9; v3.set(l.x + l.c * o + l.s * b, l.y + l.R * 1.25, l.z - l.s * o + l.c * b); v3.y = Math.max(v3.y, C.height(M, v3.x, v3.z) + 2); cam.position.lerp(v3, t); look.lerp(pos, t) }
+    if (car.rl) loopAt = M.loops[car.rl - 1]; loopK = snapCam ? +!!car.rl : clamp(loopK + (car.rl ? dt * 3 : -dt * 2), 0, 1); if (loopK > 0 && loopAt && view !== 2) { const l = loopAt, t = loopK * loopK * (3 - 2 * loopK), o = -l.side * (l.R * 1.1 + 7), b = -5; v3.set(l.x + l.c * o + l.s * b, l.y + l.R * 1.1, l.z - l.s * o + l.c * b); v3.y = Math.max(v3.y, C.height(M, v3.x, v3.z) + 2); cam.position.lerp(v3, t); look.lerp(pos, t) }
     if (!still && v > 22 && car.on) cam.position.y += Math.sin(car.t * .9) * (v - 22) * .0022; if (shake > 0 && !still) { shake -= dt; cam.position.y += Math.sin(shake * 70) * shake * .4 } cam.lookAt(look); cam.fov += ((view === 2 ? tall ? 82 : 72 : tall ? 74 : 60) + (still ? 0 : v * (tall ? .4 : .8)) - cam.fov) * (snapCam ? 1 : Math.min(1, dt * 5)); cam.updateProjectionMatrix(); snapCam = false; return pos;
   }
 
@@ -318,7 +333,7 @@ async function main() {
     const v = Math.hypot(car.vx, car.vy, car.vz), show = on && !still && view !== 3 ? clamp((v - 15) / 17, 0, 1) * .55 : 0; windM.opacity += (show - windM.opacity) * Math.min(1, dt * 6); wind.visible = windM.opacity > .01; if (!wind.visible) return;
     const l = v || 1, X = car.vx / l, Y = car.vy / l, Z = car.vz / l, k = Math.hypot(X, Z) || 1, rx = -Z / k, rz = X / k, L1 = 1 + v * .07; WS.forEach((w, i) => { w.d -= v * dt * 1.5 * speed; if (w.d < -10) { w.d += 48; w.a = Math.random() * 6.283; w.r = 3.4 + Math.random() * 7 } const c = Math.cos(w.a) * w.r, u = Math.abs(Math.sin(w.a)) * w.r, o = i * 6; windP[o] = pos.x + X * w.d + rx * c; windP[o + 1] = pos.y + Y * w.d + u; windP[o + 2] = pos.z + Z * w.d + rz * c; windP[o + 3] = windP[o] + X * L1; windP[o + 4] = windP[o + 1] + Y * L1; windP[o + 5] = windP[o + 2] + Z * L1 }); windG.attributes.position.needsUpdate = true;
   }
-  let last = 0, drawn = 0, slow = 0, seaT = 0, lost = 0, count = 0, told = 0, toldAt = [1e9, 0, 0];
+  let last = 0, drawn = 0, slow = 0, pace = .016, paceWas = 0, full = null, capped = false, seaT = 0, lost = 0, count = 0, told = 0, toldAt = [1e9, 0, 0];
   function frame(now) {
     requestAnimationFrame(frame); if (!document.hidden && (Lobby.active || root.dataset.s === 'party')) { last = now; if (now - drawn >= (LITE ? 60 : 15)) { drawn = now; pty.draw(now); hum() } return }
     if (document.hidden || building || !scene) { last = now; return }
@@ -326,7 +341,9 @@ async function main() {
     const s = root.dataset.s, idle = s === 'menu' || s === 'wait' || document.body.classList.contains('menu'); if (idle && now - drawn < (LITE ? 95 : 30)) return;
     const raw = (now - last) / 1000 || .016; last = drawn = now; const dt = Math.min(raw, .1);
     // too slow for this computer: fewer dots, then no shadows, then shorter grass; it never stops moving
-    if (raw < .5 && !idle) { if (raw > .03) slow += raw; else slow = Math.max(0, slow - raw * .7); if (slow > 1.6) { slow = 0; lost++; if (shadows) { shadows = false; sun.castShadow = false } else if (ratio > .55) { ratio = Math.max(.5, ratio * .78); resize() } else if (range > 30) { range *= .7; lx = 1e9 } } }
+    // when that doesn't help, the browser itself is holding back (a laptop saving its battery draws 30 a second), so it all comes back and only a really slow picture counts from then on
+    if (raw < .5 && !idle) { pace += (raw - pace) * .04; if (raw > (capped ? .045 : .03)) slow += raw; else slow = Math.max(0, slow - raw * .7);
+      if (slow > 1.6) { slow = 0; if (!capped && lost === 2 && pace > paceWas * .93) { capped = true; lost = 0; shadows = full[0]; sun.castShadow = shadows; ratio = full[1]; range = full[2]; lx = 1e9; resize() } else { if (!lost) { paceWas = pace; full = [shadows, ratio, range] } lost++; if (shadows) { shadows = false; sun.castShadow = false } else if (ratio > .55) { ratio = Math.max(.5, ratio * .78); resize() } else if (range > 30) { range *= .7; lx = 1e9 } } } }
     if (race && !race.over && s === 'play') { const n = Math.ceil((race.go - now) / 1000); if (n !== count) { count = n; if (n > 0 && n < 4) { toast(String(n)); beep(440, 440, .12) } else if (n === 0) { toast('GO!'); beep(880, 880, .3) } } if (now >= race.go && !started && !car.done && !car.wet) started = true }
     // where I am, for the others: three times a second while moving, every few seconds when parked, never when alone. A party can last for hours and the free plan is shared
     if (pty.on && s === 'play') { const n = pty.s.players.filter(p => p.online).length; if (n > 1 && now - told > (n > 4 ? 450 : 300)) { const far = Math.hypot(car.x - toldAt[0], car.y - toldAt[1], car.z - toldAt[2]); if (far > .05 || now - told > 2500) { told = now; const r = v => Math.round(v * 1000) / 1000; Lobby.at(toldAt = [r(car.x), r(car.y), r(car.z), r(car.qx), r(car.qy), r(car.qz), r(car.qw), car.done ? 1 : 0]) } } }
@@ -349,7 +366,7 @@ async function main() {
   const call = async (path, body) => { const r = await fetch(API + path, { ...(body ? { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(9000) }); if (!r.ok) throw new Error(r.status); return r.json() };
   // your best on this map: today's, or one of the last twelve numbered maps you finished
   const boardOf = () => mode === 'daily' ? day : mode === 'made' && spec.code ? 'm-' + spec.code : '', placed = () => `You're #${rank} of ${board.count}${mode === 'daily' ? ' today' : ''}`;   // only the daily map and published maps have a shared board
-  const ver = () => spec?.v === 3 ? '3b' : C.BOARD, saved = () => { if (mode === 'daily') { const b = get('hop-best3', null); return b?.day === day && b.v === C.BOARD ? b : null } if (spec.draft) { const r = spec.draft.run; return r?.of === Club.mark(spec.d) ? { k: key, v: C.BOARD, t: r.t, g: r.g, ks: r.ks } : null } return get('hop-maps', []).find(b => b.k === key && b.v === ver()) || null };
+  const ver = () => spec?.v === 3 ? '3b' : C.BOARD + (mode !== 'daily' && M?.loops?.length ? 'L2' : ''), saved = () => { if (mode === 'daily') { const b = get('hop-best3', null); return b?.day === day && b.v === C.BOARD ? b : null } if (spec.draft) { const r = spec.draft.run; return r?.of === Club.mark(spec.d) ? { k: key, v: C.BOARD, t: r.t, g: r.g, ks: r.ks } : null } return get('hop-maps', []).find(b => b.k === key && b.v === ver()) || null };
   const save = () => { if (mode === 'daily') put('hop-best3', best); else if (spec.draft) { spec.draft.run = { t: best.t, g: best.g, ks: best.ks, of: Club.mark(spec.d) }; Club.saveDraft(spec.draft) } else put('hop-maps', [best, ...get('hop-maps', []).filter(b => b.k !== key || b.v !== ver())].slice(0, 12)) };
   async function load() { const k = key; try { const b = await call(`/hopper?day=${boardOf()}&id=${me}&v=${C.BOARD}`); if (k !== key) return; board = b; rank = b.rank; if (best && !b.mine || best && b.mine.t > best.t) await send(); $('hbnote').textContent = '' } catch { if (k === key) $('hbnote').textContent = "Can't reach the leaderboard right now. You can still drive, and your best time is kept." } if (k === key) paint() }
   async function send() { const k = key, to = boardOf(); if (!best || !to) return; const r = await call('/hopper', { v: C.BOARD, day: to, id: me, name: get('dc-nick', 'Driver'), t: best.t, g: best.g, ks: best.g.length + (best.ks || '').length < 59000 && best.ks || '' }); if (k === key) { board = r; rank = r.rank } }
