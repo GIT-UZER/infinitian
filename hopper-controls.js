@@ -2,7 +2,7 @@
 // what the game hears from your hands, never how the car drives, so every time on a board is still fair.
 export const ACTS = [['KeyW', 'Go'], ['KeyS', 'Brake'], ['KeyA', 'Left'], ['KeyD', 'Right'], ['Space', 'Jump'], ['ShiftLeft', 'Drift'], ['KeyQ', 'Roll left'], ['KeyE', 'Roll right'], ['KeyC', 'Camera'], ['KeyR', 'Restart']];
 const OWN = new Set(ACTS.map(a => a[0])), OK = /^(Key[A-Z]|Digit\d|Numpad\w+|Space|Shift(Left|Right)|Comma|Period|Slash|Semicolon|Quote|Bracket(Left|Right)|Backslash|Backquote|Minus|Equal)$/;
-const FIRST = { sens: 100, keys: 100, size: 100, vol: 100, auto: false, left: false, flip: false, map: {} };
+const FIRST = { sens: 100, keys: 100, size: 100, vol: 100, auto: false, left: false, flip: false, plain: false, map: {} };
 const NAME = { Space: 'Space', ShiftLeft: 'Shift', Comma: ',', Period: '.', Slash: '/', Semicolon: ';', Quote: "'", BracketLeft: '[', BracketRight: ']', Backslash: '\\', Backquote: '`', Minus: '-', Equal: '=', NumpadEnter: 'Num Enter' };
 const same = c => c === 'ShiftRight' ? 'ShiftLeft' : c, nameOf = c => NAME[c] || c.replace(/^Key|^Digit/, '').replace(/^Numpad/, 'Num ');
 const num = (v, a, b, d) => typeof v === 'number' && v >= a && v <= b ? v : d;
@@ -10,7 +10,7 @@ const num = (v, a, b, d) => typeof v === 'number' && v >= a && v <= b ? v : d;
 export function makeControls({ $, get, put, root, changed, closed, sound }) {
   const set = { ...FIRST, map: {} }, box = $('hopt'); let wait = null, backTo = null;
   const old = get('hop-controls', {}) || {};
-  set.sens = num(old.sens, 50, 200, 100); set.keys = num(old.keys, 20, 100, 100); set.size = num(old.size, 75, 120, 100); set.vol = num(old.vol, 0, 100, 100); for (const k of ['auto', 'left', 'flip']) set[k] = old[k] === true;
+  set.sens = num(old.sens, 50, 200, 100); set.keys = num(old.keys, 20, 100, 100); set.size = num(old.size, 75, 120, 100); set.vol = num(old.vol, 0, 100, 100); for (const k of ['auto', 'left', 'flip', 'plain']) set[k] = old[k] === true;
   // two actions never share a key: anything odd in a saved map puts all the keys back
   const map = Object.entries(old.map || {}).filter(([a, k]) => OWN.has(a) && typeof k === 'string' && OK.test(k)); set.map = Object.fromEntries(map); const keyOf = a => set.map[a] || a; if (new Set(ACTS.map(a => keyOf(a[0]))).size < ACTS.length) set.map = {};
   // the key you pressed, as the one the game knows: with Go on T, T comes out as KeyW, and W on its own does nothing
@@ -21,14 +21,14 @@ export function makeControls({ $, get, put, root, changed, closed, sound }) {
   const save = () => { put('hop-controls', set); apply() };
   const paint = () => {
     for (const k of ['sens', 'keys', 'size', 'vol']) { const i = $('ho-' + k), v = k === 'vol' && sound.off() ? 0 : set[k]; i.value = v; i.nextElementSibling.textContent = v + '%' }
-    for (const k of ['auto', 'left', 'flip']) $('ho-' + k).checked = set[k];
+    for (const k of ['auto', 'left', 'flip', 'plain']) $('ho-' + k).checked = set[k];
     $('hokeys').innerHTML = ACTS.map(([a, n]) => `<button type="button" data-a="${a}" class="${wait === a ? 'on' : ''}"><span>${n}</span><kbd>${wait === a ? 'Press a key' : nameOf(keyOf(a)).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</kbd></button>`).join('');
   };
   const say = t => { $('honote').textContent = t };
   const open = () => { backTo = document.activeElement; wait = null; say(''); box.hidden = false; paint(); $('hox').focus({ preventScroll: true }); changed(set) };
   const close = () => { if (box.hidden) return; box.hidden = true; wait = null; closed(backTo) };
   for (const k of ['sens', 'keys', 'size', 'vol']) $('ho-' + k).oninput = () => { set[k] = +$('ho-' + k).value; if (k === 'vol') sound.set(set.vol); save(); $('ho-' + k).nextElementSibling.textContent = set[k] + '%' };
-  for (const k of ['auto', 'left', 'flip']) $('ho-' + k).onchange = () => { set[k] = $('ho-' + k).checked; save() };
+  for (const k of ['auto', 'left', 'flip', 'plain']) $('ho-' + k).onchange = () => { set[k] = $('ho-' + k).checked; save() };
   $('hokeys').onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; wait = wait === b.dataset.a ? null : b.dataset.a; say(''); paint(); $('hokeys').querySelector(`[data-a="${b.dataset.a}"]`).focus() };
   $('horeset').onclick = () => { Object.assign(set, FIRST, { map: {} }); wait = null; sound.set(100); save(); paint(); say('Everything is back to normal.') };
   $('hox').onclick = close;

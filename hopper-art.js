@@ -1,6 +1,7 @@
 // Island Hopper's looks: the jeep, every prop, the ground, the sea and the sky. All of it is made here from simple shapes, so there are no model files to download.
 import { height, ribbon, mulberry, GRASS, SAND, ROAD, ROCK, ICE, MUD, STEP, BOXES } from './hopper-core.js?v=13';
 import { makeBuild } from './hopper-build.js?v=2';
+import { makeCars } from './hopper-cars.js?v=1';
 
 // the look: turquoise sea, soft plains, and steep ground in one deep colour, so every ridge and crater reads from far away
 export const LOOK = {
@@ -27,25 +28,25 @@ export function lookOf(M, w = M.biome) {
 export function makeArt(THREE, lite) {
   const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), S = new THREE.Vector3(), COL = {};
   const rgb = c => COL[c] || (COL[c] = (k => { const l = k.r * .3 + k.g * .59 + k.b * .11; return [k.r, k.g, k.b].map(v => (l + (v - l) * .8) * .86) })(new THREE.Color(c)));
-  const part = (geo, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, s = 1) => { const g = geo.index ? geo.toNonIndexed() : geo; Q.setFromEuler(E.set(rx, ry, rz)); Array.isArray(s) ? S.set(...s) : S.setScalar(s); g.applyMatrix4(M4.compose(V.set(x, y, z), Q, S)); return { g, c: rgb(color) } };
+  const part = (geo, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, s = 1) => { const g = geo.index ? geo.toNonIndexed() : geo; Q.setFromEuler(E.set(rx, ry, rz)); Array.isArray(s) ? S.set(...s) : S.setScalar(s); g.applyMatrix4(M4.compose(V.set(x, y, z), Q, S)); return { g, c: rgb(color), hex: color } };
   const box = (w, h, d, c, ...at) => part(new THREE.BoxGeometry(w, h, d), c, ...at);
   const cyl = (a, b, h, n, c, ...at) => part(new THREE.CylinderGeometry(a, b, h, n), c, ...at);
   const ball = (r, d, c, ...at) => part(new THREE.IcosahedronGeometry(r, d), c, ...at);
   // a box whose top is a different size: cabins, bonnets, roofs
   const wedge = (w, h, d, tw, td, c, x = 0, y = 0, z = 0, shift = 0, ry = 0) => { const g = new THREE.BoxGeometry(w, h, d), p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) p.setXYZ(i, p.getX(i) * tw / w, p.getY(i), p.getZ(i) * td / d + shift); return part(g, c, x, y, z, 0, ry) };
   const roof = (w, h, d, c, y, z = 0) => wedge(w, h, d, .05, d, c, 0, y, z);
-  // join parts into one shape with flat faces and a color for each part
+  // join parts into one shape with flat faces and a color for each part. s: keep the part's own soft shading; m: how rough and how metal it is, for cars
   function join(parts) {
     let n = 0; for (const p of parts) n += p.g.attributes.position.count;
-    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3); let o = 0;
-    for (const p of parts) { const a = p.g.attributes.position.array;
+    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), fin = parts.some(p => p.m) ? new Float32Array(n * 2) : null; let o = 0;
+    for (const p of parts) { const a = p.g.attributes.position.array, own = p.s && p.g.attributes.normal.array; if (fin) for (let i = 0, k = o / 3 * 2; i < a.length / 3; i++) { fin[k++] = p.m ? p.m[0] : .5; fin[k++] = p.m ? p.m[1] : .1 }
       for (let i = 0; i < a.length; i += 9) {
         const ux = a[i + 3] - a[i], uy = a[i + 4] - a[i + 1], uz = a[i + 5] - a[i + 2], vx = a[i + 6] - a[i], vy = a[i + 7] - a[i + 1], vz = a[i + 8] - a[i + 2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
-        for (let k = 0; k < 9; k += 3) { const q = o + i + k; pos[q] = a[i + k]; pos[q + 1] = a[i + k + 1]; pos[q + 2] = a[i + k + 2]; nor[q] = nx; nor[q + 1] = ny; nor[q + 2] = nz; col[q] = p.c[0]; col[q + 1] = p.c[1]; col[q + 2] = p.c[2] }
+        for (let k = 0; k < 9; k += 3) { const q = o + i + k; pos[q] = a[i + k]; pos[q + 1] = a[i + k + 1]; pos[q + 2] = a[i + k + 2]; if (own) { nor[q] = own[i + k]; nor[q + 1] = own[i + k + 1]; nor[q + 2] = own[i + k + 2] } else { nor[q] = nx; nor[q + 1] = ny; nor[q + 2] = nz } col[q] = p.c[0]; col[q + 1] = p.c[1]; col[q + 2] = p.c[2] }
       }
       o += a.length; p.g.dispose();
     }
-    const g = new THREE.BufferGeometry(); for (const [k, a] of [['position', pos], ['normal', nor], ['color', col]]) g.setAttribute(k, new THREE.BufferAttribute(a, 3)); return g;
+    const g = new THREE.BufferGeometry(); for (const [k, a] of [['position', pos], ['normal', nor], ['color', col]]) g.setAttribute(k, new THREE.BufferAttribute(a, 3)); if (fin) g.setAttribute('fin', new THREE.BufferAttribute(fin, 2)); return g;
   }
 
   // ---------- paint: soft light on flat faces, like folded paper models ----------
@@ -203,13 +204,20 @@ export function makeArt(THREE, lite) {
     for (const d of M.decks) { g.save(); g.translate(...at(d.x, d.z)); g.rotate(-d.yaw - (turn ? Math.PI / 2 : 0)); g.fillStyle = d.kind === 'way' ? '#ffd23c' : d.beam || d.piece?.dx !== undefined ? '#ff4f9a' : d.bank ? '#4f8fd8' : d.kind === 'ramp' ? '#e2673a' : '#6e4a34'; const a = Math.max(1.6, d.hw * 2 * U), b = Math.max(1.6, d.hl * 2 * U); g.fillRect(-a / 2, -b / 2, a, b); g.restore() }
     return { cv, at };
   }
-  function* ground(M, scene, mat, T) {
-    const L = lookOf(M), c = h => rgb(h), CH = 24, { NX, NZ, H } = M; let pos, col;
+  // how much sky each spot sees: hollows, the feet of hills, and the ground under trees and walls are darker
+  const SHADE = { oak: [4, .3], pine: [3.6, .3], palm: [3.4, .22], giant: [9, .34], bush: [2.4, .2], rock: [2.8, .22], cactus: [2.4, .16], house: [7, .34], barn: [9, .34], mill: [6, .3], tower: [6, .3], keep: [10, .34], bastion: [7, .3], wall: [5, .26], pyramid: [11, .3], light: [5, .3], tent: [4.5, .28] };
+  function* hollows(M) {
+    const { NX, NZ, H } = M, A = new Uint8Array(NX * NZ).fill(255), at = (i, j) => Math.max(-2, H[Math.min(NZ - 1, Math.max(0, j)) * NX + Math.min(NX - 1, Math.max(0, i))]);
+    for (let j = 0; j < NZ; j++) { for (let i = 0; i < NX; i++) { const h = H[j * NX + i]; if (h < -1.4) continue; let o = 0; for (const [r, k] of [[1, 1.1], [3, .8]]) { let up = 0; for (const [x, z] of [[r, 0], [-r, 0], [0, r], [0, -r]]) up += Math.max(-.4, (at(i + x, j + z) - h) / (r * STEP)); o += Math.max(0, up / 4) * k } A[j * NX + i] = 255 * (1 - Math.min(.5, o)) } if (j % 24 === 23) yield }
+    for (const p of M.props) { const q = SHADE[p.k]; if (!q) continue; const r = q[0] * (p.s || 1), ci = (p.x - M.x0) / STEP, cj = (p.z - M.z0) / STEP, n = Math.ceil(r / STEP); for (let j = Math.max(0, Math.round(cj) - n); j <= Math.min(NZ - 1, Math.round(cj) + n); j++) for (let i = Math.max(0, Math.round(ci) - n); i <= Math.min(NX - 1, Math.round(ci) + n); i++) { const d = Math.hypot(i - ci, j - cj) * STEP / r; if (d < 1) { const k = j * NX + i; A[k] = Math.max(90, A[k] * (1 - q[1] * (1 - d * d))) } } } return A;
+  }
+  function* ground(M, scene, mat, T, roadMat = matte) {
+    const L = lookOf(M), c = h => rgb(h), CH = 24, { NX, NZ, H } = M, A = yield* hollows(M); let pos, col;
     for (let cz = 0; cz < NZ - 1; cz += CH) { for (let cx = 0; cx < NX - 1; cx += CH) {
       const cells = [], j1 = Math.min(NZ - 1, cz + CH), i1 = Math.min(NX - 1, cx + CH); for (let j = cz; j < j1; j++) for (let i = cx; i < i1; i++) { const k = j * NX + i; if (Math.max(H[k], H[k + 1], H[k + NX], H[k + NX + 1]) >= -1.4) cells.push(k) }
       if (!cells.length) continue; const n = cells.length * 6, P3 = new Float32Array(n * 3), N4 = new Int8Array(n * 4), C4 = new Uint8Array(n * 4); let o = 0;
       const tri = (a, b, d) => { const ax = a % NX, az = a / NX | 0, ux = (b % NX - ax) * STEP, uz = ((b / NX | 0) - az) * STEP, uy = H[b] - H[a], vx = (d % NX - ax) * STEP, vz = ((d / NX | 0) - az) * STEP, vy = H[d] - H[a], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = .35 / Math.sqrt(nx * nx + ny * ny + nz * nz);
-        for (let t = 0; t < 3; t++) { const k = t === 0 ? a : t === 1 ? b : d, x = nx * l + T.Q[k * 3] * .65, y = ny * l + T.Q[k * 3 + 1] * .65, z = nz * l + T.Q[k * 3 + 2] * .65, q = 127 / Math.sqrt(x * x + y * y + z * z); P3[o * 3] = M.x0 + k % NX * STEP; P3[o * 3 + 1] = H[k]; P3[o * 3 + 2] = M.z0 + (k / NX | 0) * STEP; N4[o * 4] = x * q; N4[o * 4 + 1] = y * q; N4[o * 4 + 2] = z * q; C4[o * 4] = T.C[k * 3]; C4[o * 4 + 1] = T.C[k * 3 + 1]; C4[o * 4 + 2] = T.C[k * 3 + 2]; C4[o * 4 + 3] = 255; o++ } };
+        for (let t = 0; t < 3; t++) { const k = t === 0 ? a : t === 1 ? b : d, x = nx * l + T.Q[k * 3] * .65, y = ny * l + T.Q[k * 3 + 1] * .65, z = nz * l + T.Q[k * 3 + 2] * .65, q = 127 / Math.sqrt(x * x + y * y + z * z); P3[o * 3] = M.x0 + k % NX * STEP; P3[o * 3 + 1] = H[k]; P3[o * 3 + 2] = M.z0 + (k / NX | 0) * STEP; N4[o * 4] = x * q; N4[o * 4 + 1] = y * q; N4[o * 4 + 2] = z * q; C4[o * 4] = T.C[k * 3]; C4[o * 4 + 1] = T.C[k * 3 + 1]; C4[o * 4 + 2] = T.C[k * 3 + 2]; C4[o * 4 + 3] = A[k]; o++ } };
       for (const k of cells) { tri(k, k + NX, k + 1); tri(k + 1, k + NX, k + NX + 1) }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P3, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N4, 4, true)); g.setAttribute('color', new THREE.BufferAttribute(C4, 4, true));
       g.computeBoundingSphere(); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.userData.land = true; scene.add(m); yield;
@@ -218,7 +226,7 @@ export function makeArt(THREE, lite) {
     const rc = c(L.road), lt = rc.map(v => Math.min(1, v * 1.14)), dk = rc.map(v => v * .8), OVER = { [MUD]: [c('#6b4630'), c('#7a5238')], [ICE]: [c('#a8e2f0'), c('#c4eef8')], [SAND]: [c('#edd595'), c('#e2c680')], [ROCK]: [c('#8f8b98'), c('#a5a1ae')] }, C = [dk, rc, lt, rc, lt, rc, dk];
     pos = []; col = []; yield* ribbon(M, (a, b, d, f, k) => { pos.push(...a, ...b, ...d, ...b, ...f, ...d); let q = C[k]; if (M.G && k && k < 6) { const s = M.SF[Math.round(((b[2] + d[2]) / 2 - M.z0) / STEP) * NX + Math.round(((b[0] + d[0]) / 2 - M.x0) / STEP)]; if (OVER[s]) q = OVER[s][(k + (pos.length / 18 | 0)) % 2] } for (let t = 0; t < 6; t++) col.push(...q) });
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(col), 3)); g.computeVertexNormals(); const N = g.attributes.normal; for (let i = 0; i < N.count; i++) if (N.getY(i) < 0) N.setXYZ(i, -N.getX(i), -N.getY(i), -N.getZ(i));
-    const road = new THREE.Mesh(g, matte({ side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); road.receiveShadow = true; scene.add(road); yield;
+    const road = new THREE.Mesh(g, roadMat({ side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); road.receiveShadow = true; scene.add(road); yield;
   }
   // pools of lava, and the fire inside volcanoes: [where they are, how they glow]
   function pools(M) {
@@ -243,6 +251,7 @@ export function makeArt(THREE, lite) {
       if (wall) { const e = Math.sign(d.bank), up = (d.y0 + d.y1) / 2 + Math.abs(d.bank) * d.hw, X = d.x + Math.cos(d.yaw) * e * (d.hw - .2), Z = d.z - Math.sin(d.yaw) * e * (d.hw - .2), h = Math.max(.6, up - height(M, X, Z) + .5); p.push(box(.32, h, .32, '#7a4d34', X, up - .35 - h / 2, Z)) }
     } return p.length ? join(p) : null;
   }
+  const cars = makeCars({ THREE, part, box, cyl, ball, wedge, jeep, lamps, wheel });
   const checks = (w, d, y = 0) => { const p = [], n = Math.round(w / .9); for (let i = 0; i < n; i++) for (let j = 0; j < d; j++) p.push(box(w / n, .1, .9, (i + j) % 2 ? '#ffffff' : '#241d33', (i + .5) * w / n - w / 2, y, (j - (d - 1) / 2) * .9)); return p };
   const gate = (c, w = 5.6) => [...[-w, w].flatMap(x => [cyl(.34, .4, 6.6, 8, c, x, 3, 0), cyl(.5, .5, .5, 8, '#ffffff', x, .4, 0), ball(.5, 1, '#ffd23c', x, 6.6, 0)]), ...(() => { const p = []; for (let i = 0; i < 14; i++) for (let j = 0; j < 2; j++) p.push(box(w * 2 / 14, .7, .3, (i + j) % 2 ? '#ffffff' : '#241d33', (i + .5) * w * 2 / 14 - w, 5.4 + j * .7, 0)); return p })()];
 
@@ -269,5 +278,5 @@ export function makeArt(THREE, lite) {
   }
   function sky(M) { const L = lookOf(M); const m = new THREE.Mesh(new THREE.SphereGeometry(1900, 24, 12), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { a: { value: new THREE.Color(L.sky[0]) }, b: { value: new THREE.Color(L.fog) }, s: { value: new THREE.Vector3(-.5, .55, -.6).normalize() } }, vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec3 d; uniform vec3 a,b,s; void main(){ vec3 n = normalize(d); vec3 c = mix(b,a,pow(smoothstep(-.02,.75,n.y),.7)); float k = dot(n,s); c += vec3(1.,.86,.62)*(pow(max(k,0.),12.)*.16+pow(max(k,0.),900.)*1.4); gl_FragColor = vec4(c,1.);\n#include <colorspace_fragment>\n}' })); m.frustumCulled = false; m.renderOrder = -1; return m }
   const cloud = () => [ball(9, 1, '#ffffff', 0, 0, 0, 0, 0, 0, [1.3, .6, 1]), ball(7, 1, '#ffffff', 10, -1, 2, 0, 0, 0, [1.2, .55, 1]), ball(6.5, 1, '#ffffff', -10, -1, -1, 0, 0, 0, [1.2, .55, 1]), ball(5.5, 1, '#ffffff', 3, 3, -2)];
-  return { tones, picture, join, matte, paint, jeep, lamps, ring, ringGlow, spring, wheel, props, sails, ground, pools, decks, checks, gate, sea, sky, cloud, box, cyl };
+  return { tones, picture, join, matte, paint, cars, jeep, lamps, ring, ringGlow, spring, wheel, props, sails, ground, pools, decks, checks, gate, sea, sky, cloud, box, cyl };
 }

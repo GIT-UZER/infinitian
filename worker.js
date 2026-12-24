@@ -979,7 +979,7 @@ const randomTune = () => { let t = 0; return Array.from({ length: 5 }, (_, i) =>
 const JUDGE_MS = 10000, JUDGE_HOLDS = 3, RETRY_MS = 4000;
 const MAX_PLAYERS = 8, REVEAL_MS = 8000, GRACE_MS = 2000, TURN_GRACE_MS = 1000, AUTOSTART_MS = 30000, BEAT_MS = 60000, STALE_MS = 150000;
 // Hopper parties: no rounds and no points. The host picks a map and how to play it (free drive or a race), opens it, and stops or changes it whenever they like.
-const HUE_N = 10, EMOTE_N = 6, LOAD_MS = 25000, COUNT_MS = 4000;   // jeep colours, emotes, the longest a race waits for slow computers, and the countdown
+const HUE_N = 10, LOOK_N = 200, EMOTE_N = 6, LOAD_MS = 25000, COUNT_MS = 4000;   // jeep colours, looks (a car and its paint, see hopper-cars.js), emotes, the longest a race waits for slow computers, and the countdown
 // the map a host picked: today's, a seed, or a player's map. null: not a map. {no}: words that can't be shown to everyone
 function partyMap(m) {
   if (!m || typeof m !== 'object') return null;
@@ -1169,7 +1169,7 @@ export class PartyRoom {
   // a race starts for everyone at once: when every computer here has the map ready, or after LOAD_MS
   ready(s, on, late) { if (s.phase === 'play' && s.mode === 'race' && !s.go && (late || s.players.every(p => !on.has(p.id) || p.here === s.run))) { s.go = Date.now() + COUNT_MS; s.deadline = 0 } }
   async party(ws, s, m, on, p, isHost) {
-    if (m.t === 'hue' && Number.isInteger(m.h) && m.h >= 0 && m.h < HUE_N && p.hue !== m.h) p.hue = m.h;
+    if (m.t === 'hue' && Number.isInteger(m.h) && m.h >= 0 && m.h < LOOK_N && p.hue !== m.h) p.hue = m.h;
     else if (m.t === 'here' && s.phase === 'play' && m.n === s.run && p.here !== s.run) { p.here = s.run; if (s.mode !== 'race' || s.go) return this.save(s); this.ready(s, on) }
     else if (m.t === 'done' && s.phase === 'play' && s.mode === 'race' && m.n === s.run && p.time == null && s.go && Date.now() > s.go) {   // in ticks. The room's own clock has the last word, give or take the connection
       const at = (Date.now() - s.go) / 1000 * TPS; p.time = Math.round(Math.min(at, Math.max(at - 3 * TPS, +m.at || 0)));
@@ -1306,7 +1306,7 @@ export class PartyRoom {
       }
       if (s.party) {   // the colour they chose, or the first one nobody has
         const p = s.players.find(p => p.id === id), free = [...Array(HUE_N).keys()].find(h => !s.players.some(x => x.hue === h));
-        p.hue = Number.isInteger(m.hue) && m.hue >= 0 && m.hue < HUE_N ? m.hue : p.hue ?? free ?? 0; p.here = -1;
+        p.hue = Number.isInteger(m.hue) && m.hue >= 0 && m.hue < LOOK_N ? m.hue : p.hue ?? free ?? 0; p.here = -1;
       }
       for (const w of this.state.getWebSockets()) if (w !== ws && this.idOf(w) === id) { w.serializeAttachment({ id: null }); try { w.close(1000, 'replaced') } catch {} }
       ws.serializeAttachment({ id, ...(GAMES[s.game].live ? { live: true, name: s.players.find(p => p.id === id).name, ...(s.party ? { party: true } : {}) } : {}) });
