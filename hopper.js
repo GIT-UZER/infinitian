@@ -1,7 +1,7 @@
 // Hopper: the game itself. Map and car: hopper-core.js. Looks: hopper-art.js.
 // Three ways to play: the daily map (with a leaderboard), any map from a seed or a player, and parties with friends (hopper-party.js), where the host picks the maps.
-import * as C from './hopper-core.js?v=11';
-import { makeArt, LOOK, lookOf } from './hopper-art.js?v=11';
+import * as C from './hopper-core.js?v=12';
+import { makeArt, LOOK, lookOf } from './hopper-art.js?v=12';
 import { rudeName } from './names.js?v=1';
 import * as Club from './club.js?v=2';
 import { makeLive } from './hopper-live.js?v=2';
@@ -388,7 +388,7 @@ async function main() {
     tab = sp.d ? 'made' : sp.level ? 'random' : 'daily'; const rnd = tab === 'random', made = tab === 'made'; board_(false); $('hmade').hidden = !made; if (made) { pop(false); $('hmt').textContent = sp.title; $('hmx').textContent = sp.draft ? 'Edit' : 'Report'; $('hmx').disabled = false } for (const b of document.querySelectorAll('.hfoot [data-m]')) b.hidden = b.dataset.m === tab && !made; document.querySelector('.hfoot .hrow').classList.toggle('four', made); $('hrnd').hidden = $('hlv').hidden = $('hsave').hidden = !rnd; $('hday').hidden = rnd; $('hmain').classList.toggle('rnd', rnd || made); $('hbnote').textContent = ''; show('menu'); for (const id of ['hbest', 'hbestw', 'hrank']) $(id).textContent = ''; $('hlbt').textContent = $('hlbh').textContent = rnd || sp.draft ? 'Times' : 'Leaderboard'; document.querySelectorAll('.hboard').forEach(e => { e.innerHTML = '<li><span>…</span></li>' });
     if (rnd) { if (sp.six) sp.level = C.dna6(sp.seed).lv; level = sp.level; $('hno').value = sp.seed ?? sp.no; settings() } else if (made) { $('hday').textContent = sp.draft ? 'Test drive' : 'Player map'; $('hday').title = '' } else { pop(false); $('hday').textContent = '#' + (Math.round((Date.parse(day) - Date.parse(C.DAY0)) / 864e5) + 1); $('hday').title = new Date(day + 'T12:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) }
     try { if (!/lobby=/.test(location.search) && !LOCAL) history.replaceState(null, '', sp.draft ? '?draft=' + sp.draft.id : rnd || made ? `?map=${code(sp)}` : location.pathname) } catch {}
-    $('hdna').hidden = true; await world(sp); if (sp.six) level = sp.level = P.level; if (rnd) settings(); genes(); best = saved(); board = null; rank = 0; tries = tab === 'daily' && get('hop-tries', null)?.day === day ? get('hop-tries') : { day, n: 0, wet: 0 }; pick.clear(); pick.add('me'); if (best) { dataOf.set('me', un64(best.g)); wake('me', 'Your best') } next(); paint(); if (tab === 'daily') live.join(day); if (boardOf()) await load();
+    $('hdna').hidden = true; await world(sp); if (sp.six) level = sp.level = P.level; if (rnd) settings(); if (tab === 'daily' && P.G) $('hday').textContent += ' · ' + NAMES[P.level]; genes(); best = saved(); board = null; rank = 0; tries = tab === 'daily' && get('hop-tries', null)?.day === day ? get('hop-tries') : { day, n: 0, wet: 0 }; pick.clear(); pick.add('me'); if (best) { dataOf.set('me', un64(best.g)); wake('me', 'Your best') } next(); paint(); if (tab === 'daily') live.join(day); if (boardOf()) await load();
   }
   // how this map was made: the big number, and what each part of it decided
   const HUE = { shape: '#e2574c', hills: '#c77a1a', land: '#8a6bd1', season: '#2f8a63', road: '#a0653a', pieces: '#2f78c4', nature: '#5f8f1f', level: '#c23a22', wonders: '#b0489a', cuts: '#1f8a94' };

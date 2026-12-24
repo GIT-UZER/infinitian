@@ -1,7 +1,7 @@
 // The 3D view of Island Hopper's map editor: the real map, drawn with the game's own shapes. hopper-edit.js holds the design and the rules; this file
 // draws it, moves the camera and says what is under the mouse. Everything here is in the design's own coordinates. It only draws when something changes.
-import * as C from './hopper-core.js?v=11';
-import { LOOK } from './hopper-art.js?v=11';
+import * as C from './hopper-core.js?v=12';
+import { LOOK } from './hopper-art.js?v=12';
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), SMALL = new Set(['grass', 'flowers', 'lavender', 'mushroom', 'pebbles', 'bones', 'stump', 'leaves', 'fern', 'shell', 'reeds', 'bush', 'shard']), MOVES = 40, HILL = [.35, 1, 1.9, 2.8], CELL = 20;
 
 export function makeView(THREE, art, canvas, lite, ed) {
