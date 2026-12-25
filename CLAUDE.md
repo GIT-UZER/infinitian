@@ -19,6 +19,7 @@ Use this map to go straight to the right file. Grep for a name, then read only t
 | Home page | `index.html` | `ocean.js` (scrolling ocean) |
 | Infinitian / Daily Dive | `infinitian.html` (code is inline) | `golf.js` (Deep Golf), `spree.js` (Fishing Spree and duels) |
 | Hopper (was "Island Hopper") | `hopper.html` | `hopper*.js`, below |
+| Snowdown (skiing) | `snowdown.html` | `snowdown*.js`, below |
 | Hopper map editor | `hopper-edit.html` | `hopper-edit.js` (rules, saving), `hopper-edit3.js` (3D view), `club.js` (accounts) |
 | Geo Dive | `geo.html` | `geo3d.js`, `geo-config.js` (Google Maps key) |
 | Draw the Plot, Infinite Wordle, Erk-Phone, Arch Strike | `plot.html`, `wordle.html`, `erk-phone.html`, `arch-strike.html` | mostly inline |
@@ -39,12 +40,18 @@ Find a part by grepping for its name: `const DATA=` (questions and answers) → 
 - `hopper-art.js` props, ground, sky · `hopper-build.js` wonders (loops, castles) · `hopper-cars.js` cars and paint · `hopper-look.js` light, water, effects
 - `hopper-party.js` parties and 3D lobby · `hopper-live.js` live players and chat · `hopper-shop.js` garage and coins · `hopper-controls.js` control settings
 
+### Snowdown
+
+- `snowdown-core.js`: seeded mountains, ski physics, sabotage effects, ghosts. No graphics; shared by the page, the server and the tool. Changing how a mountain is built or skis means raising `BOARD`, which empties the day's leaderboard.
+- `snowdown.js`: the game loop, menus, replays, leaderboard · `snowdown-party.js`: parties, fighting, sabotages, chat
+- `snowdown-art.js` skiers and the piste · `snowdown-world.js` ridges, forest, chairlift, village, sky (out of the skis' reach) · `snowdown-snow.js` fluffy snow, deep tracks, powder · `snowdown-gear.js` outfits and coins
+
 ### worker.js
 
 Routes are in `export default { fetch }` near the top.
 
 - Judge: `check`, `ask`, `PROVIDERS`, `AnswerBook` (verdicts, approved answers), `Budget`, `JudgeHub` (helper PCs)
-- Scores: `daily` + `DailyBoard`; `hopper` + `HopperBoard`; `club` + `Club` (editor accounts and maps)
+- Scores: `daily` + `DailyBoard`; `hopper` + `HopperBoard` (`ski` uses it too); `club` + `Club` (editor accounts and maps)
 - Multiplayer: `PartyRoom`, `LobbyIndex` (room list, who's online), `DuelRoom`, `ArchRoom`, `LiveRoom` (Hopper daily)
 
 Settings and Durable Object bindings are in `wrangler.toml`. A new Durable Object class needs a binding and a new migration tag there.
@@ -54,6 +61,7 @@ Settings and Durable Object bindings are in `wrangler.toml`. A new Durable Objec
 - Questions: `add.mjs` (every mode now), `daily.mjs` (dated daily batch). Both edit `DATA` in `infinitian.html` and `CATEGORIES` in `worker.js`, which must stay in step.
 - Answer lists: `build.mjs` rewrites `big/`, then run `brain.mjs`, then `check.mjs`.
 - `answers.mjs`: run daily by GitHub Actions, which commits `answers.json` to `main`. Pull before pushing.
+- Snowdown mountains: `snowdown-seeds.mjs` (a bot skis every one).
 - Hopper maps: `hopper-six.mjs` (v6, current), `hopper-seeds.mjs` (v5), `hopper-days.mjs` (v4), `hopper-clips.mjs` (clipping check).
 
 ## Run and test
@@ -69,7 +77,7 @@ node tools/check-names.mjs   # name filter
 ## Rules that are easy to break
 
 - **Cache versions:** scripts load as `file.js?v=N`. After changing one, raise its `N` everywhere it's loaded (`grep -n "file.js?v=" *.html *.js`). Two different versions of `hopper-core.js` on a page load it twice.
-- **Publishing:** pushing `main` puts the site live, and forks copy it hourly. The worker is separate: `npx --no-install wrangler deploy`. Changes to `worker.js`, `hopper-core.js`, `names.js`, `chat.js` or `blocked.js` need a worker deploy too. Ask before publishing either.
+- **Publishing:** pushing `main` puts the site live, and forks copy it hourly. The worker is separate: `npx --no-install wrangler deploy`. Changes to `worker.js`, `hopper-core.js`, `snowdown-core.js`, `names.js`, `chat.js` or `blocked.js` need a worker deploy too. Ask before publishing either.
 - **Old Hopper maps must not change:** leaderboards belong to exact maps. Raising `BOARD` or `MAPS` empties today's leaderboard, so do it at midnight New York time.
 - **Fair times:** cars differ in looks only.
 - **Free Cloudflare limits:** 1,000 KV writes and 5 million Durable Object rows read a day. No full-table scans or `COUNT(*)` per request.

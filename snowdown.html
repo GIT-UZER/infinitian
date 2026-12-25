@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4125872061932966" crossorigin="anonymous"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Snowdown — Infinitian</title>
+<meta name="description" content="A new ski mountain every day, the same one for everybody. Carve down it for the daily leaderboard, or race your friends and punch, throw and sabotage them on the way.">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Karla:wght@400;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+*{font-variant-ligatures:none!important}
+:root{--line:#4fd6b8;--gold:#ffc857;--text:#eafff8}
+html,body{margin:0;height:100%;background:#9cc4ee;overflow:hidden}
+/* menu (same as the other games) */
+#burger{position:fixed;top:8px;left:8px;z-index:20;width:42px;height:42px;padding:0;font:700 1.4rem/1 'Pixelify Sans',monospace;border:3px solid var(--gold);background:var(--gold);color:#2a1a00;cursor:pointer;box-shadow:0 5px 0 #8a6414}
+#scrim{position:fixed;inset:0;z-index:21;background:#0009;display:none}
+#side{position:fixed;top:0;left:0;bottom:0;z-index:22;width:240px;background:#0b2a30;border-right:3px solid var(--line);padding:14px;transform:translateX(-105%);transition:transform .2s steps(4);display:flex;flex-direction:column;gap:6px;font-family:'Pixelify Sans',monospace;letter-spacing:1.5px;color:var(--text)}
+body.menu #side{transform:none}#side{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}#side>*{flex:none}body.menu #scrim{display:block}
+#side h3{margin:0 0 8px;display:flex;align-items:center;gap:8px;color:var(--gold)}
+#side a{color:var(--text);text-decoration:none;padding:8px;border:2px solid transparent}
+#side a:hover,#side a[aria-current]{border-color:var(--line);background:#4fd6b822}
+#side #close{align-self:flex-end;width:36px;height:36px;padding:0;background:none;border:0;box-shadow:none;color:var(--text);font-size:1.6rem;cursor:pointer}
+.blankbtn{margin-top:auto;font:inherit;font-size:.85rem;padding:8px;background:none;color:#9fcfc4;border:2px solid #4fd6b855;box-shadow:none;cursor:pointer}
+.octo{width:calc(14px*var(--s,4));height:calc(14px*var(--s,4));image-rendering:pixelated}
+
+body #pcount,body #pinv{font-family:'Pixelify Sans',monospace}body.driving #pcount{top:58px;left:8px}body.driving :is(#pinv,#pcount),body:has(#game:is([data-s=shop],[data-s=party])) #pcount{display:none!important}
+#game{--navy:#17122b;--ice:#c4e4ff;--red:#e5383b;--sun:#ffc93c;--quiet:#55608a;position:fixed;inset:0;overflow:hidden;outline:0;font:500 16px/1.4 Karla,sans-serif;color:var(--navy);user-select:none;-webkit-user-select:none;touch-action:none}
+#game canvas.gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+#game button{font:700 1.05rem/1.2 'Pixelify Sans',monospace;color:var(--navy);background:#fff;border:0;border-radius:0;padding:10px 14px;min-height:42px;cursor:pointer;box-shadow:3px 3px 0 var(--navy);touch-action:manipulation}
+#game button:hover{background:var(--ice)}#game button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--navy)}#game :focus-visible{outline:3px solid var(--sun);outline-offset:2px}#game button:disabled{opacity:.5;cursor:default}
+#game button.go{background:var(--sun);font-size:1.5rem;padding:13px 18px}#game button.go:hover{background:#ffdb7a}
+#game button.txt{background:none;box-shadow:none;color:inherit;text-decoration:underline;font-size:.95rem;padding:4px 8px;min-height:34px}
+#game button[aria-pressed=true]{background:var(--navy);color:#fff}
+#game input[type=text],#game input:not([type]){font:700 1.05rem Karla,sans-serif;color:var(--navy);background:#fff;border:0;border-bottom:4px solid var(--navy);border-radius:0;padding:9px 10px;min-width:0;width:100%;box-sizing:border-box;user-select:text;-webkit-user-select:text}
+#game h1,#game h2{font-family:'Pixelify Sans',monospace;margin:0;line-height:1}
+.num{font-variant-numeric:tabular-nums;font-weight:800}
+.panel{position:absolute;z-index:2;left:0;top:0;bottom:0;width:min(390px,100%);box-sizing:border-box;background:#f2f8ffee;border-right:6px solid var(--navy);padding:62px 24px 20px;overflow:auto;display:none;flex-direction:column;gap:14px;overscroll-behavior:contain;touch-action:pan-y}
+#game[data-s=menu] #smenu,#game[data-s=party] #sparty,#game[data-s=shop] #sshop{display:flex}
+.panel h1{font-size:3.1rem;letter-spacing:-.02em}.panel h2{font-size:1.5rem}.panel p{margin:0}.panel small,.quiet{color:var(--quiet)}
+.mt{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;padding:12px 0 0;border-top:4px solid var(--navy)}.mt b{font:700 1.55rem/1.1 'Pixelify Sans',monospace;flex:1 1 100%}.mt i{font-style:normal;font-weight:700;padding:0 8px;background:var(--lv,#43b85c);color:#fff}
+.panel details,#send details{border-top:2px solid #c9d9ee;padding-top:10px}.panel summary,#send summary{font:700 1.1rem 'Pixelify Sans',monospace;cursor:pointer;min-height:30px;text-align:left}.panel details[open]>*+*,#send details[open]>*+*{margin-top:10px}
+#smenu{bottom:auto;top:62px;left:18px;width:330px;max-height:calc(100dvh - 80px);border:0;box-shadow:6px 6px 0 var(--navy);padding:22px;gap:14px}#smenu .mt{border:0;padding:0}#smenu .mt b{font-size:1.3rem}
+.row{display:flex;gap:10px}.row>*{flex:1;min-width:0}.row>.fit{flex:none}
+.seg{display:flex;gap:0;box-shadow:3px 3px 0 var(--navy)}#game .seg button{flex:1;box-shadow:none;border-right:3px solid var(--navy);padding:8px 6px}#game .seg button:last-child{border:0}#game .seg button:active{transform:none}
+.board{list-style:none;margin:0;padding:0;background:#fff;min-height:44px;max-height:260px;overflow:auto;flex:0 1 auto}.board li{display:flex;align-items:center;gap:8px;padding:5px 10px;border-bottom:2px solid #dfe9f6}.board li.me{background:#fff1c9}.board em{font-style:normal;font-weight:800;min-width:1.7em}.board span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#game .board button{min-height:30px;padding:3px 8px;font-size:.82rem;box-shadow:none;background:#e3efff}#game .board button[aria-pressed=true]{background:var(--navy)}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;align-items:center;font-size:.95rem}.keys kbd,#shint kbd,.mv kbd{font:700 .85rem Karla,sans-serif;background:var(--navy);color:#fff;padding:2px 7px;margin-right:3px}
+.coin:before{content:"";display:inline-block;width:.8em;height:.8em;margin-right:.35em;vertical-align:-.08em;background:var(--sun);border:.14em solid #a86b00;border-radius:50%;box-sizing:border-box}
+#sbusy{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#17305c;color:#fff;text-align:center;padding:20px}#sbusy[hidden]{display:none}#sbusy b{font:700 2.2rem/1 'Pixelify Sans',monospace}#sbusy i{width:190px;height:12px;border:3px solid #fff;padding:2px;overflow:hidden}#sbusy i:before{content:"";display:block;height:100%;width:35%;background:var(--ice);animation:sload 1.2s steps(10) infinite alternate}@keyframes sload{to{transform:translateX(186%)}}
+/* skiing */
+#shud,#send,#srep,#stouch{display:none}#game[data-s=play] #shud,#game[data-s=end] #shud{display:block}#game[data-s=play].touch #stouch{display:block}
+#shud{position:absolute;inset:0;pointer-events:none;color:#fff;font-family:'Pixelify Sans',monospace;text-shadow:0 2px 0 #17122b,0 0 6px #17122b99}#shud button{pointer-events:auto;text-shadow:none}
+#stime{position:absolute;top:10px;left:50%;transform:translateX(-50%);font-size:clamp(1.8rem,5vw,2.7rem);font-weight:700;line-height:1;text-align:center;font-variant-numeric:tabular-nums}#sgap{display:block;font-size:1.05rem;min-height:1.2em}#sgap.up{color:#a6ffb0}#sgap.dn{color:#ffb3a8}
+#splace{position:absolute;left:18px;bottom:16px;font-size:4rem;font-weight:700;line-height:.9}#splace small{font-size:1.4rem}#splace[hidden]{display:none}
+#sspeed{position:absolute;right:46px;bottom:16px;text-align:right;line-height:1}#sspeed b{font-size:2.8rem}#sflow{width:140px;height:14px;background:#17122b;padding:3px;margin-top:8px}#sflow i{display:block;height:100%;width:0;background:#7ff0ff}#sflow.full i{background:var(--sun)}#sspeed small{font-size:.9rem}
+#sway{position:absolute;right:16px;top:70px;bottom:20px;width:8px;background:#17122b88}#sway i{position:absolute;left:50%;width:14px;height:14px;margin:-7px;background:var(--c,#fff);border:3px solid #17122b;box-sizing:border-box}#sway i.me{width:20px;height:20px;margin:-10px;z-index:1}
+#stoast{position:absolute;left:0;right:0;top:25%;text-align:center;font-size:clamp(1.4rem,4.5vw,2.2rem);font-weight:700;transition:opacity .25s;opacity:0}#stoast.on{opacity:1}#stoast[data-big="1"]{color:var(--sun);font-size:clamp(1.7rem,5.4vw,2.8rem)}#stoast[data-big="2"]{color:#ff9d2e;font-size:clamp(2rem,6.4vw,3.6rem)}#strick{position:absolute;left:0;right:0;top:19%;text-align:center;font-size:clamp(1.2rem,3.6vw,1.8rem);font-weight:700;color:var(--sun)}#sscore{margin-top:8px}#sspeed #sscore b{font-size:1.7rem;color:var(--sun)}#sscore[hidden]{display:none}#swarn{position:absolute;left:50%;top:15%;transform:translateX(-50%);padding:8px 18px;background:var(--red);color:#fff;font-size:clamp(1.3rem,4.4vw,2rem);font-weight:700;text-align:center;text-shadow:none;width:max-content;max-width:90vw}#swarn[hidden]{display:none}
+#scount{position:absolute;left:0;right:0;top:30%;text-align:center;font-size:7rem;font-weight:700;line-height:1}
+#sfeed{position:absolute;left:18px;top:62px;font-size:1rem;line-height:1.35}#sfeed p{margin:0}
+#sbar{position:absolute;left:58px;top:8px;display:flex;gap:8px}body.inparty #sbar{display:none}body.inparty #stime{top:58px}body.inparty #sfeed{top:62px}
+#smoves{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:8px}#smoves[hidden]{display:none}.mv{position:relative;width:92px;height:62px;box-sizing:border-box;background:#fff;color:var(--navy);text-shadow:none;padding:6px;text-align:center;font-size:.95rem;font-weight:700;line-height:1.1;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:space-between}.mv:after{content:"";position:absolute;inset:0;background:#17122bb8;transform-origin:top;transform:scaleY(var(--w,0))}.mv.hot{background:var(--sun)}.mv kbd{font-size:.75rem;padding:0 6px;margin:0}
+#swhite{position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(circle at 50% 60%,#ffffff99 6%,#f4f9ff 48%);opacity:0;transition:opacity .35s}#game.blind #swhite{opacity:.96}#game.dizzy canvas.gl{filter:hue-rotate(70deg) saturate(1.5)}#game.fast:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 58%,#ffffff55)}
+#shint{position:absolute;left:50%;top:auto;bottom:20px;transform:translateX(-50%);background:#f2f8ff;color:var(--navy);text-shadow:none;font:500 1rem/1.9 Karla,sans-serif;padding:10px 18px;text-align:center;width:max-content;max-width:calc(100vw - 40px);box-sizing:border-box}#shint[hidden]{display:none}
+/* the finish */
+#game[data-s=end] #send{display:flex}#send{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);width:min(400px,calc(100vw - 24px));max-height:calc(100dvh - 24px);box-sizing:border-box;overflow:auto;flex-direction:column;gap:12px;background:#f2f8ff;border-top:10px solid var(--ice);box-shadow:8px 8px 0 #17122b;padding:20px 22px;text-align:center;touch-action:pan-y}#send p{margin:0}#sbig{font:700 3.6rem/1 'Pixelify Sans',monospace;font-variant-numeric:tabular-nums}#game[data-s=end] :is(#sspeed,#sway,#stime,#sbar,#smoves,#splace){display:none}#send .board{max-height:190px;text-align:left}
+#sres{position:absolute;z-index:3;right:46px;top:62px;width:min(300px,calc(100vw - 80px));background:#f2f8ff;border-top:8px solid var(--ice);box-shadow:5px 5px 0 #17122b;padding:14px 16px;display:flex;flex-direction:column;gap:10px}#sres[hidden]{display:none}#sres h2{font-size:1.5rem}
+/* replays */
+#game[data-s=replay] #srep{display:flex}#srep{position:absolute;z-index:3;left:50%;bottom:16px;transform:translateX(-50%);width:min(620px,calc(100vw - 24px));box-sizing:border-box;background:#f2f8ff;box-shadow:5px 5px 0 #17122b;padding:10px 12px;align-items:center;gap:10px}#srep b{max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#srep input{flex:1;min-width:60px;accent-color:var(--navy)}
+/* parties */
+#swho{list-style:none;margin:0;padding:0}#swho li{display:flex;align-items:center;gap:9px;padding:5px 0;border-bottom:2px solid #d3e2f5;font-weight:700}#swho i{width:16px;height:16px;background:var(--c)}#swho small{margin-left:auto}
+#spicks{display:grid;grid-template-columns:1fr 1fr;gap:8px}#game #spicks button{text-align:left;padding:8px 10px;font-size:1rem;box-shadow:none;background:#fff}#spicks small{display:block;font:500 .82rem/1.25 Karla,sans-serif;color:var(--quiet)}#game #spicks [aria-pressed=true]{background:var(--sun);color:var(--navy)}#spicks [aria-pressed=true] small{color:var(--navy)}
+#schat{position:absolute;z-index:4;left:18px;bottom:104px;width:min(320px,calc(100vw - 36px));display:none;flex-direction:column;gap:6px}#game.haschat:is([data-s=play],[data-s=party]) #schat{display:flex}#game[data-s=party] #schat{left:auto;right:18px;bottom:18px}#sfeed2{display:flex;flex-direction:column;justify-content:flex-end;max-height:170px;overflow:hidden}#sfeed2 p{margin:3px 0 0;padding:3px 9px;background:#17122bcc;color:#fff;width:fit-content;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}#sfeed2 b{color:var(--sun)}
+#semo{display:flex;gap:4px;flex-wrap:wrap}#game #semo button{padding:4px 9px;min-height:38px;box-shadow:none}#game[data-s=play] #semo button.em{display:none}#schatf[hidden]{display:none}
+#sset{display:grid;grid-template-columns:1fr 1fr;gap:8px}#game #sset button{box-shadow:none;text-align:left;font-size:1rem;padding:9px 10px;display:flex;flex-direction:column;gap:2px}#sset small{font:700 .85rem Karla,sans-serif}#sset [aria-pressed=true] small{color:#fff}#scolors{display:grid;grid-template-columns:repeat(10,1fr);gap:5px}#game #scolors button{padding:0;min-height:32px;background:var(--c);box-shadow:none}#game #scolors [aria-pressed=true]{outline:4px solid var(--navy);outline-offset:-4px;box-shadow:inset 0 0 0 7px #fff}
+/* phones */
+#stouch button{position:absolute;pointer-events:auto;background:#ffffffc9;box-shadow:none;padding:0;touch-action:none}#stouch .st{bottom:18px;width:84px;height:96px;font-size:2rem}#tl{left:12px}#tr{left:104px}#tj{right:14px;bottom:18px;width:96px;height:96px}#tb{right:118px;bottom:18px;width:72px;height:56px}#tg{right:118px;bottom:80px;width:72px;height:42px}#tg[hidden]{display:none}
+#game.touch #smoves{left:auto;right:14px;bottom:126px;transform:none;display:grid;grid-template-columns:1fr 1fr;gap:6px}#game.touch #smoves[hidden]{display:none}#game.touch .mv{width:74px;height:52px;pointer-events:auto;font-size:.82rem}#game.touch .mv kbd{display:none}#game.touch .mv{justify-content:center}#game.touch #splace{bottom:122px;font-size:3rem}#game.touch #sspeed{right:auto;left:18px;bottom:auto;top:64px;text-align:left}#game.touch #sfeed{top:150px}#game.touch #schat{bottom:190px}#game.touch #sway{bottom:250px}.touch .kbo{display:none}
+@media(max-width:720px){#smenu{left:0;bottom:0;max-width:none;box-shadow:none}#game.touch #stime{top:62px}body.inparty #game.touch #stime{top:58px}#game.touch #sspeed{top:70px}#game.touch #sspeed small,#game.touch #sflow{display:none}#game.touch #swarn{top:19%}#smenu,#sparty,#sshop{top:auto;max-height:66dvh;width:100%;border-right:0;border-top:6px solid var(--navy);padding:16px 16px 18px;gap:11px}.panel h1{font-size:2.3rem}#game[data-s=party] #schat{bottom:67dvh;right:10px;width:220px}#sres{right:10px}.board{max-height:none;flex:none}}
+@media(prefers-reduced-motion:reduce){#sbusy i:before{animation:none}}
+</style>
+<script data-goatcounter="https://logdegret.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head><body>
+<button id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="side">&#9776;</button>
+<div id="scrim"></div>
+<nav id="side" aria-label="Games"><button type="button" id="close" aria-label="Close menu">&times;</button><h3><img id="menuocto" class="octo" alt="" style="--s:2">GAMES</h3>
+<a href="./">All games</a><a href="infinitian.html">Infinitian</a><a href="geo.html">Geo Dive</a><a href="wordle.html">Infinite Wordle</a><a href="erk-phone.html">Erk-Phone</a><a href="plot.html">Draw the Plot</a><a href="arch-strike.html">Arch Strike</a><a href="hopper.html">Hopper</a><a href="snowdown.html" aria-current="page">Snowdown</a><button type="button" id="blank" class="blankbtn">Open in about:blank</button></nav>
+<script src="lobby.js?v=12240"></script>
+<script>
+// ---------- Inky (menu picture and tab icon) ----------
+const HEAD=['....oooooo....','..oolloooooo..','.oollooooooooo','.oooooooooooo.','oowwooooowwooo','oowkooooowkooo','oowwooooowwooo','ooooommmooooo.','.oooooooooooo.','..oooooooooo..'];
+const ARMS=[['.oo.oo..oo.oo.','oo..oo..oo..oo','o...o....o...o','oo..oo..oo..oo'],['.oo.oo..oo.oo.','.oo.oo..oo.oo.','..o..o..o..o..','.oo.oo..oo.oo.']];
+const FACES={
+  idle:[[2,4,['ww','wk','ww']],[9,4,['ww','wk','ww']],[5,7,['mmm']]],
+  think:[[2,4,['wk','ww','ww']],[9,4,['wk','ww','ww']],[6,7,['mm']]],
+  happy:[[1,5,['.kk.','k..k']],[8,5,['.kk.','k..k']],[5,7,['m..m','.mm.']],[1,7,['cc']],[11,7,['cc']]],
+  wow:[[1,3,['www','wkw','www']],[9,3,['www','wkw','www']],[6,7,['mm','mm']]],
+  star:[[1,3,['.y.','yyy','.y.']],[9,3,['.y.','yyy','.y.']],[5,7,['m..m','.mm.']],[1,7,['cc']],[11,7,['cc']]],
+  sad:[[2,4,['ww','ww','wk']],[9,4,['ww','ww','wk']],[5,8,['.mm.','m..m']],[2,7,['t']]]
+};
+const OPAL={o:'#e5383b',l:'#ff8f8f',w:'#fff',k:'#17122b',m:'#6e0d1a',c:'#ff7b7b',t:'#7fd8ff',y:'#ffc857'};
+const faces={},faceOf=m=>faces[m]||(faces[m]=(()=>{const r=HEAD.map(x=>x.replace(/[^.l]/g,'o').split(''));
+  for(const [x,y,rows] of FACES[m]||FACES.idle)rows.forEach((row,j)=>[...row].forEach((c,i)=>{if(c!=='.')r[y+j][x+i]=c}));return r.map(a=>a.join(''))})());
+const octoURL={};
+function octoSrc(m,f){const key=m+f;if(octoURL[key])return octoURL[key];
+  const c=document.createElement('canvas');c.width=c.height=14;const g=c.getContext('2d');
+  const put=(rows,y)=>rows.forEach((row,j)=>[...row].forEach((ch,i)=>{if(OPAL[ch]){g.fillStyle=OPAL[ch];g.fillRect(i,y+j,1,1)}}));
+  put(faceOf(m),0);put(ARMS[f],10);return octoURL[key]=c.toDataURL()}
+{const $=id=>document.getElementById(id),B=document.body,bg=$('burger'),set=o=>{B.classList.toggle('menu',o);bg.setAttribute('aria-expanded',o)};
+bg.onclick=()=>{document.exitPointerLock?.();set(true)};$('scrim').onclick=$('close').onclick=()=>set(false);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&B.classList.contains('menu'))set(false)});
+const mi=$('menuocto');mi.src=octoSrc('happy',0);
+const l=document.createElement('link');l.rel='icon';l.href=octoSrc('happy',0);document.head.appendChild(l)}
+// snowdown.js fills these in; a party joined before the game has loaded waits in SQ.p
+window.SQ={};if(typeof Lobby!=='undefined')Lobby.setup({game:'ski',party:(s,a)=>SQ.party?SQ.party(s,a):SQ.p=s?[s,a]:null,home:()=>{SQ.p=null;SQ.home?.()},live:(n,d)=>SQ.live?.(n,d),heard:m=>SQ.heard?.(m),hue:()=>{try{return JSON.parse(localStorage.getItem('snow-look'))??undefined}catch{}},where:()=>'ski'});
+</script>
+<div id="game" tabindex="-1" data-s="load">
+<div id="swhite"></div>
+<div id="smenu" class="panel"><h1>Snowdown</h1>
+<div class="mt"><b id="smname"></b><i id="smlv"></i><span id="smbest"></span><span id="sminfo" hidden></span></div>
+<button id="splay" class="go" type="button">Ski it</button>
+<div class="row"><button id="sfriends" type="button">Race friends</button><button id="soutfit" type="button">Outfits</button></div>
+<details name="sm" id="sdaily"><summary>Fastest today</summary><ol class="board" id="sboard"></ol><input id="sname" maxlength="14" aria-label="Your nickname" placeholder="your nickname" autocomplete="off"><p><small id="sbnote">Everyone can see your nickname, so skip your real name.</small></p></details>
+<details name="sm"><summary>Other mountains</summary><div class="row"><button id="stoday" type="button">Today's</button><button id="srandom" type="button">Random</button></div><form id="sseedf" class="row"><input id="sseed" maxlength="40" aria-label="Mountain seed" placeholder="or type any word" autocomplete="off"><button class="fit" type="submit">Go</button></form></details></div>
+<div id="sshop" class="panel"><div class="row" style="align-items:center"><h2>Outfits</h2><span class="coin num fit" id="scoins" style="font-size:1.3rem"></span></div><p class="quiet">Looks only. You earn coins by finishing runs, going through gates and landing tricks.</p><div id="scolors" role="group" aria-label="Colour"></div><div class="seg" id="stabs"><button type="button" data-k="hat">Hats</button><button type="button" data-k="ski">Skis</button><button type="button" data-k="scarf">Scarves</button></div><div id="sset"></div><p id="sshopn" role="status"></p><button id="sshopx" class="go" type="button">Done</button></div>
+<div id="sparty" class="panel"><div class="row" style="align-items:center"><h1 id="spcode"></h1><button id="spcopy" class="fit" type="button">Copy link</button></div><p id="spkind"></p>
+<ul id="swho"></ul><div class="mt"><b id="spname"></b><i id="splv"></i><span id="spinfo"></span></div>
+<details id="sphost"><summary>Change mountain</summary><div class="row"><button id="spday" type="button">Today's</button><button id="sprnd" type="button">Random</button></div><form id="spseedf" class="row"><input id="spseed" maxlength="40" aria-label="Mountain seed" placeholder="or type any word" autocomplete="off"><button class="fit" type="submit">Go</button></form></details>
+<p id="spmsg" role="status"></p><button id="spgo" class="go" type="button">Start the race</button><p id="spwait"></p>
+<h2>Pick two sabotages</h2><div id="spicks"></div><p class="quiet" id="spickn"></p>
+<div class="row"><button id="spout" type="button">Outfits</button><button id="spleave" type="button">Leave</button></div></div>
+<div id="shud"><div id="sbar"><button id="squit" type="button">Menu</button><button id="sagain" type="button">Restart</button></div><div id="stime"><span id="sclock">0:00.00</span><span id="sgap"></span></div><div id="sfeed" role="log"></div><div id="scount" role="status"></div><div id="shint" class="kbo" hidden></div><div id="swarn" role="alert" hidden></div><div id="stoast"></div><div id="strick"></div><div id="splace" hidden></div><div id="smoves" hidden></div><div id="sspeed"><b id="skm">0</b> <small>km/h</small><div id="sflow" title="Flow: clean carving makes you faster"><i></i></div><small>flow</small><div id="sscore" hidden><b>0</b> <small>tricks</small></div></div><div id="sway"></div></div>
+<div id="stouch"><button id="tl" class="st" type="button" aria-label="Left">&#9664;</button><button id="tr" class="st" type="button" aria-label="Right">&#9654;</button><button id="tb" type="button">Brake</button><button id="tj" type="button">Jump</button><button id="tg" type="button" hidden>Grab</button></div>
+<div id="sres" hidden></div>
+<div id="schat"><div id="sfeed2" role="log" aria-label="Chat"></div><form id="schatf" class="row" hidden><input id="schati" aria-label="Message" placeholder="say something" autocomplete="off"></form><div id="semo"></div></div>
+<div id="send"><h1 id="sehead"></h1><div id="sbig"></div><p id="sesub"></p><p id="setrick" hidden></p><p id="serank" role="status"></p><p id="sepay"></p><button id="seagain" class="go" type="button">Again<span class="kbo"> (R)</span></button><details id="sebox"><summary>Fastest today</summary><ol class="board" id="seboard"></ol></details><div class="row"><button id="sereplay" type="button">Replay</button><button id="seshare" type="button">Share</button><button id="semenu" type="button">Menu</button></div></div>
+<div id="srep"><button id="srp" type="button">Pause</button><b id="srname"></b><input id="srbar" type="range" min="0" value="0" aria-label="Where in the run"><button id="srv" type="button">1×</button><button id="srx" type="button">Done</button></div>
+<div id="sbusy"><b>Snowdown</b><i></i><span id="sbusyt">Loading the 3D parts…</span></div>
+</div>
+<script>
+// Open this page inside an about:blank tab (the address bar shows about:blank).
+(()=>{const b=document.getElementById('blank');if(!b)return;
+if(window.top!==window){b.remove();return}
+b.onclick=()=>{const w=window.open('about:blank','_blank');
+  if(!w){b.textContent='Pop-up blocked: allow pop-ups and try again';return}
+  const d=w.document;d.title=document.title;
+  const ic=document.querySelector('link[rel=icon]');if(ic){const l=d.createElement('link');l.rel='icon';l.href=ic.href;d.head.appendChild(l)}
+  d.body.style.cssText='margin:0;background:#06171c';
+  const f=d.createElement('iframe');f.src=location.href.split('#')[0];f.allow='clipboard-write; fullscreen';
+  f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0';d.body.appendChild(f)}})();
+</script>
+<script type="module" src="snowdown.js?v=4"></script>
+</body></html>

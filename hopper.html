@@ -172,8 +172,8 @@ addEventListener('DOMContentLoaded',()=>setTimeout(()=>{t.forEach(clearTimeout);
 <button id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="side">&#9776;</button>
 <div id="scrim"></div>
 <nav id="side" aria-label="Games"><button type="button" id="close" aria-label="Close menu">&times;</button><h3><img id="menuocto" class="octo" alt="" style="--s:2">GAMES</h3>
-<a href="./">All games</a><a href="infinitian.html">Infinitian</a><a href="geo.html">Geo Dive</a><a href="wordle.html">Infinite Wordle</a><a href="erk-phone.html">Erk-Phone</a><a href="plot.html">Draw the Plot</a><a href="arch-strike.html">Arch Strike</a><a href="hopper.html" aria-current="page">Hopper</a><button type="button" id="blank" class="blankbtn">Open in about:blank</button></nav>
-<script src="lobby.js?v=12190"></script>
+<a href="./">All games</a><a href="infinitian.html">Infinitian</a><a href="geo.html">Geo Dive</a><a href="wordle.html">Infinite Wordle</a><a href="erk-phone.html">Erk-Phone</a><a href="plot.html">Draw the Plot</a><a href="arch-strike.html">Arch Strike</a><a href="hopper.html" aria-current="page">Hopper</a><a href="snowdown.html">Snowdown</a><button type="button" id="blank" class="blankbtn">Open in about:blank</button></nav>
+<script src="lobby.js?v=12240"></script>
 <script>
 // ---------- Inky (menu picture and tab icon) ----------
 const HEAD=['....oooooo....','..oolloooooo..','.oollooooooooo','.oooooooooooo.','oowwooooowwooo','oowkooooowkooo','oowwooooowwooo','ooooommmooooo.','.oooooooooooo.','..oooooooooo..'];
@@ -205,7 +205,7 @@ window.HQ={};{const cfg={game:'hopper',party:(s,a)=>HQ.party?HQ.party(s,a):HQ.p=
 if(typeof Lobby!=='undefined')Lobby.setup(cfg);else{let n=0,busy=0,timer=0,asked=0;let line=null;const say=t=>{if(!line){line=document.createElement('p');line.setAttribute('role','status');line.style.cssText='margin:8px 0 0;text-align:center;font-weight:600';document.querySelector('#hmenu .hfoot').append(line)}line.textContent=t;line.hidden=!t},off=window.Lobby={active:false,ping(){},at(){},open(){asked=Date.now();say('Loading parties…');again()}};
 const end=()=>{busy=0;const late=Date.now()-asked<2e4&&document.getElementById('game').dataset.s==='menu';if(Lobby!==off){line?.remove();removeEventListener('online',again);Lobby.setup(cfg);if(late&&!Lobby.active)Lobby.open();return}
 if(asked)say(late?"Parties haven't loaded yet. Still trying…":"Parties didn't load. Check your connection.");timer=setTimeout(again,late?3e3:[1e3,3e3,8e3][n-1]||3e4)};
-const again=()=>{if(busy)return;busy=1;clearTimeout(timer);const s=document.createElement('script');s.src='lobby.js?v=12190&r='+Date.now()+'-'+ ++n;s.onload=s.onerror=()=>{s.remove();end()};document.head.append(s)};
+const again=()=>{if(busy)return;busy=1;clearTimeout(timer);const s=document.createElement('script');s.src='lobby.js?v=12240&r='+Date.now()+'-'+ ++n;s.onload=s.onerror=()=>{s.remove();end()};document.head.append(s)};
 addEventListener('online',again);timer=setTimeout(again,300)}}
 
 </script>

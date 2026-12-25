@@ -3,14 +3,14 @@
 //   play({seed, round, rounds, left, submit}) - show one round; call submit(points, label, [lat,lon], question) once
 //   stop(players, you)                        - the round is over: freeze it
 //   home()                                    - back to the normal game
-// Hopper has parties instead of rounds: the host opens and stops maps. It passes party(state, actions), which draws everything itself
+// Hopper and Snowdown have parties instead of rounds: the host opens and stops maps. It passes party(state, actions), which draws everything itself
 // (null: the party is over for you), and heard(message) for emotes and chat.
 // Infinitian's lobby game is Fishing Spree: it passes turn(state, actions), and modes lists older games it can still join by link.
 // the in-browser AI judge is gone (it froze slower computers): free the ~2 GB model it saved in this browser
 try { caches.keys().then(ks => ks.filter(k => k.startsWith('webllm')).forEach(k => caches.delete(k))).catch(() => {}) } catch {}
 const Lobby = (() => {
   const API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://localhost:8787' : 'https://deepcut-answers.logankao99.workers.dev';
-  const GAMES = { dive: ['Infinitian', 'infinitian.html', '7 questions, rarest answers win'], spree: ['Fishing Spree', 'infinitian.html', 'take turns naming answers with no repeats. Too slow and the hook gets you'], golf: ['Deep Golf', 'infinitian.html', '6 holes, the same course for everyone, most Stableford points win'], geo: ['Geo Dive', 'geo.html', '5 places, closest pins win'], wordle: ['Infinite Wordle', 'wordle.html', '3 words, fewest guesses win'], phone: ['Erk-Phone', 'erk-phone.html', 'pass tunes around and copy them from memory'], plot: ['Draw the Plot', 'plot.html', '5 topics, finish each line, closest lines win'], hopper: ['Hopper', 'hopper.html', 'Drive any map together. The host picks the maps, for free driving or a race'], arch: ['Arch Strike', 'arch-strike.html', 'a tank duel: fly your missile through the rock arches'] };
+  const GAMES = { dive: ['Infinitian', 'infinitian.html', '7 questions, rarest answers win'], spree: ['Fishing Spree', 'infinitian.html', 'take turns naming answers with no repeats. Too slow and the hook gets you'], golf: ['Deep Golf', 'infinitian.html', '6 holes, the same course for everyone, most Stableford points win'], geo: ['Geo Dive', 'geo.html', '5 places, closest pins win'], wordle: ['Infinite Wordle', 'wordle.html', '3 words, fewest guesses win'], phone: ['Erk-Phone', 'erk-phone.html', 'pass tunes around and copy them from memory'], plot: ['Draw the Plot', 'plot.html', '5 topics, finish each line, closest lines win'], hopper: ['Hopper', 'hopper.html', 'Drive any map together. The host picks the maps, for free driving or a race'], ski: ['Snowdown', 'snowdown.html', 'Race down a mountain. Punch, throw and sabotage the others on the way'], arch: ['Arch Strike', 'arch-strike.html', 'a tank duel: fly your missile through the rock arches'] };
   const MEDAL = ['🥇', '🥈', '🥉'];
   let cfg, ws, st = null, code = '', leaving = false, tries = 0, note = '', poll, shown = '', ends = 0, autoEnds = 0, lastPhase = '', wantPub = true, solo = false, tipNo = null, want = null;   // want: the game a page with several asked for (Infinitian: spree or golf)   // solo: off playing a run while the party fills up
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -25,8 +25,8 @@ const Lobby = (() => {
   const face = (m, line) => typeof buddy === 'function' ? buddy(m, line, 5) : `<p>${line}</p>`;
 
   // ---- each game's lobby has its own colour, icon, background and words, so nobody wonders which one they're in ----
-  const ICON = {dive: '...ggg..../..gwggg.../..ggggg.../...ggg..../....g...../.g..g..g../.gg.g.gg../..ggggg.../....g...../..........', spree: '.....gg.../....g..g../.....gg.../.....gg.../.....gg.../.g...gg.../.gg..gg.../.ggggg..../..ggg...../..........', golf: '..wgggg.../..wggggg../..wgggg.../..wgg...../..w......./..w......./..w...ww../..w...ww../gggggggggg/.gggggggg.', geo: '...gggg.../..gwwggg../.gwwwgggg./.gwwggwwg./.ggggwwwg./.gwggwwgg./.gwwgggg../..gwggg.../...gg...../..........', wordle: 'gggg.wwww./gggg.wwww./gggg.wwww./gggg.wwww./........../wwww.gggg./wwww.gggg./wwww.gggg./wwww.gggg./..........', plot: 'w........./w.......gg/w......g../w.gg..g.../wg..g.g.../w....g..../w........./w........./wwwwwwwwww/..........', phone: '.gggggggg./gg.gggg.gg/gg......gg/...gggg.../..gwwwwg../.gwwggwwg./.gwwggwwg./.ggwwwwgg./.gggggggg./..........', hopper: '........../..gggggg../..gwwgwg../..gwwgwg../.ggggggggg/gggggggggg/gggggggggg/.www..www./.www..www./..........', arch: '....gg..../...gwwg.../...gwwg.../...gggg.../...gggg.../..gggggg../.gg.gg.gg./.g..gg..g./....ww..../.....w....'};
-  const HUE = { dive: '#4fc3f0', spree: '#ff9a4d', golf: '#7ee04a', geo: '#ffd84d', wordle: '#b9a4ff', plot: '#ff9ebd', phone: '#ffb27a', arch: '#ff7b6b', hopper: '#7fe3d2' };
+  const ICON = {ski: '..........' + '/....gg..../...gwwg.../...gggg.../....gg..g./.w..gggg../..ww.gg.../....wwgg../......wwg./........ww', dive: '...ggg..../..gwggg.../..ggggg.../...ggg..../....g...../.g..g..g../.gg.g.gg../..ggggg.../....g...../..........', spree: '.....gg.../....g..g../.....gg.../.....gg.../.....gg.../.g...gg.../.gg..gg.../.ggggg..../..ggg...../..........', golf: '..wgggg.../..wggggg../..wgggg.../..wgg...../..w......./..w......./..w...ww../..w...ww../gggggggggg/.gggggggg.', geo: '...gggg.../..gwwggg../.gwwwgggg./.gwwggwwg./.ggggwwwg./.gwggwwgg./.gwwgggg../..gwggg.../...gg...../..........', wordle: 'gggg.wwww./gggg.wwww./gggg.wwww./gggg.wwww./........../wwww.gggg./wwww.gggg./wwww.gggg./wwww.gggg./..........', plot: 'w........./w.......gg/w......g../w.gg..g.../wg..g.g.../w....g..../w........./w........./wwwwwwwwww/..........', phone: '.gggggggg./gg.gggg.gg/gg......gg/...gggg.../..gwwwwg../.gwwggwwg./.gwwggwwg./.ggwwwwgg./.gggggggg./..........', hopper: '........../..gggggg../..gwwgwg../..gwwgwg../.ggggggggg/gggggggggg/gggggggggg/.www..www./.www..www./..........', arch: '....gg..../...gwwg.../...gwwg.../...gggg.../...gggg.../..gggggg../.gg.gg.gg./.g..gg..g./....ww..../.....w....'};
+  const HUE = { ski: '#c4e4ff', dive: '#4fc3f0', spree: '#ff9a4d', golf: '#7ee04a', geo: '#ffd84d', wordle: '#b9a4ff', plot: '#ff9ebd', phone: '#ffb27a', arch: '#ff7b6b', hopper: '#7fe3d2' };
   // [the menu's greeting, waiting alone in a public lobby, once others are here]
   const TALK = {
     dive: ['Who wants to dive together?', 'Anyone can join. Waiting for divers…', 'The crew is ready to dive!'],
@@ -35,6 +35,7 @@ const Lobby = (() => {
     wordle: ['Who wants to race for the word?', 'Anyone can join. Waiting for word nerds…', 'Letters ready!'],
     plot: ['Who wants to draw with me?', 'Anyone can join. Waiting for artists…', 'Pencils up, artists!'],
     hopper: ['Who wants to drive together?', '', ''],
+    ski: ['Who wants to race down?', '', ''],
     phone: ['Who wants to pass a tune along?', 'Anyone can join. Waiting for musicians…', 'The band is ready!'],
   };
   const icon = (g, px = 22) => `<svg viewBox="0 0 10 10" width="${px}" height="${px}" shape-rendering="crispEdges" aria-hidden="true">${(ICON[g] || '').split('/').map((r, y) => [...r].map((c, x) => c === '.' ? '' : `<path d="M${x} ${y}h1v1h-1z" fill="${c === 'w' ? '#fff' : HUE[g]}"/>`).join('')).join('')}</svg>`;
@@ -98,6 +99,8 @@ body:has(#golf) #pcount{top:54px;left:8px}
 [data-g=phone]{--g:#ffb27a}
 [data-g=arch]{--g:#ff7b6b}
 [data-g=hopper]{--g:#7fe3d2}
+[data-g=ski]{--g:#c4e4ff}
+#party.full[data-g=ski]{background:linear-gradient(#17305c88,#17305c22)}
 #party.full[data-g=golf]{background:repeating-linear-gradient(90deg,#174a2c 0 60px,#1c5633 60px 120px)}
 #party.full[data-g=geo]{background:linear-gradient(#7fd8ff1f 2px,transparent 2px) 0 0/56px 56px,linear-gradient(90deg,#7fd8ff1f 2px,transparent 2px) 0 0/56px 56px,linear-gradient(#0d3a5e,#071a2e)}
 #party.full[data-g=wordle]{background:conic-gradient(#33245c 25%,#2a1d4d 0 50%,#33245c 0 75%,#2a1d4d 0) 0 0/88px 88px}
@@ -130,7 +133,7 @@ body #pinv{background:#17122b;border:0;border-top:8px solid var(--g,#7ee04a);box
   box.id = 'party'; strip.id = 'pstrip'; document.body.append(box, strip, count);
   const $$ = id => box.querySelector('#' + id);
   const mode = m => { box.dataset.g = strip.dataset.g = cfg.game; box.className = m + (m === 'full' && sea() ? ' sea' : ''); document.body.classList.toggle('inparty', solo || !!st && st.phase !== 'lobby' && st.phase !== 'over') };
-  const sea = () => cfg.game === 'spree', word = g => g === 'spree' || g === 'hopper' ? 'party' : 'lobby', W = () => word(cfg.game).toUpperCase(), many = g => word(g) === 'party' ? 'parties' : 'lobbies';
+  const sea = () => cfg.game === 'spree', word = g => g === 'spree' || g === 'hopper' || g === 'ski' ? 'party' : 'lobby', W = () => word(cfg.game).toUpperCase(), many = g => word(g) === 'party' ? 'parties' : 'lobbies';
   const has = g => g === cfg.game || (cfg.modes || []).includes(g);
   const secs = t => Math.max(0, Math.ceil((t - Date.now()) / 1000));
   setInterval(() => { const a = document.querySelectorAll('[data-left]'); a.forEach(e => e.textContent = secs(e.dataset.left === 'auto' ? autoEnds : ends)) }, 250);
@@ -210,7 +213,7 @@ body #pinv{background:#17122b;border:0;border-top:8px solid var(--g,#7ee04a);box
       if (m.t === 'no') { leaving = true; if (m.why === 'taken') return make(wantPub); return back({ full: `That ${word(cfg.game)} is full.`, none: `That ${word(cfg.game)} has closed.`, old: 'That one is on an older version of the game.' }[m.why] || 'Could not join.') }
       if (m.t === 'dup') { cfg.dup && cfg.dup(); return }
       if (m.t === 'at') { cfg.live && cfg.live(m.n, m.d); return }
-      if (m.t === 'em' || m.t === 'c' || m.t === 'say') { cfg.heard && cfg.heard(m); return }
+      if (m.t === 'em' || m.t === 'c' || m.t === 'say' || m.t === 'sab' || m.t === 'hit') { cfg.heard && cfg.heard(m); return }
       if (m.t !== 'state') return;
       if (m.game !== cfg.game && has(m.game)) cfg.game = m.game;
       if (m.game !== cfg.game) { leaving = true; w.close(); location.href = url(code, m.game); return }
@@ -251,7 +254,7 @@ body #pinv{background:#17122b;border:0;border-top:8px solid var(--g,#7ee04a);box
   const offered = new Set((() => { try { return JSON.parse(sessionStorage.getItem('dc-offered')) || [] } catch { return [] } })());
   let lastPing = 0;
   // which games each page in the side menu holds, as the server names them
-  const PAGE = { 'infinitian.html': ['dive', 'spree', 'golf'], 'geo.html': ['geo'], 'wordle.html': ['wordle'], 'erk-phone.html': ['phone'], 'plot.html': ['plot'], 'arch-strike.html': ['arch'], 'hopper.html': ['hopper'] };
+  const PAGE = { 'infinitian.html': ['dive', 'spree', 'golf'], 'geo.html': ['geo'], 'wordle.html': ['wordle'], 'erk-phone.html': ['phone'], 'plot.html': ['plot'], 'arch-strike.html': ['arch'], 'hopper.html': ['hopper'], 'snowdown.html': ['ski'] };
   // the numbers: this game and everyone beside the menu button, and every game's own count in the menu
   function counts(j, g) {
     const all = j.all | 0, by = j.by || {}, here = by[g] | 0;
@@ -282,7 +285,7 @@ body #pinv{background:#17122b;border:0;border-top:8px solid var(--g,#7ee04a);box
     offered.add(p.code); try { sessionStorage.setItem('dc-offered', JSON.stringify([...offered].slice(-50))) } catch {}
     const t = document.createElement('div'); t.id = 'pinv'; t.setAttribute('role', 'status');
     t.dataset.g = p.game;
-    t.innerHTML = `<p>${icon(p.game, 28)} <b>${esc(p.host || 'Diver')}</b> just started a public ${p.game === 'spree' ? 'Fishing Spree party' : p.game === 'hopper' ? 'Hopper party' : p.game === 'arch' ? 'Arch Strike match' : esc(GAMES[p.game][0]) + ' lobby'} (${p.n | 0}/${p.max | 0}). Want to join?</p><div><button type="button">JOIN</button><button type="button">no thanks</button></div>`;
+    t.innerHTML = `<p>${icon(p.game, 28)} <b>${esc(p.host || 'Diver')}</b> just started a public ${p.game === 'spree' ? 'Fishing Spree party' : p.game === 'hopper' ? 'Hopper party' : p.game === 'ski' ? 'Snowdown party' : p.game === 'arch' ? 'Arch Strike match' : esc(GAMES[p.game][0]) + ' lobby'} (${p.n | 0}/${p.max | 0}). Want to join?</p><div><button type="button">JOIN</button><button type="button">no thanks</button></div>`;
     const [go, no] = t.querySelectorAll('button');
     // the party's own link: it opens the right game and asks for a nickname first if there isn't one yet
     go.onclick = () => { invOff(); location.href = url(p.code, p.game) };
