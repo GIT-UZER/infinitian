@@ -178,7 +178,9 @@ const PAD={l:34,r:12,t:30,b:26};
 let cv,ctx,W,H,guess=[],topic=null,done=false,lastI=-1,anim=0,pulse=0;
 function size(){const r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);ctx.setTransform(d,0,0,d,0,0);W=r.width;H=r.height}
 const X=i=>PAD.l+(W-PAD.l-PAD.r)*i/(topic.n-1),Y=v=>PAD.t+(H-PAD.t-PAD.b)*(1-v/100);
-function ticks(){   // which points get a date line, and their labels
+let tickFor=null,tickW=0,tickList;
+function ticks(){if(tickFor!==topic||tickW!==W){tickFor=topic;tickW=W;tickList=makeTicks()}return tickList}   // worked out once per graph and width
+function makeTicks(){   // which points get a date line, and their labels
   const t=topic,narrow=W<520,out=[];
   for(let i=0;i<t.n;i++){const d=dateAt(t,i),m=d.getUTCMonth(),y=d.getUTCFullYear();
     if(t.step==='month'){if(m===0&&(!narrow||y%2===0))out.push([i,narrow?"'"+String(y).slice(2):String(y)])}

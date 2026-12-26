@@ -325,8 +325,9 @@ async function main() {
   const flag = (x, z) => { const p = pic.at(x, z), X = p[0] * MS - 6, Y = p[1] * MS - 6; mg.fillStyle = '#fff'; mg.fillRect(X - 1, Y - 1, 14, 14); mg.fillStyle = '#241d1a'; for (let i = 0; i < 16; i++) if ((i + (i >> 2)) % 2) mg.fillRect(X + i % 4 * 3, Y + (i >> 2) * 3, 3, 3) };
   // GOAL stays on the screen: over the goal when you can see it, at the edge with an arrow when you can't
   const mark = $('hmark'), arrow = $('hmarka'); let mt = '';
+  let signW = root.clientWidth, signH = root.clientHeight; new ResizeObserver(() => { signW = root.clientWidth; signH = root.clientHeight }).observe(root);   // measuring every frame is slow
   function goalSign() {
-    const w = root.clientWidth, h = root.clientHeight; v3.set(M.goal.x, M.goal.y + 9, M.goal.z); const away = v3.distanceTo(cam.position); v3.applyMatrix4(cam.matrixWorldInverse); const front = v3.z < 0; let x = v3.x, y = v3.y; if (front) { v3.applyMatrix4(cam.projectionMatrix); x = v3.x * w / 2; y = v3.y * h / 2 } else { const k = w * 2 / (Math.hypot(x, y) || 1); x *= k; y = Math.min(y * k, -h * .2) }
+    const w = signW, h = signH; v3.set(M.goal.x, M.goal.y + 9, M.goal.z); const away = v3.distanceTo(cam.position); v3.applyMatrix4(cam.matrixWorldInverse); const front = v3.z < 0; let x = v3.x, y = v3.y; if (front) { v3.applyMatrix4(cam.projectionMatrix); x = v3.x * w / 2; y = v3.y * h / 2 } else { const k = w * 2 / (Math.hypot(x, y) || 1); x *= k; y = Math.min(y * k, -h * .2) }
     const wide = w > h, X = w / 2 - (tap && wide ? 200 : 46), up = h / 2 - (tap && !wide ? 215 : tap && pty.on ? 150 : 104), dn = h / 2 - (tap && !wide ? 235 : 90), f = Math.min(1, X / Math.max(1, Math.abs(x)), (y > 0 ? up : dn) / Math.max(1, Math.abs(y))), out = f < 1; mark.style.transform = `translate(${(w / 2 + x * f).toFixed(1)}px,${(h / 2 - y * f).toFixed(1)}px) translate(-50%,-100%)`;
     arrow.style.transform = `rotate(${out ? Math.atan2(x, y) + Math.PI : 0}rad)`; const t = Math.round(Math.hypot(M.goal.x - pos.x, M.goal.z - pos.z)) + ' m'; if (t !== mt) $('hdist').textContent = mt = t; mark.style.opacity = away < 26 ? .35 : 1;
   }
