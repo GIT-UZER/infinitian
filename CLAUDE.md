@@ -24,7 +24,7 @@ Use this map to go straight to the right file. Grep for a name, then read only t
 | Geo Dive | `geo.html` | `geo3d.js`, `geo-config.js` (Google Maps key) |
 | Draw the Plot, Infinite Wordle, Erk-Phone, Arch Strike | `plot.html`, `wordle.html`, `erk-phone.html`, `arch-strike.html` | mostly inline |
 
-Shared: `lobby.js` (public lobbies and parties; its API is at the top of the file), `scene.js` (sea backdrop), `names.js` (rude-name filter), `chat.js` (chat filter), `blocked.js` (answers never allowed). `worker.js` imports the last three and `hopper-core.js`. `local-judge.js` is a leftover that only cleans old caches.
+Shared: `lobby.js` (public lobbies and parties; its API is at the top of the file), `scene.js` (sea backdrop), `names.js` (rude-name filter, and the gamertags of players without a name), `chat.js` (chat filter), `blocked.js` (answers never allowed). `worker.js` imports the last three and `hopper-core.js`. `local-judge.js` is a leftover that only cleans old caches.
 
 `golf.js` and `spree.js` use globals from `infinitian.html` (their comments still say `index.html`).
 
@@ -52,7 +52,7 @@ Routes are in `export default { fetch }` near the top.
 
 - Judge: `check`, `ask`, `PROVIDERS`, `AnswerBook` (verdicts, approved answers), `Budget`, `JudgeHub` (helper PCs)
 - Scores: `daily` + `DailyBoard`; `hopper` + `HopperBoard` (`ski` uses it too); `club` + `Club` (editor accounts and maps)
-- Multiplayer: `PartyRoom`, `LobbyIndex` (room list, who's online), `DuelRoom`, `ArchRoom`, `LiveRoom` (Hopper daily)
+- Multiplayer: `PartyRoom`, `LobbyIndex` (room list, who's online), `DuelRoom`, `ArchRoom`, `LiveRoom` (Hopper daily), `CastRoom` (Cast Games: a TV and its phones; the pages are in `logdegretgithubweb/castgames`)
 
 Settings and Durable Object bindings are in `wrangler.toml`. A new Durable Object class needs a binding and a new migration tag there.
 

@@ -118,3 +118,12 @@ class_name = "LiveRoom"
 [[migrations]]
 tag = "v10"
 new_sqlite_classes = ["LiveRoom"]
+
+# Cast Games: a TV and the phones that control it (nothing is stored)
+[[durable_objects.bindings]]
+name = "CAST"
+class_name = "CastRoom"
+
+[[migrations]]
+tag = "v11"
+new_sqlite_classes = ["CastRoom"]

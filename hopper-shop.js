@@ -1,7 +1,7 @@
 // The garage: coins, the cars you own, and the shop. It all stays in this browser, like your best times.
 // Finishing a map, the daily map and tricks earn coins. Tricks only count once you reach the goal, so starting over again and again earns nothing.
 import { CARS, OWN, PAINT, carOf, inkOf, lookNo } from './hopper-cars.js?v=1';
-import { swatches } from './hopper-party.js?v=2';
+import { swatches } from './hopper-party.js?v=3';
 const FINISH = { e: 20, n: 30, h: 45, x: 60 }, DAILY = 40, STREAK = 10, BEST = 15, TRICKS = 45;
 export const TRICK = { loop: ['Loop', 6], air: ['Big air', 4], zip: ['Nose dive', 2], cut: ['Shortcut', 10] };
 

@@ -1,5 +1,6 @@
 // Hopper parties: everyone in the room plays together, and the host alone picks the map, how it's played, and when it stops.
 // This file holds the 3D lobby (the jeeps parked side by side), its panel, the colours and the emotes. hopper.js loads the maps and drives. The room itself is in worker.js.
+import { nickname } from './names.js?v=2';
 import { LOOK } from './hopper-art.js?v=14';
 import { PAINT, CARS, OWN, paintOf, carOf, inkOf, lookNo } from './hopper-cars.js?v=1';
 export const EMOTES = [['📯', 'Horn'], ['👋', 'Wave'], ['😂', 'Laugh'], ['😮', 'Wow'], ['❤️', 'Love'], ['👍', 'Nice']];
@@ -66,7 +67,7 @@ export function makeParty(x) {
   party.show = n => { if (show !== n && (show == null || n == null)) looked = dist = 0; show = n };
   function draw(now) {
     if (!scene) build(); const dt = Math.min(.1, (now - was) / 1000), T = still ? 0 : now / 1000, w = root.clientWidth || 1, h = root.clientHeight || 1; was = now;
-    const l = s ? s.players.map((p, i) => ({ ...p, i })).filter(p => p.online).sort((a, b) => (b.i === s.host) - (a.i === s.host)) : [{ name: get('dc-nick', '') || 'You', hue: show ?? (get('hop-hue', 0) || 0), i: 0 }], pl = spots(l.length); write(s ? 'PARTY ' + s.code : show != null ? carOf(show).name.toUpperCase() : 'HOPPER');
+    const l = s ? s.players.map((p, i) => ({ ...p, i })).filter(p => p.online).sort((a, b) => (b.i === s.host) - (a.i === s.host)) : [{ name: nickname(), hue: show ?? (get('hop-hue', 0) || 0), i: 0 }], pl = spots(l.length); write(s ? 'PARTY ' + s.code : show != null ? carOf(show).name.toUpperCase() : 'HOPPER');
     const seen = new Set(); l.forEach((p, i) => {
       seen.add(p.name); const tag = (s && p.i === s.host ? '★ ' : '') + p.name; let c = cars.get(p.name); if (c && (c.hue !== p.hue || c.tag !== tag)) { const n = party.jeep(tag, p.hue); if (carOf(n.hue) !== carOf(c.hue)) c.hop = now; n.g.position.copy(c.g.position); n.g.rotation.copy(c.g.rotation); drop(c); c = Object.assign(n, { tag, in: c.in, hop: c.hop }); cars.set(p.name, c); scene.add(c.g) }
       if (!c) { c = Object.assign(party.jeep(tag, p.hue), { tag, in: still ? 0 : 1, hop: 0 }); c.g.position.set(pl[i].x, pl[i].y, pl[i].z); cars.set(p.name, c); scene.add(c.g) }

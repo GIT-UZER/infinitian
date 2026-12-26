@@ -22,3 +22,25 @@ export function rudeName(name) {
   for (let i = 0; i < w.length; i++) for (let j = i + 1, t = w[i]; j < w.length && j < i + 5; j++) { t += w[j]; if ([...forms(t)].some(f => LOOSE.some(([a, b]) => f === a || f === a + 's' || f === a + 'er' || f === b && b === a))) return true }
   return false;
 }
+
+// ---------- a gamertag for players who haven't picked a name, like superpanda4052 ----------
+// It's made from the player's own random code, so it stays the same, and the page and the server come up with the same one. At most 14 characters, like every name.
+// Changing these lists changes the tag of everyone who hasn't picked a name.
+const HOW = 'super mega turbo happy lucky sunny jolly brave swift speedy zippy bouncy sneaky fuzzy cosmic pixel rocket ninja magic epic wild cool rapid jumbo tiny mighty clever sleepy silly frosty stormy sandy coral bubbly neon hyper noble royal cheery snowy'.split(' ');
+const WHO = 'panda otter tiger koala shark whale squid crab turtle dolphin seal penguin fox wolf bear lynx eagle falcon owl puffin parrot gecko dragon llama moose bison badger rabbit hamster yak lion zebra lemur sloth narwhal orca walrus robin panther cheetah'.split(' ');
+const PLAIN = new Set(['', 'Diver', 'Driver', 'Skier', 'Tanker']);   // what players without a name used to be called
+export const plainName = s => PLAIN.has(String(s ?? '').trim());
+export function gamertag(id) {
+  let h = 2166136261; for (const c of String(id)) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  const roll = n => { h = h + 0x6D2B79F5 | 0; let t = Math.imul(h ^ h >>> 15, h | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) % n };
+  for (;;) { const w = HOW[roll(HOW.length)] + WHO[roll(WHO.length)], n = String(1000 + roll(9000)); if (w.length <= 10 && !/69|420|666|88|1312/.test(n) && !rudeName(w + n)) return w + n }
+}
+// pages only: the name this player goes by, theirs or their gamertag. hop-id is the random code Hopper and Snowdown already keep
+let mine = '';
+export function nickname() {
+  const get = k => { try { return JSON.parse(localStorage.getItem(k)) } catch { return null } };
+  const n = get('dc-nick'); if (typeof n === 'string' && !plainName(n)) return n;
+  let id = get('hop-id');
+  if (!/^[a-z0-9]{12,40}$/.test(id || '')) { id = mine ||= [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join(''); try { localStorage.setItem('hop-id', JSON.stringify(id)) } catch {} }
+  return gamertag(id);
+}

@@ -308,7 +308,7 @@ const Golf = (() => {
       // light shafts from the surface
       const g = document.createElement('canvas'); g.width = 4; g.height = 64; const gc = g.getContext('2d'), gr = gc.createLinearGradient(0, 0, 0, 64);
       gr.addColorStop(0, 'rgba(200,255,250,.9)'); gr.addColorStop(1, 'rgba(200,255,250,0)'); gc.fillStyle = gr; gc.fillRect(0, 0, 4, 64);
-      shaftMat = new T.MeshBasicMaterial({ map: new T.CanvasTexture(g), transparent: true, opacity: .13, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false });
+      shaftMat = new T.MeshBasicMaterial({ map: new T.CanvasTexture(g), transparent: true, opacity: .13, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, forceSinglePass: true, fog: false });
       for (let i = 0; i < 14; i++) {
         const m = new T.Mesh(new T.PlaneGeometry(6 + Math.random() * 8, 140), shaftMat);
         m.position.set((Math.random() - .5) * 90, 55, 30 - Math.random() * 380); m.rotation.z = .25; m.userData.shaft = 1; scene.add(m);
@@ -553,7 +553,7 @@ const Golf = (() => {
           const [x, y, z] = spot(15, 50), hgt = 3 + r() * 12, sp = add(new T.Mesh(new T.ConeGeometry(.6 + r() * 1.6, hgt, 5), ice));
           sp.position.set(x, y + hgt / 2 - .3, z); sp.rotation.set((r() - .5) * .4, r() * 3, (r() - .5) * .4);
         }
-        const shelf = add(new T.Mesh(new T.BoxGeometry(260, 4, depth + 60), new T.MeshStandardMaterial({ color: '#e8f8ff', transparent: true, opacity: .55, side: T.DoubleSide })));
+        const shelf = add(new T.Mesh(new T.BoxGeometry(260, 4, depth + 60), new T.MeshStandardMaterial({ color: '#e8f8ff', transparent: true, opacity: .55, side: T.DoubleSide, forceSinglePass: true })));
         shelf.position.set(0, 46, (near - L - 90) / 2);
         for (let i = 0; i < lots(60); i++) {
           yield;

@@ -2,7 +2,7 @@
 // Whoever something happens to decides what it did, on their own computer, and tells the others ('hit'). So a jump that dodged a snowball on your screen really dodged it.
 import { COLORS, readLook, lookNo, wallet } from './snowdown-gear.js?v=4';
 import { tidyChat, chatTrouble, CHAT_MAX } from './chat.js?v=1';
-import { rudeName } from './names.js?v=1';
+import { rudeName } from './names.js?v=2';
 const EMOTES = [['📯', 'Horn'], ['👋', 'Wave'], ['😂', 'Laugh'], ['😮', 'Wow'], ['❤️', 'Love'], ['👍', 'Nice']];
 // the sabotages to pick two of: [name, seconds to recharge, what it does]
 export const MOVES = {

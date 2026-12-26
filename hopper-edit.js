@@ -3,7 +3,7 @@
 import * as C from './hopper-core.js?v=13';
 import { LOOK, makeArt } from './hopper-art.js?v=14';
 import * as Club from './club.js?v=4';
-import { rudeName } from './names.js?v=1';
+import { rudeName } from './names.js?v=2';
 import { makeView } from './hopper-edit3.js?v=8';
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), copy = o => JSON.parse(JSON.stringify(o));
 const cv = $('cv'), g = cv.getContext('2d'), NAME = { ramp: 'Ramp', house: 'House', barn: 'Barn', mill: 'Windmill', light: 'Lighthouse', tower: 'Tower', tent: 'Tent', oak: 'Tree', pine: 'Pine', palm: 'Palm', cactus: 'Cactus', rock: 'Rock', well: 'Well', hay: 'Hay', snowman: 'Snowman' }, SIZE = { ramp: 5.5, house: 5, barn: 7, mill: 5, light: 3.5, tower: 3.5, tent: 3.5 };

@@ -3,8 +3,8 @@ import * as C from './snowdown-core.js?v=4';
 import { makeArt, LOOK } from './snowdown-art.js?v=4';
 import { makeTracks, makePuffs, makeStreaks } from './snowdown-snow.js?v=4';
 import { COLORS, SETS, wallet, readLook, lookNo, pay } from './snowdown-gear.js?v=4';
-import { makeParty } from './snowdown-party.js?v=4';
-import { rudeName } from './names.js?v=1';
+import { makeParty } from './snowdown-party.js?v=5';
+import { rudeName, nickname } from './names.js?v=2';
 const $ = id => document.getElementById(id), get = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} };
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname), API = LOCAL ? 'http://localhost:8787' : 'https://deepcut-answers.logankao99.workers.dev';
 const LITE = get('dc-lite', null) ?? (/\bCrOS\b/.test(navigator.userAgent) || navigator.deviceMemory <= 4 || navigator.hardwareConcurrency <= 2), still = matchMedia('(prefers-reduced-motion:reduce)').matches, TOUCH = matchMedia('(pointer:coarse)').matches;
@@ -141,7 +141,7 @@ async function main() {
 
   // ---------- today's leaderboard ----------
   let board = null; async function ask(path, body) { for (let k = 0; ; k++) { try { const r = await fetch(API + path, body ? { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify(body) } : {}); if (r.ok) return await r.json(); if (r.status < 500 || k) throw new Error(r.status) } catch (e) { if (k || /^\d+$/.test(e.message)) throw e } await wait(900) } }
-  async function post(dy, t, g, look) { $('serank').textContent = 'Saving your time…'; try { const b = await ask('/ski', { v: C.BOARD, day: dy, id: me, name: get('dc-nick', '') || 'Skier', t, g, ks: String(look) }); board = { day: dy, ...b }; $('serank').textContent = b.rank ? `You're number ${b.rank} of ${b.count} today.` : ''; boards() } catch (e) { $('serank').textContent = e.message === '422' ? "The server couldn't check this run, so it isn't on the board." : "Couldn't reach the leaderboard. Your time is saved in this browser." } }
+  async function post(dy, t, g, look) { $('serank').textContent = 'Saving your time…'; try { const b = await ask('/ski', { v: C.BOARD, day: dy, id: me, name: nickname(), t, g, ks: String(look) }); board = { day: dy, ...b }; $('serank').textContent = b.rank ? `You're number ${b.rank} of ${b.count} today.` : ''; boards() } catch (e) { $('serank').textContent = e.message === '422' ? "The server couldn't check this run, so it isn't on the board." : "Couldn't reach the leaderboard. Your time is saved in this browser." } }
   async function fetchBoard() { const dy = day; try { const b = await ask(`/ski?v=${C.BOARD}&day=${dy}&id=${me}`); board = { day: dy, ...b }; boards(); const b0 = bests()[C.daySeed(dy)]; if (b0 && (!b.mine || b0.t < b.mine.t)) post(dy, b0.t, b0.g, b0.look) } catch { board = null; $('sboard').innerHTML = "<li><span>Can't reach the leaderboard right now.</span></li>" } }
   function boards() {
     const l = board?.top || [], html = l.length ? l.map(x => `<li class="${x.me ? 'me' : ''}"><em>${x.r}</em><span>${esc(x.name)}${x.me ? ' (you)' : ''}</span><b class="num">${clock(x.t)}</b><button type="button" data-g="${x.n}" aria-pressed="${ghosts.has('n' + x.n)}" title="Race this ghost">Ghost</button><button type="button" data-w="${x.n}" title="Watch this run">Watch</button></li>`).join('') : '<li><span>Nobody has finished yet. Be the first!</span></li>';
@@ -202,7 +202,7 @@ async function main() {
   $('splay').onclick = () => { name(); standMen(); if (mode === 'daily' && day !== nyDay() && !new URLSearchParams(location.search).get('day')) return go('daily').then(start); start() }; $('stoday').onclick = () => go('daily'); $('srandom').onclick = () => go('seed', number()); $('sseedf').onsubmit = e => { e.preventDefault(); const t = C.tidySeed($('sseed').value); if (t) go('seed', t) };
   $('sagain').onclick = $('seagain').onclick = () => { standMen(); const b = bests()[M.seed]; if (b) addGhost('me', 'Your best', un64(b.g), b.look, b.t); start() }; $('squit').onclick = $('semenu').onclick = menu; $('sereplay').onclick = () => replay(lastRun);
   $('seshare').onclick = async () => { const u = new URL(location.pathname, location.href); if (mode === 'seed') u.searchParams.set('seed', M.seed); const text = `Snowdown: ${M.name} in ${clock(lastRun.t)}. Can you beat it? ${u}`, b = $('seshare'); try { if (TOUCH && navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); b.textContent = 'Copied!' } } catch { b.textContent = 'Not copied' } setTimeout(() => { b.textContent = 'Share' }, 1500) };
-  const name = () => { const i = $('sname'), v = i.value.trim().slice(0, 14); if (v && rudeName(v)) { $('sbnote').textContent = "That name isn't allowed. Pick another one."; return } $('sbnote').textContent = 'Everyone can see your nickname, so skip your real name.'; if (v) put('dc-nick', v) }; $('sname').value = get('dc-nick', ''); $('sname').onchange = name;
+  const name = () => { const i = $('sname'), v = i.value.trim().slice(0, 14); if (v && rudeName(v)) { $('sbnote').textContent = "That name isn't allowed. Pick another one."; return } $('sbnote').textContent = 'Everyone can see your nickname, so skip your real name.'; if (v) put('dc-nick', v) }; $('sname').value = nickname(); $('sname').onchange = name;
   $('sfriends').onclick = () => { name(); if (typeof Lobby === 'undefined') { $('sbnote').textContent = "Parties didn't load. Reload the page to try again."; return } audio(); Lobby.open() };
 
   // ---------- outfits ----------

@@ -54,6 +54,10 @@ body.menu #side{transform:none}#side{overflow-y:auto;overscroll-behavior:contain
 #boot div{width:min(260px,70vw);height:16px;border:3px solid #4fd6b8;padding:2px;overflow:hidden}#boot i{display:block;width:30%;height:100%;background:#ffc857;animation:boot 1.6s steps(12) infinite alternate}
 @keyframes boot{to{transform:translateX(233%)}}
 #boot button{font:inherit;font-weight:700;border:0;background:#ffc857;color:#2a1a00;padding:10px 18px;cursor:pointer}
+/* guide links under the games (new tab, so a game in progress isn't lost) */
+#side .help{border-top:2px solid #2c5960;margin-top:6px;padding-top:6px;display:flex;flex-direction:column}
+#side .help a{display:block;margin:0;padding:9px 12px;border:0;font-size:1rem;color:#9fcfc4}
+#side .help a:hover,#side .help a:focus{background:none;color:#fff;text-decoration:underline}
 </style><script>
 (()=>{const b=document.getElementById('boot'),p=b.querySelector('p');b.querySelector('b').textContent=document.title.split(' — ')[0];
 const again=t=>{p.textContent=t;if(!b.querySelector('button')){const r=document.createElement('button');r.textContent='TRY AGAIN';r.onclick=()=>location.reload();b.append(r)}};
@@ -64,7 +68,7 @@ addEventListener('DOMContentLoaded',()=>setTimeout(()=>{t.forEach(clearTimeout);
 <button id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="side">&#9776;</button>
 <div id="scrim"></div>
 <nav id="side" aria-label="Games"><button type="button" id="close" aria-label="Close menu">&times;</button><h3>GAMES</h3>
-<a href="./">All games</a><a href="infinitian.html">Infinitian</a><a href="geo.html">Geo Dive</a><a href="wordle.html" aria-current="page">Infinite Wordle</a><a href="erk-phone.html">Erk-Phone</a><a href="plot.html">Draw the Plot</a><a href="arch-strike.html">Arch Strike</a><a href="hopper.html">Hopper</a><a href="snowdown.html">Snowdown</a><button type="button" id="blank" class="blankbtn">Open in about:blank</button></nav>
+<a href="./">All games</a><a href="infinitian.html">Infinitian</a><a href="geo.html">Geo Dive</a><a href="wordle.html" aria-current="page">Infinite Wordle</a><a href="erk-phone.html">Erk-Phone</a><a href="plot.html">Draw the Plot</a><a href="arch-strike.html">Arch Strike</a><a href="hopper.html">Hopper</a><a href="snowdown.html">Snowdown</a><div class="help"><a href="https://logdegret.github.io/infinite-wordle.html" target="_blank" rel="noopener">How to play Infinite Wordle</a><a href="https://logdegret.github.io/guides.html" target="_blank" rel="noopener">All guides</a><a href="https://logdegret.github.io/privacy.html" target="_blank" rel="noopener">Privacy</a></div><button type="button" id="blank" class="blankbtn">Open in about:blank</button></nav>
 <main id="app">
 <h1>INFINITE <span>WORDLE</span></h1>
 <button id="lob" type="button">PLAY WITH OTHERS</button>
@@ -74,7 +78,7 @@ addEventListener('DOMContentLoaded',()=>setTimeout(()=>{t.forEach(clearTimeout);
 <button id="next" type="button" hidden>NEXT WORD</button>
 <div id="kb"></div>
 </main>
-<script src="lobby.js?v=12240"></script>
+<script src="lobby.js?v=12241"></script>
 <script>
 // side menu
 const B=document.body,bg=document.getElementById('burger');

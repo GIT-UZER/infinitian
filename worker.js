@@ -11,9 +11,10 @@
 // GET  /stats?from=14:45 -> how many people arrived today from that time on (New York time), and how many are playing now
 // POST /arch/quick  <- Arch Strike quick match: {id} -> {code}, a room with someone waiting in it, or a new one to wait in
 // GET  /arch/CODE   <- WebSocket: an Arch Strike match, two players; the room just passes messages between them
+// GET  /cast/CODE   <- WebSocket: Cast Games, one TV and up to 12 phones; the room passes messages between the TV and each phone
 // GET  /judge-stats      -> today's judge counts: answers the engine settled without AI, then answers the AI checked, approved, missed (judge unavailable), caught up later, still waiting
 import { blocked, isWrong, tidyEntry } from './blocked.js';
-import { rudeName } from './names.js';
+import { rudeName, plainName, gamertag } from './names.js';
 import { tidyChat, chatTrouble } from './chat.js';
 import { TPS, BOARD, goalOf, plausible, tidy, trouble, custom, tidySeed } from './hopper-core.js';
 import * as Ski from './snowdown-core.js';
@@ -136,7 +137,7 @@ export default {
       let b = {}; try { b = await req.json() } catch {}
       const id = String(b.id || '').slice(0, 40), code = /^[A-Z]{4}$/.test(b.code) ? b.code : '';
       if (!/^[a-z0-9]{8,40}$/.test(id)) return new Response('bad id', { status: 400, headers: cors });
-      const r = await env.LOBBY.get(env.LOBBY.idFromName('index')).fetch('https://lobby/arch-quick', { method: 'POST', body: JSON.stringify({ id, code, host: publicName(b.host, 'Tanker'), cancel: !!b.cancel }) });
+      const r = await env.LOBBY.get(env.LOBBY.idFromName('index')).fetch('https://lobby/arch-quick', { method: 'POST', body: JSON.stringify({ id, code, host: publicName(b.host, id), cancel: !!b.cancel }) });
       return new Response(r.body, { headers: { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' } });
     }
     const a = url.pathname.match(/^\/arch\/([A-Z0-9]{4,5})$/);
@@ -144,6 +145,12 @@ export default {
       if (req.headers.get('upgrade') !== 'websocket') return new Response('expected websocket', { status: 426, headers: cors });
       if (env.ALLOWED_ORIGIN && req.headers.get('origin') !== env.ALLOWED_ORIGIN) return new Response('forbidden', { status: 403 });
       return env.ARCH.get(env.ARCH.idFromName(a[1])).fetch(req);
+    }
+    const c = url.pathname.match(/^\/cast\/([A-Z]{4})$/);
+    if (c) {
+      if (req.headers.get('upgrade') !== 'websocket') return new Response('expected websocket', { status: 426, headers: cors });
+      if (env.ALLOWED_ORIGIN && req.headers.get('origin') !== env.ALLOWED_ORIGIN) return new Response('forbidden', { status: 403 });
+      return env.CAST.get(env.CAST.idFromName(c[1])).fetch(req);
     }
     const m = url.pathname.match(/^\/(duel|party)\/([A-Z]{4})$/);
     if (m) {
@@ -519,7 +526,7 @@ async function hopper(req, url, env, cors) {
   let a; try { const s = atob(g); if (s.length % 10) return done(400); const u = Uint8Array.from(s, c => c.charCodeAt(0)); a = new Int16Array(u.buffer) } catch { return done(400) }
   let goal; if (made(day)) { const m = await clubAsk(env, { op: 'map', code: day.slice(2) }); if (!m.d) return done(404); goal = custom(m.d).goal } else goal = goalOf(day);
   if (!plausible(a, t, goal)) return done(422);
-  const name = publicName(b.name, 'Driver'), ks = typeof b.ks === 'string' && b.ks.length <= 20000 && /^[A-Za-z0-9+/]*={0,2}$/.test(b.ks) ? b.ks : '';
+  const name = publicName(b.name, id), ks = typeof b.ks === 'string' && b.ks.length <= 20000 && /^[A-Za-z0-9+/]*={0,2}$/.test(b.ks) ? b.ks : '';
   const r = await board(day, { op: 'save', id, name, t, g, ks, ip: who, keep: made(day) }); if (r.status !== 200) return done(r.status);
   const out = await r.json(); if (made(day)) await clubAsk(env, { op: 'ran', code: day.slice(2), n: out.count, best: out.top[0].t }); return done(200, out);
 }
@@ -546,7 +553,7 @@ async function ski(req, url, env, cors) {
   if (b?.v !== Ski.BOARD || !okDay(day) || !okId(id) || !Number.isInteger(t) || t < Ski.TPS * 20 || t > Ski.TPS * 400 || typeof g !== 'string') return done(400);
   let a; try { const s = atob(g); if (s.length % 10) return done(400); a = new Int16Array(Uint8Array.from(s, c => c.charCodeAt(0)).buffer) } catch { return done(400) }
   if (!Ski.plausible(a, t, Ski.daySeed(day))) return done(422);
-  const r = await board(day, { op: 'save', id, name: publicName(b.name, 'Skier'), t, g, ks: /^\d{1,4}$/.test(b.ks) ? String(b.ks) : '', ip: who }); if (r.status !== 200) return done(r.status);
+  const r = await board(day, { op: 'save', id, name: publicName(b.name, id), t, g, ks: /^\d{1,4}$/.test(b.ks) ? String(b.ks) : '', ip: who }); if (r.status !== 200) return done(r.status);
   return done(200, await r.json());
 }
 
@@ -675,15 +682,15 @@ export class HopperBoard {
   // ids are never sent out: a row number names a ghost
   top(id) {
     const l = this.all(), mine = id ? l.find(x => x[1] === id) : null, top = []; let r = 0, was = -1;
-    for (const [i, x] of l.slice(0, 50).entries()) { if (x[3] !== was) r = i + 1; was = x[3]; top.push({ n: x[0], name: x[2], t: x[3], r, ...(x === mine ? { me: true } : {}) }) }
-    const rank = mine ? l.findIndex(x => x[3] === mine[3]) + 1 : 0; if (mine && !top.some(x => x.me)) top.push({ n: mine[0], name: mine[2], t: mine[3], r: rank, me: true });
+    for (const [i, x] of l.slice(0, 50).entries()) { if (x[3] !== was) r = i + 1; was = x[3]; top.push({ n: x[0], name: shownName(x[2], x[1]), t: x[3], r, ...(x === mine ? { me: true } : {}) }) }
+    const rank = mine ? l.findIndex(x => x[3] === mine[3]) + 1 : 0; if (mine && !top.some(x => x.me)) top.push({ n: mine[0], name: shownName(mine[2], mine[1]), t: mine[3], r: rank, me: true });
     return { count: l.length, rank, mine: mine ? { t: mine[3] } : null, top };
   }
   async fetch(req) {
     const m = await req.json();
     if (m.op === 'drop') { await this.state.storage.deleteAlarm(); await this.state.storage.deleteAll(); this.list = []; return Response.json({}) }
     if (m.op === 'top') return Response.json(this.top(m.id));
-    if (m.op === 'ghost') return Response.json(this.sql.exec('SELECT name, t, g, ks FROM runs WHERE n = ?', m.n).toArray()[0] || null);
+    if (m.op === 'ghost') { const x = this.sql.exec('SELECT id, name, t, g, ks FROM runs WHERE n = ?', m.n).toArray()[0]; return Response.json(x ? { name: shownName(x.name, x.id), t: x.t, g: x.g, ks: x.ks } : null) }
     const old = this.sql.exec('SELECT n, name, t FROM runs WHERE id = ?', m.id).toArray()[0]; this.all();
     if (!old) {
       // one address can add at most 500 players a day (a school), so made-up players can't flood the board
@@ -725,9 +732,9 @@ export class LiveRoom {
     let m; try { m = JSON.parse(raw) } catch { return } if (!m || typeof m !== 'object') return;
     const me = this.who(ws), now = Date.now();
     if (m.t === 'hi') {
-      const name = publicName(m.name, 'Driver');
-      if (me) { if (me.name !== name && now - (me.at || 0) > 3000) { ws.serializeAttachment({ i: me.i, name, at: now }); this.tell({ t: 'in', i: me.i, name }, ws) } return }
+      if (me) { const name = publicName(m.name, me.i); if (me.name !== name && now - (me.at || 0) > 3000) { ws.serializeAttachment({ i: me.i, name, at: now }); this.tell({ t: 'in', i: me.i, name }, ws) } return }
       const used = new Set(this.here().map(w => this.who(w).i)); let i; do i = 1 + Math.floor(Math.random() * 1e6); while (used.has(i));
+      const name = publicName(m.name, i);
       ws.serializeAttachment({ i, name, at: now }); ws.send(JSON.stringify({ t: 'all', me: i, chat: this.env.CHAT !== 'off', p: this.here(ws).map(w => { const p = this.who(w); return [p.i, p.name] }) }));
       return this.tell({ t: 'in', i, name }, ws);
     }
@@ -876,9 +883,11 @@ async function spend(env, usd) { try { await budget(env, usd) } catch {} }
 // Rules: 2 players, 3 lives each. Both get the same category. Players take turns naming an answer.
 // An answer can only be used once per category. Run out of time on your turn and you lose a life; the category then changes.
 const LIVES = 3, TURN_MS = 12000, ROUND_GAP_MS = 2500, MAX_NAME = 14;
-// every name other players can see goes through here (names.js decides); a rude one turns into a plain one. The start of a longer name is checked too
+// every name other players can see goes through here (names.js decides); a rude one, or none, turns into the gamertag that goes with their id. The start of a longer name is checked too
 const cleanName = s => String(s || '').slice(0, 200).replace(/[^\p{L}\p{N} _-]/gu, '').trim().slice(0, MAX_NAME);
-const publicName = (s, plain = 'Diver') => { const n = cleanName(s); return n && !rudeName(n) && !rudeName(String(s).slice(0, 40)) ? n : plain; };
+const publicName = (s, id, plain) => { const n = cleanName(s); return !plainName(n) && !rudeName(n) && !rudeName(String(s).slice(0, 40)) ? n : plain || gamertag(id); };
+// for boards from before gamertags, which still hold the old plain names
+const shownName = (name, id) => plainName(name) ? gamertag(id) : name;
 
 export class DuelRoom {
   constructor(state, env) { this.state = state; this.env = env; }
@@ -923,7 +932,7 @@ export class DuelRoom {
       let p = s.players.find(x => x.id === id);
       if (!p) {
         if (s.phase !== 'lobby' || s.players.length >= 2) { ws.send(JSON.stringify({ t: 'full' })); return ws.close(1000, 'full') }
-        const name = publicName(m.name);
+        const name = publicName(m.name, id);
         p = { id, name: s.players.some(x => x.name === name) ? name.slice(0, MAX_NAME - 2) + ' 2' : name, lives: LIVES };
         s.players.push(p);
       }
@@ -1146,6 +1155,50 @@ export class ArchRoom {
   webSocketError(ws) { return this.webSocketClose(ws) }
 }
 
+// ---------- Cast Games: a TV that runs the game and phones that are its controllers. The room only passes messages along, and stores
+// nothing. Phones and the TV then connect to each other directly (WebRTC), so a game costs a few dozen messages here, not thousands;
+// this room carries the controls only when a network blocks that. ?role=tv&id=SECRET or ?role=pad&id=ID
+// in:  TV {to:id|'*',d:anything}  phone {d:anything} ({d:{t:'hi',name}} has its name checked here)
+// out: TV {t:'pads',ids} {t:'in',id} {t:'out',id} {from:id,d}  phone {t:'tv',on} {d}  both {t:'no',x:'taken'|'full'|'moved'}
+const CAST_MAX = 12;
+export class CastRoom {
+  constructor(state) {
+    this.state = state; this.rate = new Map();
+    state.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));   // answered without waking the room
+  }
+  who(w) { return w.deserializeAttachment() || {} }
+  open(role, not) { return this.state.getWebSockets(role).filter(w => w !== not && w.readyState === 1 && !this.who(w).gone) }
+  send(w, m) { try { w.send(typeof m === 'string' ? m : JSON.stringify(m)) } catch {} }
+  async fetch(req) {
+    const q = new URL(req.url).searchParams, role = q.get('role'), id = q.get('id') || '';
+    if (!['tv', 'pad'].includes(role) || !/^[a-z0-9]{8,40}$/.test(id)) return new Response(null, { status: 400 });
+    const pair = new WebSocketPair(), ws = pair[1], mine = this.open(role), old = mine.filter(w => this.who(w).id === id);
+    const no = role === 'tv' ? mine.length > old.length && 'taken' : mine.length - old.length >= CAST_MAX && 'full';
+    this.state.acceptWebSocket(ws, [role]); ws.serializeAttachment({ role, id, gone: !!no });
+    if (no) { this.send(ws, { t: 'no', x: no }); ws.close(4000, no); return new Response(null, { status: 101, webSocket: pair[0] }) }
+    for (const w of old) { w.serializeAttachment({ ...this.who(w), gone: true }); this.send(w, { t: 'no', x: 'moved' }); try { w.close(4001, 'moved') } catch {} }   // the same phone or TV after a refresh
+    if (role === 'tv') { this.send(ws, { t: 'pads', ids: this.open('pad').map(w => this.who(w).id) }); for (const w of this.open('pad')) this.send(w, { t: 'tv', on: true }) }
+    else { this.send(ws, { t: 'tv', on: this.open('tv').length > 0 }); for (const w of this.open('tv')) this.send(w, { t: 'in', id }) }
+    return new Response(null, { status: 101, webSocket: pair[0] });
+  }
+  webSocketMessage(ws, raw) {
+    const me = this.who(ws); if (me.gone || typeof raw !== 'string' || raw.length > 16384) return;
+    let m; try { m = JSON.parse(raw) } catch { return } if (!m || typeof m !== 'object' || m.d == null) return;
+    if (me.role === 'tv') { const s = JSON.stringify({ d: m.d }); for (const w of this.open('pad')) if (m.to === '*' || this.who(w).id === m.to) this.send(w, s); return }
+    // 40 messages a second is more than any controller sends
+    const now = Date.now(), r = this.rate.get(me.id) || { at: now, n: 0 }; if (now - r.at > 1000) { r.at = now; r.n = 0 } this.rate.set(me.id, r); if (++r.n > 40) return;
+    if (m.d.t === 'hi') m.d.name = publicName(m.d.name, '', 'Player');
+    const s = JSON.stringify({ from: me.id, d: m.d }); for (const w of this.open('tv')) this.send(w, s);
+  }
+  webSocketClose(ws) {
+    const me = this.who(ws); try { ws.close(1000) } catch {}
+    if (me.gone || !me.role) return; ws.serializeAttachment({ ...me, gone: true });
+    if (me.role === 'tv') for (const w of this.open('pad')) this.send(w, { t: 'tv', on: false });
+    else { this.rate.delete(me.id); for (const w of this.open('tv')) this.send(w, { t: 'out', id: me.id }) }
+  }
+  webSocketError(ws) { return this.webSocketClose(ws) }
+}
+
 export class PartyRoom {
   constructor(state, env) { this.state = state; this.env = env; }
   async load() { return (await this.state.storage.get('s')) || null; }
@@ -1342,8 +1395,8 @@ export class PartyRoom {
         // (not during Fishing Spree, where a seat number is also a place in the turn order)
         if (s.players.length >= MAX_PLAYERS && !(GAMES[s.game].turns && s.phase === 'play')) s.players = s.players.filter(p => on.has(p.id));   // free the seats of people who left
         if (s.players.length >= MAX_PLAYERS) return no('full');
-        const plain = s.game === 'ski' ? 'Skier' : s.party ? 'Driver' : 'Diver'; let name = publicName(m.name, plain);
-        for (let k = 2; s.players.some(p => p.name === name); k++) name = publicName(m.name, plain).slice(0, MAX_NAME - 2) + ' ' + k;
+        let name = publicName(m.name, id);
+        for (let k = 2; s.players.some(p => p.name === name); k++) name = publicName(m.name, id).slice(0, MAX_NAME - 2) + ' ' + k;
         // public games take newcomers at any time. Fishing Spree: straight into the water, with as few lives as whoever has the fewest left
         const swim = s.pub && GAMES[s.game].turns && s.phase === 'play' ? Math.min(LIVES, ...s.players.filter(p => p.lives > 0).map(p => p.lives)) : 0;
         // Erk-Phone's chains are set when a game starts, so there a newcomer listens until the next one

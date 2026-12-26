@@ -73,14 +73,18 @@ body #pcount,body #pinv{font-family:'Pixelify Sans',monospace}body.driving #pcou
 #game.touch #smoves{left:auto;right:14px;bottom:126px;transform:none;display:grid;grid-template-columns:1fr 1fr;gap:6px}#game.touch #smoves[hidden]{display:none}#game.touch .mv{width:74px;height:52px;pointer-events:auto;font-size:.82rem}#game.touch .mv kbd{display:none}#game.touch .mv{justify-content:center}#game.touch #splace{bottom:122px;font-size:3rem}#game.touch #sspeed{right:auto;left:18px;bottom:auto;top:64px;text-align:left}#game.touch #sfeed{top:150px}#game.touch #schat{bottom:190px}#game.touch #sway{bottom:250px}.touch .kbo{display:none}
 @media(max-width:720px){#smenu{left:0;bottom:0;max-width:none;box-shadow:none}#game.touch #stime{top:62px}body.inparty #game.touch #stime{top:58px}#game.touch #sspeed{top:70px}#game.touch #sspeed small,#game.touch #sflow{display:none}#game.touch #swarn{top:19%}#smenu,#sparty,#sshop{top:auto;max-height:66dvh;width:100%;border-right:0;border-top:6px solid var(--navy);padding:16px 16px 18px;gap:11px}.panel h1{font-size:2.3rem}#game[data-s=party] #schat{bottom:67dvh;right:10px;width:220px}#sres{right:10px}.board{max-height:none;flex:none}}
 @media(prefers-reduced-motion:reduce){#sbusy i:before{animation:none}}
+/* guide links under the games (new tab, so a game in progress isn't lost) */
+#side .help{border-top:2px solid #2c5960;margin-top:6px;padding-top:6px;display:flex;flex-direction:column}
+#side .help a{display:block;margin:0;padding:9px 12px;border:0;font-size:1rem;color:#9fcfc4}
+#side .help a:hover,#side .help a:focus{background:none;color:#fff;text-decoration:underline}
 </style>
 <script data-goatcounter="https://logdegret.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head><body>
 <button id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="side">&#9776;</button>
 <div id="scrim"></div>
 <nav id="side" aria-label="Games"><button type="button" id="close" aria-label="Close menu">&times;</button><h3><img id="menuocto" class="octo" alt="" style="--s:2">GAMES</h3>
-<a href="./">All games</a><a href="infinitian.html">Infinitian</a><a href="geo.html">Geo Dive</a><a href="wordle.html">Infinite Wordle</a><a href="erk-phone.html">Erk-Phone</a><a href="plot.html">Draw the Plot</a><a href="arch-strike.html">Arch Strike</a><a href="hopper.html">Hopper</a><a href="snowdown.html" aria-current="page">Snowdown</a><button type="button" id="blank" class="blankbtn">Open in about:blank</button></nav>
-<script src="lobby.js?v=12240"></script>
+<a href="./">All games</a><a href="infinitian.html">Infinitian</a><a href="geo.html">Geo Dive</a><a href="wordle.html">Infinite Wordle</a><a href="erk-phone.html">Erk-Phone</a><a href="plot.html">Draw the Plot</a><a href="arch-strike.html">Arch Strike</a><a href="hopper.html">Hopper</a><a href="snowdown.html" aria-current="page">Snowdown</a><div class="help"><a href="https://logdegret.github.io/snowdown.html" target="_blank" rel="noopener">How to play Snowdown</a><a href="https://logdegret.github.io/guides.html" target="_blank" rel="noopener">All guides</a><a href="https://logdegret.github.io/privacy.html" target="_blank" rel="noopener">Privacy</a></div><button type="button" id="blank" class="blankbtn">Open in about:blank</button></nav>
+<script src="lobby.js?v=12241"></script>
 <script>
 // ---------- Inky (menu picture and tab icon) ----------
 const HEAD=['....oooooo....','..oolloooooo..','.oollooooooooo','.oooooooooooo.','oowwooooowwooo','oowkooooowkooo','oowwooooowwooo','ooooommmooooo.','.oooooooooooo.','..oooooooooo..'];
@@ -144,5 +148,5 @@ b.onclick=()=>{const w=window.open('about:blank','_blank');
   const f=d.createElement('iframe');f.src=location.href.split('#')[0];f.allow='clipboard-write; fullscreen';
   f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0';d.body.appendChild(f)}})();
 </script>
-<script type="module" src="snowdown.js?v=4"></script>
+<script type="module" src="snowdown.js?v=5"></script>
 </body></html>

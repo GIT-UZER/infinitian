@@ -145,7 +145,7 @@ body #pinv{background:#17122b;border:0;border-top:8px solid var(--g,#7ee04a);box
     const why = note; note = ''; clearInterval(poll);
     box.innerHTML = list ? `<div class="pb"><h2>OPEN PARTIES</h2><ul id="pl"><li><small>Looking for parties…</small></li></ul></div><button id="pb" class="alt">back</button>`
       : `<div class="pb"><h2>FISHING SPREE</h2><p>Take turns answering one question. No repeats! Run out of time and the hook gets you.<small>3 lives each · 2 to 8 players · last octopus swimming wins</small></p>
-      <p class="in"><input id="pn" maxlength="14" aria-label="Your nickname" placeholder="your nickname" autocomplete="off" value="${esc(get('dc-nick', ''))}"></p><small>Everyone can see this, so skip your real name.</small></div>
+      <p class="in"><input id="pn" maxlength="14" aria-label="Your nickname" placeholder="your nickname" autocomplete="off" value="${esc(nick())}"></p><small>Everyone can see this, so skip your real name.</small></div>
       <div class="pb"><button id="pm">CREATE PUBLIC PARTY</button><button id="pv">CREATE PRIVATE PARTY</button><button id="po">JOIN PUBLIC PARTY</button>
       <p class="in"><input id="pc" maxlength="4" size="6" aria-label="Party code" placeholder="party code" autocapitalize="characters" autocomplete="off"><button id="pj">JOIN</button></p>
       <p id="pmsg" role="status">${esc(why)}</p></div><button id="pb" class="alt">back</button>`;
@@ -164,7 +164,7 @@ body #pinv{background:#17122b;border:0;border-top:8px solid var(--g,#7ee04a);box
     if (sea()) return spreeMenu();
     box.innerHTML = `<div class="pb">${badge(cfg.game)}${face('wow', (TALK[cfg.game] || TALK.dive)[0])}<h2>PLAY TOGETHER</h2>
       <p><small>${GAMES[cfg.game][2]}. Up to 8 players.</small></p>
-      <p><input id="pn" maxlength="14" aria-label="Your nickname" placeholder="nickname" autocomplete="off" value="${esc(get('dc-nick', ''))}"></p>
+      <p><input id="pn" maxlength="14" aria-label="Your nickname" placeholder="nickname" autocomplete="off" value="${esc(nick())}"></p>
       <p><small>Other players see your nickname, so don't use your real name.</small></p>
       <button id="pq">QUICK PLAY</button><button id="pm" class="alt">NEW PUBLIC ${W()}</button><button id="pv" class="alt">NEW PRIVATE ${W()}</button>
       <p><input id="pc" maxlength="4" size="6" aria-label="${W()} code" placeholder="CODE" autocapitalize="characters" autocomplete="off"><button id="pj" class="alt">JOIN</button></p>
@@ -192,8 +192,10 @@ body #pinv{background:#17122b;border:0;border-top:8px solid var(--g,#7ee04a);box
     ul.querySelectorAll('button').forEach(b => b.onclick = () => has(b.dataset.g) ? join(b.dataset.c) : saveNick() && (location.href = url(b.dataset.c, b.dataset.g)));
   }
   // names everyone can see: names.js knows what isn't allowed (the server checks again). false: ask for another name first
-  let rude = () => false; import('./names.js?v=1').then(m => { rude = m.rudeName }).catch(() => {});
-  const saveNick = keep => { const i = $$('pn'), v = i && i.value.trim().slice(0, 14); if (!i) return true; if (v && rude(v)) { if (keep) return true; const m = $$('pmsg'); if (m) m.textContent = "That name isn't allowed. Pick another one."; i.focus(); i.select(); return false } if (v || !keep) put('dc-nick', v || 'Diver'); return true };
+  let rude = () => false, nick = () => { const n = get('dc-nick', ''); return n === 'Diver' ? '' : n };
+  // nick: their own name, or the gamertag names.js makes for them. Until that file is here (or if it never comes) it's empty, and the server makes one
+  import('./names.js?v=2').then(m => { rude = m.rudeName; nick = m.nickname; const i = $$('pn'); if (i && !i.value) { i.value = nick(); if (i === document.activeElement) i.select() } }).catch(() => {});
+  const saveNick = keep => { const i = $$('pn'), v = i && i.value.trim().slice(0, 14); if (!i) return true; if (v && rude(v)) { if (keep) return true; const m = $$('pmsg'); if (m) m.textContent = "That name isn't allowed. Pick another one."; i.focus(); i.select(); return false } if (v || !keep) put('dc-nick', v || nick() || 'Diver'); return true };
   const make = pub => { wantPub = pub; join(newCode(), true) };
   function close() { want = null; if (cfg.party) cfg.party(null); tipOff(); solo = false; clearInterval(poll); st = null; shown = ''; mode(''); box.innerHTML = ''; history.replaceState(null, '', location.pathname); cfg.home() }
 
@@ -207,7 +209,7 @@ body #pinv{background:#17122b;border:0;border-top:8px solid var(--g,#7ee04a);box
   }
   function connect(create) {
     const w = ws = new WebSocket(API.replace(/^http/, 'ws') + '/party/' + code);
-    w.onopen = () => w.send(JSON.stringify({ t: 'join', id: pid, code, name: get('dc-nick', 'Diver'), game: cfg.game, create: !!create, pub: st ? st.pub : wantPub, ...(cfg.party ? { party: 1, hue: cfg.hue?.() } : {}) }));
+    w.onopen = () => w.send(JSON.stringify({ t: 'join', id: pid, code, name: nick(), game: cfg.game, create: !!create, pub: st ? st.pub : wantPub, ...(cfg.party ? { party: 1, hue: cfg.hue?.() } : {}) }));
     w.onmessage = e => {
       if (w !== ws) return; let m; try { m = JSON.parse(e.data) } catch { return }
       if (m.t === 'no') { leaving = true; if (m.why === 'taken') return make(wantPub); return back({ full: `That ${word(cfg.game)} is full.`, none: `That ${word(cfg.game)} has closed.`, old: 'That one is on an older version of the game.' }[m.why] || 'Could not join.') }

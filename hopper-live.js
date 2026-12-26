@@ -1,5 +1,5 @@
 // Island Hopper: everyone on today's map. This file holds the connection and the chat; hopper.js drives the cars it hears about.
-import { rudeName } from './names.js?v=1';
+import { rudeName, nickname } from './names.js?v=2';
 import { tidyChat, chatTrouble, CHAT_MAX } from './chat.js?v=1';
 const $ = id => document.getElementById(id), get = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} };
 const QUICK = ['Nice jump!', 'Good game!', 'So close!', 'Which way?', 'Follow me!', 'Wow!'];
@@ -28,7 +28,7 @@ export function makeLive(API, VER, on) {
   function open() {
     if (!day) return; if (document.hidden) { timer = setTimeout(open, 5000); return }
     let w; try { w = new WebSocket(`${API.replace(/^http/, 'ws')}/live/${day}?v=${VER}&r=${room}`) } catch { return again() } ws = w; let full = false;
-    w.onopen = () => { if (w === ws) w.send(JSON.stringify({ t: 'hi', name: get('dc-nick', 'Driver') })) };
+    w.onopen = () => { if (w === ws) w.send(JSON.stringify({ t: 'hi', name: nickname() })) };
     w.onclose = () => { if (w !== ws) return; drop(); if (full && room < 20) { room++; open() } else again() };
     w.onmessage = e => { if (w !== ws || e.data === 'pong') return; let m; try { m = JSON.parse(e.data) } catch { return }
       if (m.t === 'full') full = true;
