@@ -43,7 +43,7 @@ Find a part by grepping for its name: `const DATA=` (questions and answers) → 
 ### Snowdown
 
 - `snowdown-core.js`: seeded mountains, ski physics, sabotage effects, ghosts. No graphics; shared by the page, the server and the tool. Changing how a mountain is built or skis means raising `BOARD`, which empties the day's leaderboard.
-- `snowdown.js`: the game loop, menus, replays, leaderboard · `snowdown-party.js`: parties, fighting, sabotages, chat
+- `snowdown.js`: the game loop, menus, replays, leaderboard · `snowdown-map.js`: the picture of the run on the menu · `snowdown-party.js`: parties, fighting, sabotages, chat
 - `snowdown-art.js` skiers and the piste · `snowdown-world.js` ridges, forest, chairlift, village, sky (out of the skis' reach) · `snowdown-snow.js` fluffy snow, deep tracks, powder · `snowdown-gear.js` outfits and coins
 
 ### worker.js
