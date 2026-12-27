@@ -261,5 +261,33 @@ addEventListener('online',again);timer=setTimeout(again,300)}}
 <div id="hrep"><div id="hrkeys" aria-hidden="true"><small>Keys weren't saved for this run</small><kbd data-key="KeyQ" data-b="16">Q</kbd><kbd data-key="KeyW" data-b="1">W</kbd><kbd data-key="KeyE" data-b="32">E</kbd><kbd data-key="KeyA" data-b="4">A</kbd><kbd data-key="KeyS" data-b="2">S</kbd><kbd data-key="KeyD" data-b="8">D</kbd><span><kbd data-key="ShiftLeft" data-b="128">Shift</kbd>drift</span><span><kbd data-key="Space" data-b="64">Space</kbd>jump</span></div><p><span>REPLAY</span><b id="hrname"></b></p><div class="hrc"><button id="hrp" type="button"><svg class="p" width="16" height="18" viewBox="0 0 16 18"><path d="M2 1h4v16H2zM10 1h4v16h-4z" fill="currentColor"/></svg><svg class="g" width="16" height="18" viewBox="0 0 16 18"><path d="M2 1v16l13-8z" fill="currentColor"/></svg><svg class="a" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4.500 12a7.500 7.500 0 1 0 2.600-5.700M4 4v5h5"/></svg></button><input id="hrbar" type="range" min="0" max="100" value="0" aria-label="Where in the run"><button id="hrv" type="button" aria-label="Speed">1×</button><button id="hrc" type="button" aria-label="Change camera"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M4 7.500h3.500L9 5h6l1.500 2.500H20v11H4z"/><circle cx="12" cy="13" r="3.200"/></svg></button><button id="hrx" type="button">DONE</button></div></div>
 <div id="hend" class="hcard"><h1 id="hehead"></h1><div id="hetime"></div><p id="hevs"></p><p><b id="herank" role="status"></b></p><div id="hecoins" hidden></div><button id="heagain" class="big" type="button">AGAIN<span class="kb"> (<span data-key="KeyR">R</span>)</span></button><button id="henew" type="button" hidden>NEW MAP</button><ol class="hboard" aria-label="Today's fastest"></ol><small id="hestreak"></small><div class="hrow"><button id="hwatch" type="button">REPLAY</button><button id="hshare" type="button">SHARE</button><button id="hemenu" type="button">MENU</button></div><p class="hnext"></p></div>
 </div>
+<!--everyone picks a name before they play. The box opens with the page, on top of the menu and any party invite, and only a name closes it-->
+<style>
+#hwho{box-sizing:border-box;width:min(400px,calc(100vw - 24px));padding:22px;border:3px solid #cbb084;border-bottom-width:6px;border-radius:18px;background:#f6ebda;color:#2b211c;font:500 1rem/1.4 Poppins,ui-rounded,"Trebuchet MS",system-ui,sans-serif;text-align:center}
+#hwho::backdrop{background:#0b2b33b3}#hwho form{display:flex;flex-direction:column;gap:12px;margin:0}#hwho h2{margin:0;font-size:1.6rem;line-height:1.2;font-weight:800}#hwho p{margin:0}
+#hwho input{font:inherit;font-size:1.25rem;font-weight:600;text-align:center;width:100%;box-sizing:border-box;padding:10px;border:3px solid #cbb084;border-radius:12px;background:#fffaf1;color:inherit}
+#hwho button{font:inherit;font-size:1.2rem;font-weight:800;padding:11px;border:0;border-radius:12px;background:#0c7d70;color:#fff;cursor:pointer}#hwho :focus-visible{outline:3px solid #17b5a3;outline-offset:2px}#hwhono{min-height:1.4em;color:#b3331d;font-weight:700}
+</style>
+<dialog id="hwho" aria-labelledby="hwhot"><form novalidate><h2 id="hwhot">Name your driver</h2><p id="hwhop">Make up any name you like. Everyone can see it, so don't use your real one.</p><input id="hwhoin" maxlength="14" autocomplete="off" autocapitalize="words" spellcheck="false" aria-label="Your driver's name" aria-describedby="hwhop hwhono" autofocus><p id="hwhono" role="alert"></p><button type="submit">Let's go</button></form></dialog>
+<script type="module">
+import { rudeName, plainName, gamertag } from './names.js?v=2';
+const $ = id => document.getElementById(id), get = k => { try { return JSON.parse(localStorage.getItem(k)) } catch { return null } };
+// the server drops everything but letters, numbers, spaces, _ and -, so do the same here. The gamertag made for players without a name doesn't count as one: the party screen can have saved it as theirs
+const tidy = s => String(s ?? '').replace(/[^\p{L}\p{N} _-]/gu, '').trim().slice(0, 14).trim();
+const trouble = n => !/[\p{L}\p{N}]/u.test(n) ? 'Type a name first.' : rudeName(n) ? "That name isn't allowed. Pick another one." : plainName(n) || n === gamertag(get('hop-id')) ? 'Make up a name of your own.' : '';
+if (trouble(tidy(get('dc-nick')))) {
+  const box = $('hwho'), inp = $('hwhoin'); let done = false;
+  box.addEventListener('cancel', e => e.preventDefault()); box.addEventListener('close', () => { if (!done) box.showModal() });   // Escape doesn't get past it
+  box.addEventListener('keydown', e => e.stopPropagation()); inp.oninput = () => { $('hwhono').textContent = '' };
+  box.querySelector('form').onsubmit = e => {
+    e.preventDefault(); const n = tidy(inp.value), no = trouble(n) || rudeName(inp.value) && "That name isn't allowed. Pick another one."; if (no) { $('hwhono').textContent = no; inp.focus(); inp.select(); return }
+    try { localStorage.setItem('dc-nick', JSON.stringify(n)) } catch {}
+    // the leaderboard's name box passes it on to hopper.js, and an open party screen gets it too
+    const b = $('hname'), p = $('pn'); b.value = n; b.dispatchEvent(new Event('change')); if (p) p.value = n;
+    done = true; box.close();
+  };
+  box.showModal();
+}
+</script>
 <script type="module" src="hopper.js?v=25"></script>
 <script>window.PAGE_END=1</script></body></html>
