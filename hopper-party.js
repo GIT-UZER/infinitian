@@ -1,7 +1,7 @@
 // Hopper parties: everyone in the room plays together, and the host alone picks the map, how it's played, and when it stops.
 // This file holds the 3D lobby (the jeeps parked side by side), its panel, the colours and the emotes. hopper.js loads the maps and drives. The room itself is in worker.js.
 import { nickname } from './names.js?v=2';
-import { LOOK } from './hopper-art.js?v=15';
+import { LOOK } from './hopper-art.js?v=16';
 import { PAINT, CARS, OWN, paintOf, carOf, inkOf, lookNo } from './hopper-cars.js?v=1';
 export const EMOTES = [['📯', 'Horn'], ['👋', 'Wave'], ['😂', 'Laugh'], ['😮', 'Wow'], ['❤️', 'Love'], ['👍', 'Nice']];
 // the paints a car can have, as buttons
@@ -57,7 +57,6 @@ export function makeParty(x) {
     const props = new THREE.Mesh(art.join(parts), x.looks.wrap(art.matte(), 'prop')); props.castShadow = props.receiveShadow = true; scene.add(props);
     lights = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.17, 0), new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false }), 34); const m4 = new THREE.Matrix4(); for (let i = 0; i < 34; i++) { const t = i / 33, lap = (t * 2) % 1; m4.setPosition(-13.6 + 27.2 * t, 8 - Math.sin(lap * Math.PI) * 1.3, -9.4); lights.setMatrixAt(i, m4); lights.setColorAt(i, k.set(['#ffd84a', '#ff8a5c', '#6ff0e0', '#ff9ccb'][i % 4])) } scene.add(lights);
     const cv = document.createElement('canvas'); cv.width = 640; cv.height = 124; const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; sign = new THREE.Mesh(new THREE.PlaneGeometry(10.1, 1.95), new THREE.MeshBasicMaterial({ map: tx, transparent: true, toneMapped: false })); sign.position.set(0, 6.9, -9.78); scene.add(sign);
-    const cl = new THREE.InstancedMesh(art.join(art.cloud()), new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#cbeae8', emissiveIntensity: .5, transparent: true, opacity: .85, fog: false }), 9); for (let i = 0; i < 9; i++) cl.setMatrixAt(i, m4.compose(new THREE.Vector3(-420 + i * 105, 95 + i * 37 % 80, -430 - i * 53 % 160), new THREE.Quaternion(), new THREE.Vector3(1.6 + i % 3 * .5, 1.3, 1.5))); cl.frustumCulled = false; scene.add(cl);
   }
   function write(text) { if (signOf === text) return; signOf = text; const c = sign.material.map.image, g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); g.font = "700 88px 'Pixelify Sans',monospace"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 14; g.lineJoin = 'round'; g.strokeStyle = '#3d2412'; g.strokeText(text, 320, 66, 610); g.fillStyle = '#ffe9c4'; g.fillText(text, 320, 66, 610); sign.material.map.needsUpdate = true }
   // where the n jeeps go: one row of up to four, then a second one on the planks. The host is in the middle of the front

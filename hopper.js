@@ -1,14 +1,15 @@
 // Hopper: the game itself. Map and car: hopper-core.js. Looks: hopper-art.js.
 // Three ways to play: the daily map (with a leaderboard), any map from a seed or a player, and parties with friends (hopper-party.js), where the host picks the maps.
 import * as C from './hopper-core.js?v=14';
-import { makeArt, LOOK, lookOf } from './hopper-art.js?v=15';
+import { makeArt, LOOK, lookOf } from './hopper-art.js?v=16';
 import { rudeName, nickname } from './names.js?v=2';
 import * as Club from './club.js?v=4';
 import { makeLive } from './hopper-live.js?v=4';
-import { makeParty, idOf } from './hopper-party.js?v=4';
+import { makeParty, idOf } from './hopper-party.js?v=5';
 import { carOf } from './hopper-cars.js?v=1';
-import { makeShop, TRICK } from './hopper-shop.js?v=3';
-import { makeLook } from './hopper-look.js?v=1';
+import { makeShop, TRICK } from './hopper-shop.js?v=4';
+import { makeLook } from './hopper-look.js?v=2';
+import { makeScene, sights } from './hopper-scene.js?v=1';
 import { makeControls } from './hopper-controls.js?v=3';
 import { makePlan } from './hopper-plan.js?v=1';
 const $ = id => document.getElementById(id), get = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} };
@@ -40,7 +41,8 @@ async function main() {
   let ratio = Math.min(devicePixelRatio, LITE ? 1 : 2), shadows = !LITE, range = LITE ? 48 : 85;
   const resize = () => { const w = root.clientWidth || 1, h = root.clientHeight || 1; gl.setPixelRatio(ratio); gl.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix() }; new ResizeObserver(resize).observe(root); resize();
   gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.12; if (shadows) { gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFSoftShadowMap }
-  const looks = makeLook(THREE, gl, LITE), matte = looks.wrap(art.matte(), 'land'), solid = looks.wrap(art.matte(), 'prop'), leafy = looks.wrap(art.matte(), 'leaf'), gloss = looks.wrap(art.paint(), 'car'), LEAFY = new Set(['oak', 'pine', 'palm', 'giant', 'bush', 'grass', 'flowers', 'lavender', 'fern', 'reeds', 'leaves', 'cactus']), roadM = o => looks.wrap(art.matte(o), 'land'), SUN = new THREE.Vector3(-.5, .8, -.42).normalize(), UP = new THREE.Vector3(0, 1, 0), m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), v3 = new THREE.Vector3(), s3 = new THREE.Vector3(), tint = new THREE.Color(), lean = new THREE.Euler(), KEEP = new Set([matte, solid, leafy, gloss]);
+  const looks = makeLook(THREE, gl, LITE), matte = looks.wrap(art.matte(), 'land'), solid = looks.wrap(art.matte(), 'prop'), leafy = looks.wrap(art.matte(), 'leaf'), gloss = looks.wrap(art.paint(), 'car'), LEAFY = new Set(['oak', 'pine', 'palm', 'giant', 'bush', 'grass', 'flowers', 'lavender', 'fern', 'reeds', 'leaves', 'cactus']), roadM = o => looks.wrap(art.matte(o), 'land'), UP = new THREE.Vector3(0, 1, 0), m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), v3 = new THREE.Vector3(), s3 = new THREE.Vector3(), tint = new THREE.Color(), lean = new THREE.Euler(), KEEP = new Set([matte, solid, leafy, gloss]);
+  const scenery = makeScene({ THREE, art, lite: LITE, solid });
 
   // ---------- the jeep, the ghosts and the other players: made once and moved from map to map ----------
   const keep = o => { o.traverse(x => { x.userData.keep = true }); return o };
@@ -176,18 +178,19 @@ async function main() {
   async function world(sp) {
     const job = ++jobs, name = 'Building the islands…'; building = true; playing = false; race = null; rep = null; lastRun = null; live.leave(); keys.clear(); busy(name); $('hpic').classList.add('wait');
     const ok = () => job === jobs, { rest, run } = slices(ok), early = sp.k ? await ahead(sp) : null; if (!ok()) throw STOP;
-    const B = sp.v === 3 ? await old() : C, p = early ? early.p : sp.seed !== undefined ? await proven(sp, run, ok, busy) : sp.d ? C.custom(sp.d) : sp.level ? (B === C ? C.numbered(sp.level, sp.no, sp.w) : B.plan(sp.no, 0, sp.level)) : C.daily(sp.day), l = p.G ? lookOf(p) : LOOK[p.biome]; if (job !== jobs) throw STOP;
-    const m = early?.m || p.built || await run(B.build(p)), T = early?.T || await run(art.tones(m)), pc = early?.pc || await run(art.picture(m, T, LITE ? 400 : 640)); preview(m, pc); busy('Painting the islands…');
-    const sc = new THREE.Scene(); sc.fog = new THREE.Fog(l.fog, 140, LITE ? 620 : 1250); sc.background = new THREE.Color(l.fog); sc.add(new THREE.HemisphereLight('#cfe2f5', l.g[0], 1.4)); const sn = new THREE.DirectionalLight(l.sun, 3.2); sc.add(sn, sn.target);
+    const B = sp.v === 3 ? await old() : C, p = early ? early.p : sp.seed !== undefined ? await proven(sp, run, ok, busy) : sp.d ? C.custom(sp.d) : sp.level ? (B === C ? C.numbered(sp.level, sp.no, sp.w) : B.plan(sp.no, 0, sp.level)) : C.daily(sp.day), S = B === C && sights(p); if (job !== jobs) throw STOP;
+    const m = early?.m || p.built || await run(B.build(p)), T = early?.T || await run(art.tones(m)), pc = early?.pc || await run(art.picture(m, T, LITE ? 400 : 640)); preview(m, pc); busy('Painting the islands…'); p.time = m.time = S?.time; const l = p.G ? lookOf(p) : LOOK[p.biome];
+    const sc = new THREE.Scene(); sc.fog = new THREE.Fog(l.fog, 140, LITE ? 620 : 1250); sc.background = new THREE.Color(l.fog); sc.add(new THREE.HemisphereLight(l.hemi?.[0] || '#cfe2f5', l.night ? '#40548a' : l.g[0], l.hemi?.[1] || 1.4)); const sn = new THREE.DirectionalLight(l.sun, l.light || 3.2); sc.add(sn, sn.target);
     if (!LITE) { sn.castShadow = shadows; sn.shadow.mapSize.set(2048, 2048); Object.assign(sn.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 1, far: 220 }); sn.shadow.bias = -.0008; sn.shadow.normalBias = .12 }
     const sk = art.sky(m), se = looks.sea(m, lookOf(m), C.STEP), st = [], by = {}, themes = m.themes || [p.biome], shapes = themes.map(w => art.props(w, p.season)), hot = m.themes && art.pools(m); sc.add(sk, se); if (hot) sc.add(hot); await rest(); await run(art.ground(m, sc, matte, T, roadM));
     // things on the ground: every kind is one shape drawn many times, and only those near you
-    for (const o of m.props) { const k = (o.k === 'house' ? (o.new ? 'modern' : 'house') + (o.v * 4 | 0) : o.k) + (o.b ? '|' + o.b : ''); (by[k] ||= []).push(o) }
+    const sight = S && await run(scenery.build(m, S, l, sk.userData.sun, shapes[0])); if (sight) { for (const g of sight.groups) { g.traverse(o => { if (o.isMesh && o.material === solid) { o.castShadow = shadows && !o.isInstancedMesh; o.receiveShadow = shadows } }); sc.add(g) } if (sight.sky) sk.add(sight.sky); const more = scenery.life(); for (const q of shapes) Object.assign(q, more); m.seen = { ...sight.seen, time: S.time } }
+    for (const o of sight ? [...m.props.filter(o => !sight.hide.has(o)), ...sight.people] : m.props) { const k = (o.k === 'house' ? (o.new ? 'modern' : 'house') + (o.v * 4 | 0) : o.k) + (o.b ? '|' + o.b : ''); (by[k] ||= []).push(o) }
     for (const id in by) {
       const [k, bi = 0] = id.split('|'), list = by[id], small = SMALL.has(k), big = BIG.has(k), cell = o => Math.floor(o.x / CELL) * 8192 + Math.floor(o.z / CELL); if (!big || LITE) list.sort((a, b) => cell(a) - cell(b));
       const n = list.length, mat = new Float32Array(n * 16), col = new Float32Array(n * 3), cells = [];
       for (let i = 0; i < n; i++) { const o = list[i]; if (i % 200 === 199) await rest(); m4.compose(v3.set(o.x, o.y - (small ? .03 : .1), o.z), o.tilt ? q4.setFromEuler(lean.set(o.tilt, o.yaw, 0, 'YXZ')) : q4.setFromAxisAngle(UP, o.yaw), s3.setScalar(o.s)).toArray(mat, i * 16); const b = .9 + o.v * .16; tint.setRGB(b * (p.biome === 'autumn' && k === 'oak' ? .95 + o.v * .2 : 1), b, b * .98); tint.toArray(col, i * 3); if (C.LOOSE.has(k)) o.i = i; const c = cell(o); if (!cells.length || cells.at(-1).c !== c) cells.push({ c, x: (Math.floor(o.x / CELL) + .5) * CELL, z: (Math.floor(o.z / CELL) + .5) * CELL, i, n: 1 }); else cells.at(-1).n++ }
-      const im = new THREE.InstancedMesh(art.join(shapes[bi][k]), LEAFY.has(k) ? leafy : solid, n); im.instanceMatrix.array.set(mat); im.instanceColor = new THREE.InstancedBufferAttribute(col.slice(), 3); im.frustumCulled = false; im.castShadow = shadows && !small; im.receiveShadow = shadows && big; sc.add(im); if (C.LOOSE.has(k)) for (const o of list) { o.im = im; o.mat = mat }
+      const im = new THREE.InstancedMesh(art.join(shapes[bi][k], l.night), LEAFY.has(k) ? leafy : solid, n); im.instanceMatrix.array.set(mat); im.instanceColor = new THREE.InstancedBufferAttribute(col.slice(), 3); im.frustumCulled = false; im.castShadow = shadows && !small; im.receiveShadow = shadows && big; sc.add(im); if (C.LOOSE.has(k)) for (const o of list) { o.im = im; o.mat = mat }
       if (!big || LITE) { im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.instanceColor.setUsage(THREE.DynamicDrawUsage); st.push({ im, mat, col, cells, small, far: () => small ? range : big ? 520 : range * 2.6 }) }
       await rest();
     }
@@ -198,10 +201,10 @@ async function main() {
     const ring = new THREE.Mesh(new THREE.RingGeometry(C.GOAL_R - .5, C.GOAL_R, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffe066', transparent: true, opacity: .9, depthWrite: false })); ring.position.set(m.goal.x, m.goal.y + .35, m.goal.z); sc.add(ring);
     const ml = [...(by.mill || []), ...(by['mill|1'] || [])].map(o => { const g = new THREE.Mesh(art.join(art.sails()), solid); g.position.set(o.x + Math.sin(o.yaw) * 2.2 * o.s, o.y + 7.4 * o.s, o.z + Math.cos(o.yaw) * 2.2 * o.s); g.rotation.set(0, o.yaw, 0, 'YXZ'); g.scale.setScalar(o.s); sc.add(g); return g });
     // hot air balloons hang over the way, clear of the highest road
-    { const rr = C.mulberry(p.seed + 5), way = m.routes[0].path; for (let i = 0, n = LITE ? 3 : 6; i < n; i++) { const [x, z] = way[Math.floor((i + .4 + rr() * .5) / n * (way.length - 1))], a = rr() * 6.283, d = 45 + rr() * 90, b = new THREE.Mesh(art.join(art.balloon(rr() * 4 | 0)), solid); b.position.set(x + Math.cos(a) * d, 52 + rr() * 60, z + Math.sin(a) * d); b.rotation.y = a; b.scale.setScalar(1 + rr() * .7); sc.add(b) } } await rest();
+    { const rr = C.mulberry(p.seed + 5), way = m.routes[0].path; for (let i = 0, n = LITE ? 3 : 6; i < n; i++) { const [x, z] = way[Math.floor((i + .4 + rr() * .5) / n * (way.length - 1))], a = rr() * 6.283, d = 45 + rr() * 90, b = new THREE.Mesh(art.join(art.balloon(rr() * 4 | 0), l.night), solid); b.position.set(x + Math.cos(a) * d, 52 + rr() * 60, z + Math.sin(a) * d); b.rotation.y = a; b.scale.setScalar(1 + rr() * .7); sc.add(b) } } await rest();
     // the old map goes, the new one takes its place
     for (const k of [...ghosts.keys()]) dropGhost(k); for (const o of others.values()) undo(o); others.clear(); if (scene) { const old = scene; for (const o of [jeep, blob, bits, pop1, wind, warm.g]) old.remove(o); old.traverse(o => { if (o.userData.keep) return; o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.material && !KEEP.has(o.material)) { o.material.uniforms?.map?.value?.dispose(); o.material.dispose() } if (o.isLight) o.shadow?.map?.dispose() }) }
-    down1.length = 0; for (const f of FLY) f.m.visible = false; P = p; M = m; L = l; scene = sc; looks.dress(l); sc.add(...FLY.map(f => f.m)); sky = sk; sea = se; lavas = hot; sun = sn; beam = bm; mills = ml; sets = st; pic = pc; land = LITE ? sc.children.filter(o => o.userData.land) : []; DUST = [L.g[0], L.sand[0], L.road, '#c9c4d2', '#e4f8ff', L.mud[0], '#d9b27c']; for (const t of PT) t.l = 0; sc.add(pop1, wind, jeep, blob, bits); document.body.dataset.biome = p.biome;
+    down1.length = 0; for (const f of FLY) f.m.visible = false; P = p; M = m; L = l; scene = sc; looks.dress(l); bits.material.color.setScalar(l.night ? .5 : 1); sc.add(...FLY.map(f => f.m)); sky = sk; sea = se; lavas = hot; sun = sn; beam = bm; mills = ml; sets = st; pic = pc; land = LITE ? sc.children.filter(o => o.userData.land) : []; DUST = [L.g[0], L.sand[0], L.road, '#c9c4d2', '#e4f8ff', L.mud[0], '#d9b27c']; for (const t of PT) t.l = 0; sc.add(pop1, wind, jeep, blob, bits); document.body.dataset.biome = p.biome;
     spec = sp; mode = sp.k ? 'party' : sp.d ? 'made' : sp.level ? 'random' : sp.old ? 'old' : 'daily'; key = sp.six ? '6-' + sp.seed.toLowerCase() : sp.seed !== undefined ? '5' + sp.level + sp.seed.toLowerCase() + '-' + sp.w : (sp.level || '') + (sp.no ?? sp.day) + (sp.w ? '-' + sp.w : ''); car = C.newCar(M); prev = { ...car }; started = false; lx = 1e9; camYaw = P.yaw; snapCam = true; dataOf.clear(); sc.add(plan.line, plan.drone, plan.spot); plan.load(M, (sp.v === 3 ? 'x' : '') + key + (sp.draft ? C.hashStr(JSON.stringify(sp.d)) : '')); maps();
     // ready the card for the new shapes off to one side, where the browser can
     warm ||= twin('Inky', '#4fc3ff', .5); sc.add(warm.g); await tick();
@@ -379,13 +382,13 @@ async function main() {
       if (car.wet) { over -= dt; if (over <= 0) restart() } }
     if (rep) repStep(Math.min(raw, .5)); else if (started && s === 'play' && !race) tellLive(now);
     const k = rep || car.done || car.wet || !started ? 1 : acc * C.TPS; pos.set(prev.x + (car.x - prev.x) * k, prev.y + (car.y - prev.y) * k, prev.z + (car.z - prev.z) * k); quat.set(prev.qx, prev.qy, prev.qz, prev.qw).slerp(q4.set(car.qx, car.qy, car.qz, car.qw), k);
-    if (car.wet) pos.y -= (1 - over) * 3; jeep.position.copy(pos); jeep.quaternion.copy(s === 'menu' ? q4.setFromAxisAngle(UP, P.yaw + Math.PI - .32) : quat); const inCar = view === 2 && (s === 'play' || s === 'replay'); jeep.visible = !inCar;
+    if (car.wet) pos.y -= (1 - over) * 3; jeep.position.copy(pos); jeep.quaternion.copy(s === 'menu' ? q4.setFromAxisAngle(UP, P.yaw + Math.PI - .32) : quat); const inCar = view === 2 && (s === 'play' || s === 'replay'); jeep.visible = !inCar; looks.dress(L); looks.lamp(jeep);
     spring(dt, s);
     wheels.forEach(({ h, w }, i) => { const y = -.8 + Math.min(.45, car.comp[i]); h.position.y += (y - h.position.y) * Math.min(1, dt * 30); const c = springs[i], top = -.02 + LEAN.y - Math.sin(LEAN.p) * WH[i][1] + Math.sin(LEAN.r) * WH[i][0] * .74; c.position.y = top; c.scale.y = Math.max(.2, top - h.position.y); if (i < 2) h.rotation.y = -car.steer * .5; w.rotation.x = -car.spin });
     const g = C.groundAt(M, pos.x, pos.y, pos.z), gy = Math.max(g.y, 0), up = pos.y - gy; blob.position.set(pos.x, gy + .1, pos.z); blob.quaternion.setFromUnitVectors(UP, v3.set(g.y < 0 ? 0 : g.nx, g.y < 0 ? 1 : g.ny, g.y < 0 ? 0 : g.nz)); f3.set(0, 0, -1).applyQuaternion(jeep.quaternion); blob.quaternion.multiply(q4.setFromAxisAngle(UP, Math.atan2(-f3.x, -f3.z))); blob.scale.setScalar(clamp(1.1 - up * .03, .5, 1.1)); blob.material.opacity = car.wet ? 0 : up > 1.8 || !shadows ? .55 : .5;
     moveGhosts(s === 'menu' ? (now / 1000 * C.TPS) % 7200 : car.t + (rep || car.done || car.wet || !started ? 0 : acc * C.TPS)); moveOthers(now); movePeers(now, dt); moveBits(dt); moveFly(dt); if (s === 'plan' && !opt.on && !document.body.classList.contains('menu')) plan.step(dt, planKeys()); plan.line.visible = s === 'plan' || !opt.set.noline && plan.has && /^(play|menu|end)$/.test(s); const at = camera(dt); gather(at.x, at.z);
     if (!still) { seaT += dt; for (const m of mills) m.rotation.z += dt * .8; beam.material.opacity = .24 + Math.sin(seaT * 2) * .08 } sea.material.uniforms.t.value = seaT; looks.time(seaT); if (lavas) lavas.material.uniforms.t.value = seaT; sea.material.uniforms.eye.value.copy(cam.position); sea.position.set(cam.position.x, 0, cam.position.z); sky.position.copy(cam.position);
-    sun.target.position.copy(at); sun.position.copy(at).addScaledVector(SUN, 110); cam.updateMatrixWorld(); if (s === 'play' || s === 'plan' || rep) hud(now); hum();
+    sun.target.position.copy(at); sun.position.copy(at).addScaledVector(looks.U.sunDir.value, 110); cam.updateMatrixWorld(); if (s === 'play' || s === 'plan' || rep) hud(now); hum();
     // what isn't worth a second drawing for the picture in the water
     looks.mirror(scene, cam, sea, looks.fx > 1 ? [bits, wind, blob, pop1, beam, ...FLY.map(f => f.m), ...sets.filter(x => x.small).map(x => x.im)] : []); gl.render(scene, cam);
   }

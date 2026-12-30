@@ -39,6 +39,7 @@ Find a part by grepping for its name: `const DATA=` (questions and answers) → 
 - `hopper-core3.js`: the frozen v3 map maker, for old links.
 - `hopper.js`: the game loop, menus, replays, leaderboard. Nearly all of it is inside `main()`.
 - `hopper-art.js` props, ground, sky · `hopper-build.js` wonders (loops, castles) · `hopper-cars.js` cars and paint · `hopper-look.js` light, water, effects
+- `hopper-scene.js`: the big sights on seed maps from `ENDDAY` on: time of day, sea life, train, village life, waterfall, volcano. Looks only and never solid, so changing it needs no new `BOARD` and no worker deploy. `sights(P)` picks them; `TIMES` in `hopper-art.js` has each time's light.
 - `hopper-party.js` parties and 3D lobby · `hopper-live.js` live players and chat · `hopper-shop.js` garage and coins · `hopper-controls.js` control settings · `hopper-plan.js` Plan Run (the drone and its red line)
 
 ### Snowdown

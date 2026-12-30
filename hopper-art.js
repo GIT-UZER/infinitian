@@ -20,7 +20,15 @@ export const LOOK = {
 
 // the season shifts a theme's colours: fresh greens in spring, gold in autumn, a dusting of snow in winter. Summer is the theme as it is
 const SEASON = { spring: { g: ['#8fd45f', .22], spot: ['#f0b8d0', .16] }, autumn: { g: ['#d08a34', .42], spot: ['#b8583a', .3], sand: ['#e0b878', .15] }, winter: { g: ['#f1f3f8', .62], sand: ['#f0eef4', .45], spot: ['#d5dbe8', .5], mud: ['#b0a6ac', .3], road: ['#d8cdc8', .3], sky: ['#cfe4f0', .25] } }, looks = new Map();
+// one time of day for the whole map. It changes the sky, the sea and the light, never the colours of the ground
+const mixed = (a, b, t) => { const p = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), q = p(b); return '#' + p(a).map((v, i) => Math.round(v + (q[i] - v) * t).toString(16).padStart(2, '0')).join('') }, TIMES = {
+  dawn: L => ({ sky: [mixed(L.sky[0], '#8f8fd8', .6), '#ffd9cc'], fog: mixed(L.fog, '#f2c8c8', .7), sea: [mixed(L.sea[0], '#5f78b0', .4), mixed(L.sea[1], '#e8b8c0', .45)], sun: '#ffd2b4', light: 2.7, hemi: ['#ead4ee', 1.35], sunAt: [.72, .36, -.6], cloud: ['#fff0ea', '#c8a4c0'] }),
+  gold: L => ({ sky: [mixed(L.sky[0], '#6478b4', .55), '#ffc47e'], fog: mixed(L.fog, '#f0b888', .72), sea: [mixed(L.sea[0], '#3c5f82', .45), mixed(L.sea[1], '#e8a878', .45)], sun: '#ffb468', light: 3.5, hemi: ['#d8c4e4', 1.15], sunAt: [-.76, .32, -.57], cloud: ['#ffe2bc', '#b07a8c'] }),
+  night: L => ({ sky: ['#0b1434', '#2a4674'], fog: '#1f335a', sea: [mixed(L.sea[0], '#0a1b3c', .74), mixed(L.sea[1], '#17406a', .72)], sun: '#c4d4ff', light: 1.6, hemi: ['#8ba4e0', 1.5], sunAt: [-.5, .62, -.6], cloud: ['#5a74ac', '#1c2c54'], dim: .3, lamp: 3.2, night: true }) };
 export function lookOf(M, w = M.biome) {
+  const L = season(M, w), t = TIMES[M.time]; if (!t) return L; const id = w + M.season + M.time; if (!looks.has(id)) looks.set(id, { ...L, ...t(L) }); return looks.get(id);
+}
+function season(M, w) {
   const S = SEASON[M.season]; if (!S) return LOOK[w]; const id = w + M.season; if (looks.has(id)) return looks.get(id);
   const part = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), mix = (a, [b, t]) => { const p = part(a), q = part(b), k = w === 'lava' ? t * .35 : w === 'sands' || w === 'desert' ? t * .6 : t; return '#' + p.map((v, i) => Math.round(v + (q[i] - v) * k).toString(16).padStart(2, '0')).join('') }, L = { ...LOOK[w] };
   for (const k in S) L[k] = Array.isArray(L[k]) ? L[k].map(c => mix(c, S[k])) : mix(L[k], S[k]); looks.set(id, L); return L;
@@ -36,17 +44,18 @@ export function makeArt(THREE, lite) {
   const wedge = (w, h, d, tw, td, c, x = 0, y = 0, z = 0, shift = 0, ry = 0) => { const g = new THREE.BoxGeometry(w, h, d), p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) p.setXYZ(i, p.getX(i) * tw / w, p.getY(i), p.getZ(i) * td / d + shift); return part(g, c, x, y, z, 0, ry) };
   const roof = (w, h, d, c, y, z = 0) => wedge(w, h, d, .05, d, c, 0, y, z);
   // join parts into one shape with flat faces and a color for each part. s: keep the part's own soft shading; m: how rough and how metal it is, for cars
-  function join(parts) {
-    let n = 0; for (const p of parts) n += p.g.attributes.position.count;
-    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), fin = parts.some(p => p.m) ? new Float32Array(n * 2) : null; let o = 0;
-    for (const p of parts) { const a = p.g.attributes.position.array, own = p.s && p.g.attributes.normal.array; if (fin) for (let i = 0, k = o / 3 * 2; i < a.length / 3; i++) { fin[k++] = p.m ? p.m[0] : .5; fin[k++] = p.m ? p.m[1] : .1 }
+  const SHINE = { '#7fd3f7': 1.5, '#8fd0e6': 1.5, '#ffe88a': 2.2, '#fff3b0': 2.4, '#fff2a0': 2.6, '#ff9a3c': 1.4, '#5f94ac': .8, '#d6f6ff': 1.4, '#ff7a2c': 1.6, '#ffd97a': .8 }, WARM = /^#(7fd3f7|8fd0e6|5f94ac)$/;   // what is lit up after dark: windows and lamps
+  function join(parts, lit) {
+    if (lit) lit = parts.some(p => SHINE[p.hex]); let n = 0; for (const p of parts) n += p.g.attributes.position.count;
+    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), CN = lit ? 4 : 3, col = new Float32Array(n * CN), fin = parts.some(p => p.m) ? new Float32Array(n * 2) : null; let o = 0;
+    for (const p of parts) { const glow = lit && SHINE[p.hex] || 0, pc = glow && WARM.test(p.hex) ? rgb('#ffc56e') : p.c, a = p.g.attributes.position.array, own = p.s && p.g.attributes.normal.array; if (fin) for (let i = 0, k = o / 3 * 2; i < a.length / 3; i++) { fin[k++] = p.m ? p.m[0] : .5; fin[k++] = p.m ? p.m[1] : .1 }
       for (let i = 0; i < a.length; i += 9) {
         const ux = a[i + 3] - a[i], uy = a[i + 4] - a[i + 1], uz = a[i + 5] - a[i + 2], vx = a[i + 6] - a[i], vy = a[i + 7] - a[i + 1], vz = a[i + 8] - a[i + 2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
-        for (let k = 0; k < 9; k += 3) { const q = o + i + k; pos[q] = a[i + k]; pos[q + 1] = a[i + k + 1]; pos[q + 2] = a[i + k + 2]; if (own) { nor[q] = own[i + k]; nor[q + 1] = own[i + k + 1]; nor[q + 2] = own[i + k + 2] } else { nor[q] = nx; nor[q + 1] = ny; nor[q + 2] = nz } col[q] = p.c[0]; col[q + 1] = p.c[1]; col[q + 2] = p.c[2] }
+        for (let k = 0; k < 9; k += 3) { const q = o + i + k; pos[q] = a[i + k]; pos[q + 1] = a[i + k + 1]; pos[q + 2] = a[i + k + 2]; if (own) { nor[q] = own[i + k]; nor[q + 1] = own[i + k + 1]; nor[q + 2] = own[i + k + 2] } else { nor[q] = nx; nor[q + 1] = ny; nor[q + 2] = nz } const h = q / 3 * CN; col[h] = pc[0]; col[h + 1] = pc[1]; col[h + 2] = pc[2]; if (lit) col[h + 3] = glow ? 2 + glow : 1 }
       }
       o += a.length; p.g.dispose();
     }
-    const g = new THREE.BufferGeometry(); for (const [k, a] of [['position', pos], ['normal', nor], ['color', col]]) g.setAttribute(k, new THREE.BufferAttribute(a, 3)); if (fin) g.setAttribute('fin', new THREE.BufferAttribute(fin, 2)); return g;
+    const g = new THREE.BufferGeometry(); for (const [k, a] of [['position', pos], ['normal', nor], ['color', col]]) g.setAttribute(k, new THREE.BufferAttribute(a, k === 'color' ? CN : 3)); if (fin) g.setAttribute('fin', new THREE.BufferAttribute(fin, 2)); return g;
   }
 
   // ---------- paint: soft light on flat faces, like folded paper models ----------
@@ -293,24 +302,26 @@ export function makeArt(THREE, lite) {
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let v = 0, a = .5; for (let p = 5; p < 130; p *= 2) { const X = x / n * p, Y = y / n * p, i = Math.floor(X), j = Math.floor(Y); let u = X - i, w = Y - j; u = u * u * u * (u * (u * 6 - 15) + 10); w = w * w * w * (w * (w * 6 - 15) + 10); v += a * ((rnd(i, j, p) * (1 - u) + rnd(i + 1, j, p) * u) * (1 - w) + (rnd(i, j + 1, p) * (1 - u) + rnd(i + 1, j + 1, p) * u) * w); a *= .5 } d[y * n + x] = Math.min(255, v * 255) }
     puffs = new THREE.DataTexture(d, n, n, THREE.RedFormat); puffs.wrapS = puffs.wrapT = THREE.RepeatWrapping; puffs.magFilter = THREE.LinearFilter; puffs.minFilter = THREE.LinearMipmapLinearFilter; puffs.generateMipmaps = true; puffs.unpackAlignment = 1; puffs.needsUpdate = true; return puffs }
   function sky(M) { const L = lookOf(M), R = mulberry((M.seed | 0) + 77), a = new THREE.Color(L.sky[0]), b = new THREE.Color(L.fog), gloom = M.biome === 'lava';
-    const m = new THREE.Mesh(new THREE.SphereGeometry(1900, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { a: { value: a }, b: { value: b }, w: { value: new THREE.Color(L.sun).lerp(new THREE.Color(gloom ? '#6a4a48' : '#ffffff'), gloom ? .8 : .72) }, u: { value: b.clone().lerp(a, .42).multiplyScalar(.93) }, s: { value: new THREE.Vector3(-.5, .55, -.6).normalize() }, n1: { value: noise() }, o: { value: new THREE.Vector3(R(), R(), .43 + R() * .075) } }, vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `varying vec3 d; uniform vec3 a,b,s,w,u,o; uniform sampler2D n1;
+    const m = new THREE.Mesh(new THREE.SphereGeometry(1900, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { a: { value: a }, b: { value: b }, nt: { value: L.night ? 1 : 0 }, w: { value: L.cloud ? new THREE.Color(L.cloud[0]) : new THREE.Color(L.sun).lerp(new THREE.Color(gloom ? '#6a4a48' : '#ffffff'), gloom ? .8 : .72) }, u: { value: L.cloud ? new THREE.Color(L.cloud[1]) : b.clone().lerp(a, .42).multiplyScalar(.93) }, s: { value: new THREE.Vector3(...(L.sunAt || [-.5, .55, -.6])).normalize() }, n1: { value: noise() }, o: { value: new THREE.Vector3(R(), R(), .43 + R() * .075) } }, vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `varying vec3 d; uniform vec3 a,b,s,w,u,o; uniform float nt; uniform sampler2D n1; float hs(vec3 p){ return fract(sin(dot(p, vec3(12.9898,78.233,37.719)))*43758.5453); }
       float puff(vec2 p){ return texture2D(n1,p).r*.62 + texture2D(n1,p*2.9+.31).r*.26 + texture2D(n1,p*8.3+.77).r*.12; }
-      void main(){ vec3 n = normalize(d); vec3 c = mix(b,a,pow(smoothstep(-.02,.75,n.y),.7)); float k = dot(n,s); c += vec3(1.,.86,.62)*(pow(max(k,0.),12.)*.16+pow(max(k,0.),900.)*1.4);
+      void main(){ vec3 n = normalize(d); vec3 c = mix(b,a,pow(smoothstep(-.02,.75,n.y),.7)); float k = dot(n,s); if (nt < .5) c += vec3(1.,.86,.62)*(pow(max(k,0.),12.)*.16+pow(max(k,0.),900.)*1.4);
+        else { vec3 q = n*120., i = floor(q); float h = hs(i), big = hs(i + 7.); vec3 e = q - i - .5 - (vec3(hs(i+1.), hs(i+2.), hs(i+3.)) - .5)*.5; c += vec3(.8 + .2*big, .88, 1.)*step(.985, h)*smoothstep(.2 + .16*big, .03, length(e))*(.35 + .8*big*big)*smoothstep(.02,.25,n.y);
+          c += vec3(.35,.45,.75)*pow(max(k,0.),40.)*.3; float m = smoothstep(.99895, .99915, k); vec3 mx = normalize(cross(s, vec3(0.,1.,0.))); vec2 mp = vec2(dot(n, mx), dot(n, cross(mx, s)))*4.; float spots = texture2D(n1, mp + .37).r*.7 + texture2D(n1, mp*2.7).r*.3; c = mix(c, vec3(.93,.95,1.)*mix(.62, 1.02, smoothstep(.36,.56,spots)), m); }
         if (n.y > .015) { vec2 p = n.xz/(n.y + .2)*vec2(.15,.19) + o.xy; float q = puff(p), thick = smoothstep(o.z, o.z + .19, q), away = smoothstep(.02,.2,n.y);
-          float lit = clamp(.62 + (q - puff(p + s.xz*.022))*5.5, 0., 1.); vec3 cl = mix(u, w, lit*(1. - thick*.18)); cl += vec3(1.,.9,.72)*pow(max(k,0.),8.)*(1.-thick)*.3;
+          float lit = clamp(.62 + (q - puff(p + s.xz*.022))*5.5, 0., 1.); vec3 cl = mix(u, w, lit*(1. - thick*.18)); cl += vec3(1.,.9,.72)*pow(max(k,0.),8.)*(1.-thick)*(nt > .5 ? .05 : .3);
           c = mix(c, mix(b, cl, .35 + .65*away), thick*away*.93); }
         gl_FragColor = vec4(c,1.);
 #include <colorspace_fragment>
-}` })); m.frustumCulled = false; m.renderOrder = -3;
+}` })); m.frustumCulled = false; m.renderOrder = -3; m.userData.sun = m.material.uniforms.s.value;
     // three rows of hills and mountains, paler the further they are, with open sea between them
     const cliff = new THREE.Color(L.cliff), green = new THREE.Color(L.g[1]), cold = /snow|frost/.test(M.biome) || M.season === 'winter' && M.biome !== 'lava', P = [], K = [], c = new THREE.Color(), N = 220;
     for (let row = 0; row < 3; row++) { const far = 1780 - row * 90, tall = [250, 150, 78][row], ph = R() * 90, haze = [.7, .54, .38][row], land = cliff.clone().lerp(green, [.15, .4, .7][row]), hs = [], at = (i, f) => { const q = i / N * 6.28319; return [Math.sin(q) * far * f, Math.cos(q) * far * f] };
       for (let i = 0; i <= N; i++) { const q = (i % N) / N * 6.28319, v = x => Math.sin(q * x + ph * x), big = .5 + .28 * v(2) + .22 * v(3 + row), jag = .5 + .24 * v(11 + row * 3) + .16 * v(23) + .1 * v(47); hs.push(Math.max(-14, (big - .42 - row * .04) * 1.9 * tall * (.45 + jag * .85))) }
-      for (let i = 0; i < N; i++) for (const [p, q, t] of [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 0, 0], [1, 1, 0], [0, 1, 0]]) { const h = hs[i + p], y = q ? h : -14, [x, z] = at(i + p, 1); P.push(x, y, z); const slope = (hs[i + 1] - hs[i]) / (tall * .16), light = 1 - Math.max(-.16, Math.min(.2, slope * .12)); c.copy(land).multiplyScalar(light); if (cold && q && h > tall * .45) c.lerp(new THREE.Color('#ffffff'), .75); c.lerp(b, q ? haze : Math.min(1, haze + .3)); K.push(c.r, c.g, c.b) } }
+      for (let i = 0; i < N; i++) for (const [p, q, t] of [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 0, 0], [1, 1, 0], [0, 1, 0]]) { const h = hs[i + p], y = q ? h : -14, [x, z] = at(i + p, 1); P.push(x, y, z); const slope = (hs[i + 1] - hs[i]) / (tall * .16), light = 1 - Math.max(-.16, Math.min(.2, slope * .12)); c.copy(land).multiplyScalar(light); if (cold && q && h > tall * .45) c.lerp(new THREE.Color(L.night ? '#566ca6' : '#ffffff'), .75); c.lerp(b, q ? haze : Math.min(1, haze + .3)); K.push(c.r, c.g, c.b) } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(K), 3)); const l = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, depthWrite: false, side: THREE.DoubleSide })); l.frustumCulled = false; l.renderOrder = -2; m.add(l); return m }
   // a hot air balloon: striped cloth, ropes and a basket
   function balloon(i) { const [x, y, z] = [['#e8504a', '#fff4e2', '#f2b632'], ['#3f7fd0', '#fff4e2', '#ffd23c'], ['#8a5ad0', '#ffb0c8', '#fff4e2'], ['#2f9a6a', '#ffe08a', '#e8504a']][i % 4], p = []; for (let k = 0; k < 16; k++) { const from = k / 16 * 6.28319, c = i % 2 ? [x, y][k % 2] : [x, x, y, z][k % 4]; p.push(part(new THREE.SphereGeometry(7, 2, 9, from, .3927, 0, 2.05).scale(1, 1.08, 1), c, 0, 14, 0), part(new THREE.CylinderGeometry(6.2, 1.7, 5.6, 2, 1, true, from, .3927), c, 0, 7.75, 0)) }
     p.push(cyl(1.75, 1.75, .5, 14, z, 0, 5, 0), box(2.5, 1.7, 2.5, '#a8713e', 0, .4, 0), box(2.8, .3, 2.8, '#7a4d2a', 0, 1.3, 0), cyl(.3, .4, .7, 8, '#6d7a8c', 0, 3.3, 0), cone2(.28, 1, '#ffb03c', 0, 4.1, 0)); for (const a of [-1, 1]) for (const b of [-1, 1]) p.push(cyl(.05, .05, 3.8, 4, '#5a4636', a * 1.25, 3.1, b * 1.25)); return p }
   const cone2 = (r, h, c, x, y, z) => cyl(0, r, h, 7, c, x, y, z);
-  return { tones, picture, join, matte, paint, cars, jeep, lamps, ring, ringGlow, spring, wheel, props, sails, ground, pools, decks, checks, gate, sea, sky, balloon, box, cyl };
+  return { part, ball, wedge, noise, tones, picture, join, matte, paint, cars, jeep, lamps, ring, ringGlow, spring, wheel, props, sails, ground, pools, decks, checks, gate, sea, sky, balloon, box, cyl };
 }

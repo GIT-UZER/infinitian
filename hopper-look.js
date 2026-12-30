@@ -16,17 +16,17 @@ function web(THREE) {
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const X = x / n * cells, Y = y / n * cells, i = Math.floor(X), j = Math.floor(Y); let a = 9, b = 9; for (let v = -1; v < 2; v++) for (let u = -1; u < 2; u++) { const q = px[((j + v + cells) % cells) * cells + (i + u + cells) % cells], d = Math.hypot(i + u + q[0] - X, j + v + q[1] - Y); if (d < a) { b = a; a = d } else if (d < b) b = d } const k = Math.pow(Math.max(0, 1 - (b - a) * 1.25), 2.6) * 255; D.set([k, k, k, 255], (y * n + x) * 4) }
   const t = new THREE.DataTexture(D, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
-const HEAD = 'uniform sampler2D gr, wb; uniform float gt, fx; uniform vec3 sunDir, skyTop, skyLow, under; uniform float level;\n';
+const HEAD = 'uniform sampler2D gr, wb; uniform float gt, fx; uniform vec3 sunDir, skyTop, skyLow, under, lampP, lampD; uniform float level, dim, lampK;\n';
 // mist that lies low over the water and drifts. It's thicker down low, clumpy, and it glows toward the sun. Close to you there is none, so the road is always clear
 const MIST = `vec4 mist(vec3 w, vec3 fogC){ vec3 d = w - cameraPosition; float L = length(d), far = max(0., L - 26.), H = 13., y0 = max(0., cameraPosition.y - level), y1 = max(0., w.y - level), dy = (y1 - y0)/H;
     float col = exp(-min(y0, y1)/H) * (abs(dy) < .01 ? 1. : (1. - exp(-abs(dy)))/abs(dy)), k = 1.;
     if (fx > .5) { k = 0.; float R = min(L, 240.); for (int i = 0; i < 4; i++) { vec3 p = cameraPosition + d/L * R * (float(i) + .6)*.25; k += texture2D(gr, p.xz*.0052 + vec2(gt*.006, gt*.0035) + p.y*.011).r; } k = .25 + 1.6*smoothstep(.25,.75,k*.25); }
-    float a = (1. - exp(-far*col*k*.0085))*.8, s = pow(max(dot(d/L, sunDir), 0.), 7.); return vec4(fogC + vec3(.2,.13,.05)*s, a); }\n`;
+    float a = (1. - exp(-far*col*k*.0085))*.8, s = pow(max(dot(d/L, sunDir), 0.), 7.); return vec4(fogC + vec3(.2,.13,.05)*s*dim, a); }\n`;
 // light bent by the waves, drawn as thin bright lines that wander
 const CAUSTIC = 'float caustic(vec2 p){ vec2 j = (texture2D(gr, p*.03 + gt*.004).gb - .5)*.12; float a = texture2D(wb, p*.062 + j + vec2(gt*.016, gt*.011)).r, b = texture2D(wb, p.yx*.079 - j - vec2(gt*.013, -gt*.018)).r; return min(a, b)*2.6; }\n';
 
 export function makeLook(THREE, gl, lite) {
-  const V = (x, y, z) => new THREE.Vector3(x, y, z), U = { gr: { value: grain(THREE) }, wb: { value: web(THREE) }, gt: { value: 0 }, fx: { value: lite ? 0 : 2 }, sunDir: { value: V(-.5, .8, -.42).normalize() }, skyTop: { value: new THREE.Color() }, skyLow: { value: new THREE.Color() }, under: { value: new THREE.Color() }, level: { value: 0 } };
+  const V = (x, y, z) => new THREE.Vector3(x, y, z), U = { gr: { value: grain(THREE) }, wb: { value: web(THREE) }, gt: { value: 0 }, fx: { value: lite ? 0 : 2 }, sunDir: { value: V(-.5, .8, -.42).normalize() }, skyTop: { value: new THREE.Color() }, skyLow: { value: new THREE.Color() }, under: { value: new THREE.Color() }, level: { value: 0 }, dim: { value: 1 }, lampK: { value: 0 }, lampP: { value: V(0, 0, 0) }, lampD: { value: V(0, 0, -1) } }, DAY = U.sunDir.value.clone(); let worn = null;
   // soft shadows: sharp where something touches the ground, softer the further away it is
   const chunk = THREE.ShaderChunk.shadowmap_pars_fragment.replace(/(#elif defined\( SHADOWMAP_TYPE_PCF_SOFT \))[\s\S]*?(#elif defined\( SHADOWMAP_TYPE_VSM \))/, `$1
     vec2 tx = 1./shadowMapSize; float an = 6.28318*fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(.06711056,.00583715)))), bl = 0., nb = 0.;
@@ -60,7 +60,8 @@ export function makeLook(THREE, gl, lite) {
         { vec3 eyeV = normalize(vViewPosition), nW = inverseTransformDirection(normal, viewMatrix); float nv = saturate(dot(normal, eyeV)), away = length(vViewPosition);
           // corners, hollows and undersides get less of the sky's light
           #ifdef USE_COLOR_ALPHA
-            ao = vColor.a;
+            // a part that shines after dark carries how brightly in the same number, from 2 up
+            ao = vColor.a > 1.5 ? 1. : vColor.a; if (vColor.a > 2.01) totalEmissiveRadiance += vColor.rgb*(vColor.a - 2.);
           #endif
           #ifdef USE_INSTANCING
             ao *= mix(.5, 1., smoothstep(-.2, 1.5, gP.y));
@@ -74,6 +75,8 @@ export function makeLook(THREE, gl, lite) {
           ${car ? `// the sky, the horizon and the ground, mirrored in the paint
           vec3 rf = inverseTransformDirection(reflect(-eyeV, normal), viewMatrix); vec3 env = mix(under*.24, mix(skyLow, skyTop, smoothstep(.02, .75, rf.y)), smoothstep(-.12, .1, rf.y)); env *= .8 + .45*texture2D(gr, rf.xz*.16/(abs(rf.y) + .35)).a;
           vec3 f0 = mix(vec3(.05), diffuseColor.rgb, gF.y), fr = f0 + (1. - f0)*pow(1. - nv, 5.)*(1. - gF.x*.6); float gl = 1. - smoothstep(.35, .9, gF.x); vec3 sh = env*fr*(gl*.95 + .08)*ao; ${lite ? 'reflectedLight.directDiffuse += sh*.8;' : 'reflectedLight.indirectSpecular += sh;'}` : ''}
+          ${car ? '' : `// the car's headlights, after dark
+          if (lampK > 0.) { vec3 q = gW - lampP; float l = length(q), c = dot(q/l, lampD); reflectedLight.directDiffuse += diffuseColor.rgb*vec3(1.,.86,.62)*lampK*(smoothstep(.72, .97, c)*.85 + smoothstep(.3, .8, c)*.15)*(.3 + .7*saturate(dot(nW, -q/l)*2.5))/(1. + l*l*.0016)*smoothstep(75., 20., l)*smoothstep(.2, 2.5, l); }`}
           // a rim of skylight along the edges
           float rim = pow(1. - nv, 3.2)*(.3 + .7*saturate(nW.y*.6 + .5))*(1. - smoothstep(30., 120., away)); reflectedLight.indirectDiffuse += mix(skyLow, skyTop, .35)*rim*${car ? '.13' : land ? '0.' : '.26'}*ao; }`);
       put('#include <fog_fragment>', '#include <fog_fragment>\n#ifdef USE_FOG\n{ vec4 m = mist(gW, fogColor); gl_FragColor.rgb = mix(gl_FragColor.rgb, m.rgb, m.a); }\n#endif');
@@ -95,13 +98,13 @@ export function makeLook(THREE, gl, lite) {
           vec2 s = ((a.gb-.5)*.5 + (b.gb-.5)*.55 + (c3.gb-.5)*.4*calm)*calm*(1. - smoothstep(-3., 1.5, d)*.5); vec3 k = normalize(vec3(-s.x, .62, -s.y)), v = normalize(cameraPosition - w); float crest = b.r*.6 + a.r*.4;
           vec3 c = mix(deep, shal, smoothstep(0.,.8,e)*.9);
           // the sandy bottom shows through where it's shallow, with the light dancing on it
-          float clear = smoothstep(.12, .78, e); vec2 q = p + s*3.; c = mix(c, sand*mix(shal, vec3(1.), .35), clear*clear*.5); if (fx > .5) c += (sand*.6 + .25)*caustic(q)*clear*.5/(1. + far*.012); c *= .86 + .3*crest;
+          float clear = smoothstep(.12, .78, e); vec2 q = p + s*3.; c = mix(c, sand*dim*mix(shal, vec3(1.), .35), clear*clear*.5); if (fx > .5) c += (sand*.6 + .25)*dim*caustic(q)*clear*.5/(1. + far*.012); c *= .86 + .3*crest;
           // sunlight coming through the tops of the waves
           c += shal*pow(max(dot(v, -sunDir*vec3(1.,-.15,1.)), 0.), 3.)*smoothstep(.5,.9,crest)*.4;
           float foam = smoothstep(-1.7,.1, d + (c3.r-.5)*3.2 + sin(t*.8 + a.a*9.)*.5)*(.12 + .88*smoothstep(.34,.72,texture2D(gr, p*.13 + t*.012).r));
           float nv = max(dot(v, k), 0.), f = (.03 + .97*pow(1. - nv, 5.))*(1. - foam*.8); vec3 rf = reflect(-v, k), sk = mix(fog*.95, skyTop, smoothstep(.0,.65,abs(rf.y))*.85);
           c = enc(c); vec3 r = enc(sk); if (mirK > 0.) { vec2 m = mq.xy/mq.w + s*vec2(.42,.6)*(.35 + 8./(far + 14.))*.5; vec3 im = texture2D(mir, clamp(m, .002, .998)).rgb; r = mix(r, im, mirK); } c = mix(c, r, clamp(f*1.15, 0., .92));
-          c += vec3(1.,.93,.8)*pow(max(dot(rf, sunDir),0.), 190.)*.75*(1. - foam); c = mix(c, vec3(.95,.985,.985), foam*.74);
+          c += vec3(1.,.93,.8)*(.15 + .85*dim)*pow(max(dot(rf, sunDir),0.), 190.)*.75*(1. - foam); c = mix(c, vec3(.95,.985,.985)*(.25 + .75*dim), foam*.74);
           vec3 fg = enc(fog); c = mix(c, fg, smoothstep(250.,1500.,far)); vec4 mi = mist(w, fg); c = mix(c, mi.rgb, mi.a); gl_FragColor = vec4(c, 1.); }` });
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000).rotateX(-Math.PI / 2), m); mesh.frustumCulled = false; return mesh;
   }
@@ -117,5 +120,5 @@ export function makeLook(THREE, gl, lite) {
     const off = [water, ...hide].filter(o => o.visible), auto = gl.shadowMap.autoUpdate; for (const o of off) o.visible = false; gl.shadowMap.autoUpdate = false; gl.setRenderTarget(rt); gl.clear(); gl.render(scene, mc); gl.setRenderTarget(null); gl.shadowMap.autoUpdate = auto; for (const o of off) o.visible = true; u.mir.value = rt.texture; u.mirK.value = 1;
   }
   const color = c => new THREE.Color(c);
-  return { wrap, sea, mirror, U, get fx() { return U.fx.value }, set fx(v) { U.fx.value = lite ? 0 : v }, dress(L) { U.skyTop.value.copy(color(L.sky[0])); U.skyLow.value.copy(color(L.fog)); U.under.value.copy(color(L.g[0])) }, time(t) { U.gt.value = t } };
+  return { wrap, sea, mirror, U, get fx() { return U.fx.value }, set fx(v) { U.fx.value = lite ? 0 : v }, dress(L) { if (worn === L) return; worn = L; U.dim.value = L.dim ?? 1; U.lampK.value = L.lamp || 0; U.sunDir.value.copy(L.sunAt ? V(...L.sunAt).normalize() : DAY); U.skyTop.value.copy(color(L.sky[0])); U.skyLow.value.copy(color(L.fog)); U.under.value.copy(color(L.g[0])) }, time(t) { U.gt.value = t }, lamp(car) { if (!U.lampK.value) return; const d = U.lampD.value.set(0, -.06, -1).normalize().applyQuaternion(car.quaternion); U.lampP.value.set(0, .35, -1.7).applyQuaternion(car.quaternion).add(car.position); return d } };
 }
