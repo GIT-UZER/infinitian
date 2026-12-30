@@ -1,7 +1,7 @@
 // Hopper parties: everyone in the room plays together, and the host alone picks the map, how it's played, and when it stops.
 // This file holds the 3D lobby (the jeeps parked side by side), its panel, the colours and the emotes. hopper.js loads the maps and drives. The room itself is in worker.js.
 import { nickname } from './names.js?v=2';
-import { LOOK } from './hopper-art.js?v=16';
+import { LOOK } from './hopper-art.js?v=17';
 import { PAINT, CARS, OWN, paintOf, carOf, inkOf, lookNo } from './hopper-cars.js?v=1';
 export const EMOTES = [['📯', 'Horn'], ['👋', 'Wave'], ['😂', 'Laugh'], ['😮', 'Wow'], ['❤️', 'Love'], ['👍', 'Nice']];
 // the paints a car can have, as buttons

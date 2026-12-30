@@ -1,6 +1,6 @@
 // Hopper's wonders: how the huge things are drawn. Where they stand, and what's solid about them, is worked out in hopper-core.js.
 // Each one is built around the middle of its island, with -z along the road, then turned into place.
-import { loopPos, LOOP_W, GATE, WALL } from './hopper-core.js?v=14';
+import { loopPos, LOOP_W, GATE, WALL } from './hopper-core.js?v=15';
 const STONE = { meadow: ['#d9cfbb', '#c4b8a2', '#8a4a3c'], desert: ['#e6c48c', '#d0a868', '#b0502e'], tropic: ['#e8dcc0', '#cfc09c', '#2f8f9a'], dusk: ['#a893b8', '#8b76a0', '#4b3a78'], sands: ['#efd6a0', '#d8b878', '#c8703a'], lava: ['#6a5a62', '#50434c', '#c23a1c'], frost: ['#dcebf5', '#b8d2e6', '#4a7fc0'], jungle: ['#a8b394', '#87947a', '#3f7a3c'] };
 const SKIN = ['#e8b48c', '#9fb7a6', '#c9a0dc', '#8fb8d8'], HOT = '#ff4f9a';
 export function makeBuild({ THREE, part, box, cyl, ball, wedge, height, mulberry, STEP }) {

@@ -1,7 +1,7 @@
 // Hopper's big sights: the time of day, sea life, a train on a viaduct, village life, a giant waterfall and a far-off volcano.
 // Looks only. Nothing here moves, and nothing here can be hit: the shapes stand where no car can reach them, or tight against a wall.
 // So a map keeps its road, its times and its leaderboard whatever is drawn around it. Which sights a map gets comes from its seed.
-import { height, hashStr, mulberry, STEP, BOXES } from './hopper-core.js?v=14';
+import { height, hashStr, mulberry, STEP, BOXES } from './hopper-core.js?v=15';
 
 // only maps from a seed made with the current rules. Dailies before ENDDAY and maps players built look the way they did
 export function sights(P) {

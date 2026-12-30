@@ -35,7 +35,7 @@ Find a part by grepping for its name: `const DATA=` (questions and answers) → 
 ### Hopper
 
 - `hopper-core.js`: maps, ground, car physics, Inky's driving, ghosts. No graphics; shared by the page, the server and the tools.
-- `ENDDAY` in `hopper-core.js` is the first daily with the new rules: corkscrews only at the finish, fewer trees, new sea and village things, and the heavier car. `P.G.mid` and `P.old` keep earlier dailies exactly as they were. `boardOf(day)` gives each daily its board letter; use it instead of `BOARD` for dated days.
+- `ENDDAY` in `hopper-core.js` is the first daily with the new rules: corkscrews only at the finish, fewer trees, new sea and village things, and the heavier car (it grips in corners; `loose` in `NEW` makes it slide only after a hard sideways hit). `P.G.mid` and `P.old` keep earlier dailies exactly as they were. `boardOf(day)` gives each daily its board letter; use it instead of `BOARD` for dated days.
 - `hopper-core3.js`: the frozen v3 map maker, for old links.
 - `hopper.js`: the game loop, menus, replays, leaderboard. Nearly all of it is inside `main()`.
 - `hopper-art.js` props, ground, sky · `hopper-build.js` wonders (loops, castles) · `hopper-cars.js` cars and paint · `hopper-look.js` light, water, effects

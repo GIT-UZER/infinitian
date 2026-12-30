@@ -1,6 +1,6 @@
 // Island Hopper's looks: the jeep, every prop, the ground, the sea and the sky. All of it is made here from simple shapes, so there are no model files to download.
-import { height, ribbon, mulberry, GRASS, SAND, ROAD, ROCK, ICE, MUD, STEP, BOXES } from './hopper-core.js?v=14';
-import { makeBuild } from './hopper-build.js?v=3';
+import { height, ribbon, mulberry, GRASS, SAND, ROAD, ROCK, ICE, MUD, STEP, BOXES } from './hopper-core.js?v=15';
+import { makeBuild } from './hopper-build.js?v=4';
 import { makeCars } from './hopper-cars.js?v=1';
 
 // the look: turquoise sea, soft plains, and steep ground in one deep colour, so every ridge and crater reads from far away

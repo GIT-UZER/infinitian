@@ -1,15 +1,15 @@
 // Hopper: the game itself. Map and car: hopper-core.js. Looks: hopper-art.js.
 // Three ways to play: the daily map (with a leaderboard), any map from a seed or a player, and parties with friends (hopper-party.js), where the host picks the maps.
-import * as C from './hopper-core.js?v=14';
-import { makeArt, LOOK, lookOf } from './hopper-art.js?v=16';
+import * as C from './hopper-core.js?v=15';
+import { makeArt, LOOK, lookOf } from './hopper-art.js?v=17';
 import { rudeName, nickname } from './names.js?v=2';
 import * as Club from './club.js?v=4';
 import { makeLive } from './hopper-live.js?v=4';
-import { makeParty, idOf } from './hopper-party.js?v=5';
+import { makeParty, idOf } from './hopper-party.js?v=6';
 import { carOf } from './hopper-cars.js?v=1';
-import { makeShop, TRICK } from './hopper-shop.js?v=4';
+import { makeShop, TRICK } from './hopper-shop.js?v=5';
 import { makeLook } from './hopper-look.js?v=2';
-import { makeScene, sights } from './hopper-scene.js?v=1';
+import { makeScene, sights } from './hopper-scene.js?v=2';
 import { makeControls } from './hopper-controls.js?v=3';
 import { makePlan } from './hopper-plan.js?v=1';
 const $ = id => document.getElementById(id), get = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} };
