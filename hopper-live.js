@@ -27,7 +27,7 @@ export function makeLive(API, VER, on) {
   const again = () => { if (!day) return; tries++; clearTimeout(timer); timer = setTimeout(open, Math.min(60e3, 2000 * 2 ** Math.min(5, tries)) * (.7 + Math.random() * .6)) };
   function open() {
     if (!day) return; if (document.hidden) { timer = setTimeout(open, 5000); return }
-    let w; try { w = new WebSocket(`${API.replace(/^http/, 'ws')}/live/${day}?v=${VER}&r=${room}`) } catch { return again() } ws = w; let full = false;
+    let w; try { w = new WebSocket(`${API.replace(/^http/, 'ws')}/live/${day}?v=${VER(day)}&r=${room}`) } catch { return again() } ws = w; let full = false;
     w.onopen = () => { if (w === ws) w.send(JSON.stringify({ t: 'hi', name: nickname() })) };
     w.onclose = () => { if (w !== ws) return; drop(); if (full && room < 20) { room++; open() } else again() };
     w.onmessage = e => { if (w !== ws || e.data === 'pong') return; let m; try { m = JSON.parse(e.data) } catch { return }
