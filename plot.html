@@ -82,7 +82,7 @@ addEventListener('DOMContentLoaded',()=>setTimeout(()=>{t.forEach(clearTimeout);
 <nav id="side" aria-label="Games"><button type="button" id="close" aria-label="Close menu">&times;</button><h3><img id="menuocto" class="octo" alt="" style="--s:2">GAMES</h3>
 <a href="./">All games</a><a href="infinitian.html">Infinitian</a><a href="geo.html">Geo Dive</a><a href="wordle.html">Infinite Wordle</a><a href="erk-phone.html">Erk-Phone</a><a href="plot.html" aria-current="page">Draw the Plot</a><a href="arch-strike.html">Arch Strike</a><a href="hopper.html">Hopper</a><a href="snowdown.html">Snowdown</a><div class="help"><a href="https://logdegret.github.io/draw-the-plot.html" target="_blank" rel="noopener">How to play Draw the Plot</a><a href="https://logdegret.github.io/guides.html" target="_blank" rel="noopener">All guides</a><a href="https://logdegret.github.io/privacy.html" target="_blank" rel="noopener">Privacy</a></div><button type="button" id="blank" class="blankbtn">Open in about:blank</button></nav>
 <main id="app"></main>
-<script src="lobby.js?v=12241"></script>
+<script src="lobby.js?v=12241"></script><script src="daily.js?v=1"></script>
 <script>
 const $=id=>document.getElementById(id),app=$('app');
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -245,28 +245,42 @@ function setupChart(){
 addEventListener('resize',()=>{if(cv&&document.body.contains(cv)){size();render(done?topic.n:0)}});
 
 // ---------- a game ----------
-let run=[],round=0,total=0,results=[],party=null,partyTimer=0,clock=0;
-const hud=()=>`<div class="hud"><div class="chip">ROUND<b>${round+1}/${run.length}</b></div><div class="chip">SCORE<b id="sc">${total}</b></div>${party?`<div class="chip">TIME<b id="clock">${SECS}</b></div>`:''}</div>`;
+let run=[],round=0,total=0,results=[],party=null,partyTimer=0,clock=0,daily='';   // daily: the day of the daily being played, or ''
+// the daily is five Wikipedia topics: there are too few Google Trends ones to go round without repeats
+const today=()=>Daily.picks('plot',DATA.wiki.map(t=>t.name),ROUNDS,Daily.day());
+// it remembers its place, so a reload carries on with the next topic
+const keep=()=>{if(daily)store.set('plot-day',{day:daily,names:run.map(t=>t.name),res:results})};
+const kept=()=>{const k=store.get('plot-day',null);return k&&k.day===Daily.day()?k:null};
+const sum=k=>k.res.reduce((a,r)=>a+r.pts,0);
+const hud=()=>`<div class="hud"><div class="chip">ROUND<b>${round+1}/${run.length}</b></div><div class="chip">SCORE<b id="sc">${total}</b></div>${daily?`<div class="chip">DAILY<b>#${Daily.no(daily)}</b></div>`:''}${party?`<div class="chip">TIME<b id="clock">${SECS}</b></div>`:''}</div>`;
 function home(){
-  party=null;clearTimeout(partyTimer);clearInterval(clock);cancelAnimationFrame(anim);topic=null;
-  const best=store.get('plot-best',0),n=store.get('plot-runs',0);
+  party=null;clearTimeout(partyTimer);clearInterval(clock);cancelAnimationFrame(anim);topic=null;daily='';
+  const best=store.get('plot-best',0),n=store.get('plot-runs',0),k=kept(),row=Daily.streak('plot');
   app.innerHTML=`<h1>DRAW THE <span>PLOT</span></h1>
   ${buddy('happy',pick(["What happened next? Finish the line!","Spiky or steady? You draw, I'll check.","Every topic has a story. Can you finish it?"]),6)}
   <div class="panel"><p>I show you how often people searched for something, or looked it up on Wikipedia, up to a point. You drag from the dot to <b>finish the line</b>: what happened next?</p>
   <p>Then the real line appears. Match its shape and its peak to score up to 1000 a round, ${ROUNDS} rounds a game. The dates are on every chart.</p>
-  <div class="row"><button id="go">PLAY</button><button id="lob" class="alt">PLAY WITH FRIENDS</button></div>
+  <div class="row"><button id="dgo">${!k?'DAILY PLOT':k.res.length<ROUNDS?'CONTINUE DAILY':'TODAY: '+sum(k)}</button></div>
+  <small style="margin-top:8px">${row?Daily.row(row)+(Daily.done('plot')?'':'. Play today to keep it going!'):'The same 5 topics for everyone, new every day.'}</small>
+  <div class="row"><button id="go" class="alt">ENDLESS</button><button id="lob" class="alt">PLAY WITH FRIENDS</button></div>
   <small style="margin-top:10px">${best?'Best game: '+best+' · ':''}Games: ${n}</small></div>
   <footer>Data: Google Trends search interest (100 = the busiest point on the chart), and monthly page views of English Wikipedia articles from the Wikimedia Foundation's pageview statistics.</footer>`;
-  $('go').onclick=start;$('lob').onclick=()=>Lobby.open();
+  $('go').onclick=start;$('dgo').onclick=startDaily;$('lob').onclick=()=>Lobby.open();
 }
+async function startDaily(){
+  $('dgo').disabled=true;await load();if(party||Lobby.active)return;
+  let k=kept();if(k&&!k.names.every(n=>DATA.wiki.some(t=>t.name===n)))k=null;
+  daily=Daily.day();run=(k?k.names:today()).map(n=>DATA.wiki.find(t=>t.name===n));
+  results=k?k.res:[];total=k?sum(k):0;round=results.length;round<ROUNDS?ask():finish(true)}
 function pickRounds(shuffle){   // shuffle(list,n) gives n random items
   const k=Math.min(TRENDS,DATA.trends.length);
   return shuffle([...shuffle(DATA.trends,k),...shuffle(DATA.wiki,ROUNDS-k)],ROUNDS);
 }
 const byName=a=>a.slice().sort((x,y)=>x.name<y.name?-1:1);
 async function start(){
-  $('go').disabled=true;await load();if(party||Lobby.active)return;
-  run=pickRounds((list,n)=>{const a=list.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,n)});
+  const go=$('go')||$('again');if(go)go.disabled=true;await load();if(party||Lobby.active)return;
+  daily='';const t=today();   // endless never gives away today's daily
+  run=pickRounds((list,n)=>{const a=list.filter(x=>x.src!=='wiki'||!t.includes(x.name));for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,n)});
   round=0;total=0;results=[];ask();
 }
 function ask(){
@@ -285,7 +299,7 @@ function ask(){
 }
 function submit(late){
   if(done||!topic)return;done=true;clearTimeout(partyTimer);clearInterval(clock);cancelAnimationFrame(anim);
-  const s=score(guess,topic);total+=s.pts;results.push({name:topic.name,pts:s.pts});
+  const s=score(guess,topic);total+=s.pts;results.push({name:topic.name,pts:s.pts});keep();if(daily&&results.length===ROUNDS)Daily.mark('plot',daily);
   if(party)party.submit(s.pts,`${topic.name}: ${s.pts}`);
   reveal(s,late);
 }
@@ -306,22 +320,22 @@ function reveal(s,late){
   const a=t.show,n=t.n,t0=performance.now(),dur=still?0:1400;cancelAnimationFrame(anim);
   const step=x=>{const k=dur?Math.min(1,(x-t0)/dur):1;render(a+Math.ceil(k*(n-a)));if(k<1)anim=requestAnimationFrame(step)};anim=requestAnimationFrame(step);
 }
-function finish(){
+function finish(saved){   // saved: today's daily, opened again
   const best=store.get('plot-best',0),record=total>best;
-  store.set('plot-runs',store.get('plot-runs',0)+1);if(record)store.set('plot-best',total);
-  const share=`📈 Infinitian Draw the Plot: ${total}/${run.length*1000}\n`+results.map(r=>r.pts>=700?'🟩':r.pts>=400?'🟨':'🟥').join('')+'\n'+location.href.split(/[?#]/)[0];
+  if(!saved)store.set('plot-runs',store.get('plot-runs',0)+1);if(record)store.set('plot-best',total);
+  const share=`📈 Infinitian Draw the Plot${daily?' daily #'+Daily.no(daily):''}: ${total}/${run.length*1000}\n`+results.map(r=>r.pts>=700?'🟩':r.pts>=400?'🟨':'🟥').join('')+'\n'+location.href.split(/[?#]/)[0]+(daily?'#daily':'');
   app.innerHTML=`<h1>DRAW THE <span>PLOT</span></h1>
   <div class="panel">${buddy(record?'star':'happy',record?'New best game!':total>=3000?'You really know the internet.':'One more game?',6)}
-  <div class="big">${total}</div><small>out of ${run.length*1000}${record?'':' · best '+best}</small>
+  <div class="big">${total}</div><small>out of ${run.length*1000}${daily?' · daily #'+Daily.no(daily):record?'':' · best '+best}</small>
   <ul class="res">${results.map(r=>`<li style="--c:${r.pts>=700?'#ffc857':r.pts>=400?'#7ee081':'#ff9f43'}"><span>${esc(r.name)}</span><b>${r.pts}</b></li>`).join('')}</ul>
-  <div class="row"><button id="again">PLAY AGAIN</button><button id="lob" class="alt">PLAY WITH FRIENDS</button><button id="sh" class="alt">COPY RESULT</button></div></div>`;
+  ${daily?Daily.foot('plot'):''}<div class="row">${daily?'<button id="sh">SHARE</button><button id="again" class="alt">PLAY ENDLESS</button>':'<button id="again">PLAY AGAIN</button><button id="sh" class="alt">SHARE</button>'}<button id="lob" class="alt">PLAY WITH FRIENDS</button></div></div>`;
   $('again').onclick=start;$('lob').onclick=()=>Lobby.open();
-  const sh=$('sh');sh.onclick=()=>navigator.clipboard.writeText(share).then(()=>sh.textContent='COPIED!',()=>sh.textContent='COPY FAILED');
+  const sh=$('sh');sh.onclick=()=>Daily.share(sh,share);
 }
 
 // ---------- playing with friends: everyone draws the same topics at the same time ----------
 async function partyPlay(o){
-  const until=Date.now()+o.left;
+  const until=Date.now()+o.left;daily='';
   await load();
   if(o.round===0||!party||!run.length){total=0;results=[];run=pickRounds((list,n)=>Lobby.draw(byName(list),o.seed,n)).slice(0,o.rounds)}
   party=o;round=o.round;clearTimeout(partyTimer);clearInterval(clock);
@@ -339,6 +353,7 @@ const mi=$('menuocto');mi.dataset.m='happy';mi.src=octoSrc('happy',0);
 const l=document.createElement('link');l.rel='icon';l.href=octoSrc('happy',0);document.head.appendChild(l)}
 home();
 Lobby.setup({game:'plot',play:partyPlay,stop:partyStop,home});
+if(location.hash==='#daily'){history.replaceState(null,'',location.pathname+location.search);if(!Lobby.active)startDaily()}   // the home page and shared results link here
 </script><script>
 // Open this page inside an about:blank tab (the address bar shows about:blank).
 (()=>{const b=document.getElementById('blank');if(!b)return;

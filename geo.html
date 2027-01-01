@@ -90,7 +90,7 @@ addEventListener('DOMContentLoaded',()=>setTimeout(()=>{t.forEach(clearTimeout);
 <a href="./">All games</a><a href="infinitian.html">Infinitian</a><a href="geo.html" aria-current="page">Geo Dive</a><a href="wordle.html">Infinite Wordle</a><a href="erk-phone.html">Erk-Phone</a><a href="plot.html">Draw the Plot</a><a href="arch-strike.html">Arch Strike</a><a href="hopper.html">Hopper</a><a href="snowdown.html">Snowdown</a><div class="help"><a href="https://logdegret.github.io/geo-dive.html" target="_blank" rel="noopener">How to play Geo Dive</a><a href="https://logdegret.github.io/guides.html" target="_blank" rel="noopener">All guides</a><a href="https://logdegret.github.io/privacy.html" target="_blank" rel="noopener">Privacy</a></div><button type="button" id="blank" class="blankbtn">Open in about:blank</button></nav>
 <main id="app"></main>
 <section id="stage" hidden><div class="tabs"><button type="button" id="tabLook">LOOK AROUND</button><button type="button" id="tabGlobe">GUESS MAP</button></div><div id="maps3d"></div><small id="hint3d"></small><div class="row"><button id="guess3d" type="button" disabled>GUESS</button></div></section>
-<script src="lobby.js?v=12241"></script><script src="geo-config.js"></script><script src="geo3d.js"></script>
+<script src="lobby.js?v=12241"></script><script src="daily.js?v=1"></script><script src="geo-config.js"></script><script src="geo3d.js"></script>
 <script>
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const HEAD=['....oooooo....','..oolloooooo..','.oollooooooooo','.oooooooooooo.','oowwooooowwooo','oowkooooowkooo','oowwooooowwooo','ooooommmooooo.','.oooooooooooo.','..oooooooooo..'];
@@ -239,33 +239,47 @@ const fmtKm=d=>d<1?'right on it':d<10?d.toFixed(1)+' km':Math.round(d).toLocaleS
 // points: 1000 m on the spot, about half at 1,400 km, then fading out; fewer clues used = more points
 const points=(d,clues)=>Math.round(MAX*Math.exp(-d/2000)*worth(clues));
 
-let run=[],round=0,total=0,clues=1,guess=null,done=false,place=null;
+let run=[],round=0,total=0,clues=1,guess=null,done=false,place=null,daily='';   // daily: the day of the daily being played, or ''
+const today=()=>Daily.picks('geo',PLACES.map(p=>p[0]),ROUNDS,Daily.day());
+// the daily remembers its place, so a reload carries on with the next place (and the clues already used)
+const keep=()=>{if(daily)store.set('geo-day',{day:daily,names:run.map(p=>p[0]),res:run.slice(0,round+(done?1:0)).map(p=>p.result),clues:done?0:clues})};
+const kept=()=>{const k=store.get('geo-day',null);return k&&k.day===Daily.day()&&k.names.every(n=>PLACES.some(p=>p[0]===n))?k:null};
+const sum=k=>k.res.reduce((a,r)=>a+r.pts,0);
 function pickPlaces(){let seen=store.get('geo-seen',[]).filter(n=>PLACES.some(p=>p[0]===n));
-  let pool=PLACES.filter(p=>!seen.includes(p[0]));if(pool.length<ROUNDS){seen=[];pool=PLACES.slice()}
+  const t=today();   // endless never gives away today's daily
+  let pool=PLACES.filter(p=>!seen.includes(p[0])&&!t.includes(p[0]));if(pool.length<ROUNDS){seen=[];pool=PLACES.filter(p=>!t.includes(p[0]))}
   for(let i=pool.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[pool[i],pool[j]]=[pool[j],pool[i]]}
   const out=pool.slice(0,ROUNDS);store.set('geo-seen',seen.concat(out.map(p=>p[0])));return out}
 
-const hud=()=>`<div class="hud"><div class="chip">ROUND<b>${Math.min(round+1,ROUNDS)}/${ROUNDS}</b></div><div class="chip">DEPTH<b>${total} m</b></div><div class="chip">BEST<b>${store.get('geo-best',0)} m</b></div></div>`;
+const hud=()=>`<div class="hud"><div class="chip">ROUND<b>${Math.min(round+1,ROUNDS)}/${ROUNDS}</b></div><div class="chip">DEPTH<b>${total} m</b></div>${daily?`<div class="chip">DAILY<b>#${Daily.no(daily)}</b></div>`:`<div class="chip">BEST<b>${store.get('geo-best',0)} m</b></div>`}</div>`;
 
 const leave3d=()=>{$('stage').hidden=true;document.body.classList.remove('play3d')};
 function home(){
-  party=null;others=[];clearTimeout(partyTimer);leave3d();place=null;
+  party=null;daily='';others=[];clearTimeout(partyTimer);leave3d();place=null;const k=kept(),row=Daily.streak('geo');
   app.innerHTML=`<h1>GEO <span>DIVE</span></h1>
   ${buddy('happy',pick(["I've been swimming all over the world. Guess where I surfaced!","Look around, then drop a pin on the map.","The closer your pin, the deeper we dive!"]),7)}
   <div class="panel"><p>${window.GOOGLE_MAPS_KEY?`${ROUNDS} places per run. Look around in 3D and work out where you are. Stuck? Ask for clues, but every one makes the round worth less.`:`${ROUNDS} places per run. Each starts with one clue; ask for more if you need them, but every extra clue makes the round worth less. Tap the map to drop your pin.`}</p>
-  <div class="row"><button id="go">START DIVE</button><button id="lob" class="alt">PLAY WITH OTHERS</button></div>
+  <div class="row"><button id="dgo">${!k?'DAILY GEO DIVE':k.res.length<ROUNDS?'CONTINUE DAILY':'TODAY: '+sum(k)+' m'}</button></div>
+  <small style="margin-top:8px">${row?Daily.row(row)+(Daily.done('geo')?'':'. Play today to keep it going!'):'The same 5 places for everyone, new every day.'}</small>
+  <div class="row"><button id="go" class="alt">ENDLESS</button><button id="lob" class="alt">PLAY WITH OTHERS</button></div>
   <small style="margin-top:10px">Best run: ${store.get('geo-best',0)} m · Runs: ${store.get('geo-runs',0)}</small></div>
   <footer>Map outline: Natural Earth, via world-atlas (ISC licence).</footer>`;
-  $('go').onclick=start;$('lob').onclick=()=>Lobby.open();
+  $('go').onclick=start;$('dgo').onclick=startDaily;$('lob').onclick=()=>Lobby.open();
 }
+async function startDaily(){
+  const k=kept();
+  if(!k||k.res.length<ROUNDS){$('dgo').disabled=true;use3d=await Geo3D.load();if(party||Lobby.active)return}
+  daily=k?k.day:Daily.day();run=(k?k.names:today()).map(n=>PLACES.find(p=>p[0]===n));total=0;round=0;
+  if(k){k.res.forEach((r,i)=>run[i].result=r);total=sum(k);round=k.res.length}
+  round<ROUNDS?ask(k?.clues):results(true)}
 async function start(){
   const g=$('go')||$('again');if(g){g.disabled=true;if(window.GOOGLE_MAPS_KEY)g.textContent='LOADING MAP…'}
   use3d=await Geo3D.load();if(party||Lobby.active)return;
-  run=pickPlaces();round=0;total=0;ask()}
+  daily='';run=pickPlaces();round=0;total=0;ask()}
 
 // ---- lobbies: the shared code is in lobby.js ----
 async function partyPlay(o){
-  const until=Date.now()+o.left;
+  const until=Date.now()+o.left;daily='';
   if(o.round===0||!party){total=0;run=Lobby.draw(PLACES.slice().sort((a,b)=>a[0]<b[0]?-1:1),o.seed,ROUNDS)}
   party=o;round=o.round;clearTimeout(partyTimer);
   app.innerHTML=`<div class="panel"><h2>Surfacing…</h2></div>`;
@@ -279,8 +293,8 @@ function partyStop(players,you){
   if(!done)submit(true);else showAnswer();
 }
 
-function ask(){
-  place=run[round];clues=use3d?0:1;guess=null;done=false;others=[];
+function ask(from){
+  place=run[round];clues=from||(use3d?0:1);guess=null;done=false;others=[];keep();
   layout();
   if(use3d){Geo3D.visit(place[2],place[3],GROUND[place[0]]||20);show3d('look')}
   scrollTo(0,0);
@@ -296,7 +310,7 @@ function layout(){
   ${use3d?'':`<div id="mapwrap"><canvas id="map"></canvas><div class="hint" id="hint">Tap the map to drop your pin</div></div>
   <div class="row"><button id="guess" disabled>GUESS</button></div>`}`;
   showClues();
-  $('more').onclick=()=>{if(clues<4){clues++;showClues(true)}};
+  $('more').onclick=()=>{if(clues<4){clues++;keep();showClues(true)}};
   const g=guessBtn();g.hidden=false;g.disabled=!guess;g.textContent='GUESS';g.onclick=()=>submit();
   if(!use3d)setupMap();
 }
@@ -317,7 +331,8 @@ function submit(late){
   const d=guess?km(guess[0],guess[1],place[2],place[3]):null,pts=guess?points(d,clues):0,t=tier(Math.round(pts/MAX*100));
   total+=pts;
   app.querySelector('.hud').outerHTML=hud();
-  run[round].result={d,pts,clues};
+  run[round].result={d,pts,clues};keep();
+  if(daily&&round===ROUNDS-1){Daily.mark('geo',daily);store.set('geo-seen',[...new Set(store.get('geo-seen',[]).concat(run.map(p=>p[0])))])}
   if(party){clearTimeout(partyTimer);party.submit(pts,guess?(d<1?'right on it':fmtKm(d)+' away'):'',guess?guess.slice():undefined)}
   showAnswer();
   const lines={INFINITE:["Bullseye! Were you following me?!"],ABYSSAL:["Incredibly close!","You must have a map in your head."],MYTHIC:["So close I can see you waving!"],
@@ -334,18 +349,18 @@ function submit(late){
   g.disabled=false;g.textContent=round+1<ROUNDS?'NEXT PLACE':'SEE RESULTS';
   g.onclick=()=>{++round<ROUNDS?ask():results()};g.focus();
 }
-function results(){
+function results(saved){   // saved: today's daily, opened again
   leave3d();
   const old=store.get('geo-best',0),record=total>old;
-  store.set('geo-best',Math.max(old,total));store.set('geo-runs',store.get('geo-runs',0)+1);
+  if(!saved){store.set('geo-best',Math.max(old,total));store.set('geo-runs',store.get('geo-runs',0)+1)}
   const avg=total/ROUNDS;
-  const share=`🐙 Infinitian Geo Dive: ${total} m\n`+run.map(p=>['🌟','🟨','🟥','🟧','🟪','🟦','🟩','⬜','⬛'][TIERS.indexOf(tier(Math.round(p.result.pts/MAX*100)))]).join('')+'\n'+location.href.split('?')[0];
+  const share=`🐙 Infinitian Geo Dive${daily?' daily #'+Daily.no(daily):''}: ${total} m\n`+run.map(p=>['🌟','🟨','🟥','🟧','🟪','🟦','🟩','⬜','⬛'][TIERS.indexOf(tier(Math.round(p.result.pts/MAX*100)))]).join('')+'\n'+location.href.split(/[?#]/)[0]+(daily?'#daily':'');
   app.innerHTML=`<div class="panel">${buddy(record||avg>=660?'star':avg>=300?'happy':'idle',record?'New best dive! You really know the world.':avg>=660?'What a trip!':avg>=300?'Good travelling! Again?':'Let\'s go exploring again!',5)}
-  <small>${record?'NEW BEST RUN!':'RUN OVER · BEST '+old+' m'}</small><div class="big">${total} m</div>
+  <small>${daily?'DAILY #'+Daily.no(daily)+' COMPLETE'+(record?' · NEW BEST!':''):record?'NEW BEST RUN!':'RUN OVER · BEST '+old+' m'}</small><div class="big">${total} m</div>
   <ul class="res">${run.map(p=>{const t=tier(Math.round(p.result.pts/MAX*100));return `<li style="--c:${t[2]}"><div><small>${p.result.d<1?'Right on it':fmtKm(p.result.d)+' off'} · ${t[1]}</small>${esc(p[0])}, ${esc(p[1])}</div><b>${p.result.pts} m</b></li>`}).join('')}</ul>
-  <div class="row"><button id="again">NEW RUN</button><button class="alt" id="sh">COPY RESULT</button><button class="alt" id="hm">HOME</button></div></div>`;
+  ${daily?Daily.foot('geo'):''}<div class="row">${daily?'<button id="sh">SHARE</button><button class="alt" id="again">PLAY ENDLESS</button>':'<button id="again">NEW RUN</button><button class="alt" id="sh">SHARE</button>'}<button class="alt" id="hm">HOME</button></div></div>`;
   $('again').onclick=start;$('hm').onclick=home;
-  const sh=$('sh');sh.onclick=()=>navigator.clipboard.writeText(share).then(()=>sh.textContent='COPIED!',()=>sh.textContent='COPY FAILED');
+  const sh=$('sh');sh.onclick=()=>Daily.share(sh,share);
 }
 
 // ---------- the pixel world map ----------
@@ -417,6 +432,7 @@ Geo3D.onPick=(lat,lng)=>{if(done||!place)return;guess=[lat,lng];$('guess3d').dis
 Geo3D.onFail=()=>{if(!use3d)return;use3d=false;if(place&&!done&&$('clues')){clues=Math.max(1,clues);layout()}else leave3d()};
 home();
 Lobby.setup({game:'geo',play:partyPlay,stop:partyStop,home});
+if(location.hash==='#daily'){history.replaceState(null,'',location.pathname+location.search);if(!Lobby.active)startDaily()}   // the home page and shared results link here
 </script><script>
 // Open this page inside an about:blank tab (the address bar shows about:blank).
 (()=>{const b=document.getElementById('blank');if(!b)return;

@@ -258,10 +258,10 @@ const Golf = (() => {
       <small>${record ? 'NEW BEST ROUND!' : 'ROUND OVER · BEST ' + toPar(g.best)}</small><div class="big">${shots} <small>(${toPar(d)})</small></div>
       <table><tr><th>HOLE</th>${card.map((c, i) => `<th>${i + 1}</th>`).join('')}</tr><tr><th>PAR</th>${card.map(c => `<td>${c.par}</td>`).join('')}</tr>
       <tr><th>YOU</th>${card.map(c => `<td style="color:${c.up ? '#ff6b5e' : c.n < c.par ? '#ffc857' : c.n === c.par ? '#7ee081' : '#ff9f43'}">${c.n}</td>`).join('')}</tr></table>
-      <button id="gagain">NEW ROUND</button> <button id="ghome" class="alt2">HOME</button> <button class="alt" id="gsh">copy result</button>`;
+      <button id="gagain">NEW ROUND</button> <button id="ghome" class="alt2">HOME</button> <button class="alt" id="gsh">share</button>`;
     el('gagain').onclick = () => { SFX.click(); play() };
     el('ghome').onclick = close;
-    const sh = el('gsh'); sh.onclick = () => navigator.clipboard.writeText(share).then(() => sh.textContent = 'copied!', () => sh.textContent = 'copy failed');
+    const sh = el('gsh'); sh.onclick = () => Daily.share(sh, share);
   }
 
   function load3d() {

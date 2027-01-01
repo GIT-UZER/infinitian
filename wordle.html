@@ -14,7 +14,7 @@ h1{margin:0;font-size:clamp(1.8rem,7vw,2.6rem);line-height:1;text-shadow:4px 4px
 .hud{display:flex;gap:8px;justify-content:center}
 .chip{background:var(--panel);border:3px solid var(--line);padding:3px 10px;min-width:74px;font-size:.8rem}
 .chip b{display:block;font-size:1.3rem;color:var(--gold)}
-#board{display:grid;grid-template-rows:repeat(6,1fr);gap:6px;width:min(350px,88vw);padding:8px;background:var(--panel);border:3px solid var(--line);box-shadow:6px 6px 0 #0008}
+#board{display:grid;grid-template-rows:repeat(6,1fr);gap:6px;width:min(350px,88vw,max(200px,(100dvh - 430px)*.83));padding:8px;background:var(--panel);border:3px solid var(--line);box-shadow:6px 6px 0 #0008}
 .r{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .t{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:clamp(1.5rem,7vw,2.1rem);font-weight:700;text-transform:uppercase;border:3px solid #2c5960;background:#06171c}
 .t.f{border-color:var(--text);animation:pop .1s steps(2)}
@@ -33,9 +33,8 @@ h1{margin:0;font-size:clamp(1.8rem,7vw,2.6rem);line-height:1;text-shadow:4px 4px
 .k.w{max-width:68px;flex:1.5;font-size:.8rem}
 .k:active{transform:translateY(3px);box-shadow:0 1px 0 #0008}
 .k.c{background:var(--line);color:var(--ink)}.k.p{background:var(--gold);color:#2a1a00}.k.a{background:#0b2025;color:#4d6f6a}
-#next{font:inherit;font-size:1.2rem;font-weight:700;padding:10px 22px;border:3px solid var(--gold);background:var(--gold);color:#2a1a00;box-shadow:0 5px 0 #8a6414;cursor:pointer;border-radius:0}
-#next:active{transform:translateY(4px);box-shadow:0 1px 0 #8a6414}
-#next[hidden]{display:none}
+#next,#share{font:inherit;font-size:1.2rem;font-weight:700;padding:10px 22px;border:3px solid var(--gold);background:var(--gold);color:#2a1a00;box-shadow:0 5px 0 #8a6414;cursor:pointer;border-radius:0}
+#next:active,#share:active{transform:translateY(4px);box-shadow:0 1px 0 #8a6414}
 /* side menu */
 #burger{position:fixed;z-index:20;top:8px;left:8px;width:42px;height:38px;padding:0;background:var(--panel);border:2px solid var(--line);color:var(--text);font-size:1.4rem;line-height:1;cursor:pointer;border-radius:0}
 #scrim{position:fixed;inset:0;z-index:21;background:#0009;opacity:0;pointer-events:none;transition:opacity .2s}
@@ -47,7 +46,9 @@ body.menu #side{transform:none}#side{overflow-y:auto;overscroll-behavior:contain
 #side a[aria-current]{border-color:var(--line);background:#4fd6b822}
 #side button{align-self:flex-end;background:none;border:0;color:#9fcfc4;font:inherit;font-size:1.4rem;cursor:pointer}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-#side .blankbtn{margin-top:auto;background:none;border:2px dashed #2c5960;color:#9fcfc4;box-shadow:none;font-size:.95rem;padding:10px 12px;text-align:left}#side .blankbtn:hover,#side .blankbtn:focus{border-color:var(--gold);color:var(--text);outline:none}#lob{font:inherit;font-weight:700;background:none;border:2px solid var(--gold);color:var(--gold);padding:5px 14px;cursor:pointer}
+#side .blankbtn{margin-top:auto;background:none;border:2px dashed #2c5960;color:#9fcfc4;box-shadow:none;font-size:.95rem;padding:10px 12px;text-align:left}#side .blankbtn:hover,#side .blankbtn:focus{border-color:var(--gold);color:var(--text);outline:none}.tabs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.tabs[hidden]{display:none}.tabs button[aria-pressed=true]{background:var(--gold);color:#2a1a00}
+#end{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}#end[hidden],#kb[hidden]{display:none}#foot:not(:empty){background:var(--panel);border:3px solid var(--line);padding:2px 18px 10px;margin-top:6px}#end #share{background:none;color:var(--gold);box-shadow:0 5px 0 #8a641455}
+.tabs button{font:inherit;font-weight:700;background:none;border:2px solid var(--gold);color:var(--gold);padding:5px 14px;cursor:pointer}
 </style><script data-goatcounter="https://logdegret.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script></head><body><!--boot: the loading screen. It comes before everything heavy, so it shows even while the page is still downloading--><div id="boot" role="status"><svg viewBox="0 0 14 14" width="98" height="98" shape-rendering="crispEdges" aria-hidden="true"><path fill="#e23d3d" d="M4 0h6v1h-6zM2 1h2v1h-2zM6 1h6v1h-6zM1 2h2v1h-2zM5 2h9v1h-9zM1 3h12v1h-12zM0 4h2v1h-2zM4 4h5v1h-5zM11 4h3v1h-3zM0 5h2v1h-2zM4 5h5v1h-5zM11 5h3v1h-3zM0 6h2v1h-2zM4 6h5v1h-5zM11 6h3v1h-3zM0 7h5v1h-5zM8 7h5v1h-5zM1 8h12v1h-12zM2 9h10v1h-10zM1 10h2v1h-2zM4 10h2v1h-2zM8 10h2v1h-2zM11 10h2v1h-2zM0 11h2v1h-2zM4 11h2v1h-2zM8 11h2v1h-2zM12 11h2v1h-2zM0 12h1v1h-1zM4 12h1v1h-1zM9 12h1v1h-1zM13 12h1v1h-1zM0 13h2v1h-2zM4 13h2v1h-2zM8 13h2v1h-2zM12 13h2v1h-2z"/><path fill="#ff8a80" d="M4 1h2v1h-2zM3 2h2v1h-2z"/><path fill="#fff" d="M2 4h2v1h-2zM9 4h2v1h-2zM2 5h1v1h-1zM9 5h1v1h-1zM2 6h2v1h-2zM9 6h2v1h-2z"/><path fill="#17060c" d="M3 5h1v1h-1zM10 5h1v1h-1z"/><path fill="#7a1020" d="M5 7h3v1h-3z"/></svg><b></b><div><i></i></div><p>Loading…</p></div><style>
 #boot{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center;background:linear-gradient(#0f4650,#06171c 75%);color:#eafff8;font-family:'Pixelify Sans',ui-monospace,monospace}
 #boot b{font-size:2rem;letter-spacing:3px;color:#ffc857}#boot p{margin:0;min-height:3em;max-width:340px;line-height:1.5}
@@ -71,14 +72,15 @@ addEventListener('DOMContentLoaded',()=>setTimeout(()=>{t.forEach(clearTimeout);
 <a href="./">All games</a><a href="infinitian.html">Infinitian</a><a href="geo.html">Geo Dive</a><a href="wordle.html" aria-current="page">Infinite Wordle</a><a href="erk-phone.html">Erk-Phone</a><a href="plot.html">Draw the Plot</a><a href="arch-strike.html">Arch Strike</a><a href="hopper.html">Hopper</a><a href="snowdown.html">Snowdown</a><div class="help"><a href="https://logdegret.github.io/infinite-wordle.html" target="_blank" rel="noopener">How to play Infinite Wordle</a><a href="https://logdegret.github.io/guides.html" target="_blank" rel="noopener">All guides</a><a href="https://logdegret.github.io/privacy.html" target="_blank" rel="noopener">Privacy</a></div><button type="button" id="blank" class="blankbtn">Open in about:blank</button></nav>
 <main id="app">
 <h1>INFINITE <span>WORDLE</span></h1>
-<button id="lob" type="button">PLAY WITH OTHERS</button>
-<div class="hud"><div class="chip">PLAYED<b id="sp">0</b></div><div class="chip">WIN %<b id="sw">0</b></div><div class="chip">STREAK<b id="ss">0</b></div><div class="chip">BEST<b id="sb">0</b></div></div>
+<div class="tabs" id="tabs"><button id="tday" type="button">DAILY</button><button id="tinf" type="button">ENDLESS</button><button id="lob" type="button">FRIENDS</button></div>
+<div class="hud" id="hud"></div>
 <div id="board" aria-label="Guesses"></div>
 <div id="msg" aria-live="polite"></div>
-<button id="next" type="button" hidden>NEXT WORD</button>
+<div id="end" hidden><button id="share" type="button">SHARE</button><button id="next" type="button">NEXT WORD</button></div>
+<div id="foot"></div>
 <div id="kb"></div>
 </main>
-<script src="lobby.js?v=12241"></script>
+<script src="lobby.js?v=12241"></script><script src="daily.js?v=1"></script>
 <script>
 // side menu
 const B=document.body,bg=document.getElementById('burger');
@@ -103,7 +105,11 @@ const ROWS=6,LEN=5,LS='iwordle:v1';
 let stored={};try{stored=JSON.parse(localStorage.getItem(LS)||'{}')}catch{}
 const S=Object.assign({played:0,wins:0,streak:0,best:0,dist:[0,0,0,0,0,0],recent:[]},stored);
 const save=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch{}};
-let answer,guesses,cur,done,busy;
+let answer,guesses=[],cur,done,busy;
+// mode: 'day' (everyone's word for today, once), 'inf' (random words) or 'party'. held: an endless word left half done
+let mode='inf',held=null,dday='';const DKEY='iwordle:day';
+const kept=()=>{try{const k=JSON.parse(localStorage.getItem(DKEY));return k&&k.day===Daily.day()?k:null}catch{return null}};
+const over=()=>guesses.length>=ROWS||guesses.at(-1)===answer;
 
 const board=document.getElementById('board'),msgEl=document.getElementById('msg'),nextBtn=document.getElementById('next'),kb=document.getElementById('kb');
 for(let i=0;i<ROWS;i++){const r=document.createElement('div');r.className='r';for(let j=0;j<LEN;j++){const t=document.createElement('div');t.className='t';r.appendChild(t)}board.appendChild(r)}
@@ -113,22 +119,35 @@ KEYS.forEach(row=>{const d=document.createElement('div');d.className='kr';[...ro
   d.appendChild(k)});kb.appendChild(d)});
 kb.onclick=e=>{const k=e.target.closest('.k');if(k){press(k.dataset.k);k.blur()}};
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||Lobby.active||e.target.tagName==='INPUT')return;if(B.classList.contains('menu')){if(e.key==='Escape')setMenu(false);return}
-  if(e.key==='Enter'&&done){if(!party)newGame();e.preventDefault();return}
+  if(e.key==='Enter'&&done){if(mode==='day')return;if(!party)newGame();e.preventDefault();return}   // after a daily, Enter presses the button that has the focus
   if(/^[a-zA-Z]$/.test(e.key)||e.key==='Enter'||e.key==='Backspace'){press(e.key.length===1?e.key.toLowerCase():e.key);e.preventDefault()}});
 nextBtn.onclick=()=>newGame();
+const endBox=document.getElementById('end'),shareBtn=document.getElementById('share'),foot=document.getElementById('foot');
+document.getElementById('tday').onclick=e=>{e.target.blur();openDaily()};document.getElementById('tinf').onclick=e=>{e.target.blur();openEndless()};
+shareBtn.onclick=()=>Daily.share(shareBtn,shareText());
 document.getElementById('lob').onclick=e=>{e.target.blur();Lobby.open()};
 let party=null;
 
-function hud(){document.getElementById('sp').textContent=S.played;document.getElementById('sw').textContent=S.played?Math.round(100*S.wins/S.played):0;document.getElementById('ss').textContent=S.streak;document.getElementById('sb').textContent=S.best}
+function hud(){
+  const l=mode==='day'?[['DAILY','#'+Daily.no(dday)],['DAYS IN A ROW',Daily.streak('wordle')],['BEST',Daily.best('wordle')]]:[['PLAYED',S.played],['WIN %',S.played?Math.round(100*S.wins/S.played):0],['STREAK',S.streak],['BEST',S.best]];
+  document.getElementById('hud').innerHTML=l.map(([n,v])=>`<div class="chip">${n}<b>${v}</b></div>`).join('');
+  document.getElementById('tabs').hidden=!!party;
+  document.getElementById('tday').setAttribute('aria-pressed',mode==='day');document.getElementById('tinf').setAttribute('aria-pressed',mode==='inf')}
 function say(t,ms){msgEl.textContent=t;if(ms)setTimeout(()=>{if(msgEl.textContent===t)msgEl.textContent=''},ms)}
-function pick(){let w;do{w=WORDS[Math.floor(Math.random()*WORDS.length)]}while(S.recent.includes(w));S.recent.push(w);if(S.recent.length>150)S.recent.shift();save();return w}
+function pick(){let w;do{w=WORDS[Math.floor(Math.random()*WORDS.length)]}while(S.recent.includes(w)||w===Daily.picks('wordle',WORDS,1,Daily.day())[0]);S.recent.push(w);if(S.recent.length>150)S.recent.shift();save();return w}
 
-function newGame(word){
-  answer=word||pick();guesses=[];cur='';done=false;busy=false;nextBtn.hidden=true;say('');
+function newGame(word){mode=word?'party':'inf';held=null;lay(word||pick())}
+function openEndless(){if(busy||mode==='inf')return;mode='inf';held?lay(held.a,held.g):lay(pick())}
+function openDaily(){if(busy)return;if(mode==='inf'&&!done&&guesses.length)held={a:answer,g:guesses.slice()};
+  const k=kept();mode='day';dday=Daily.day();lay(k?k.word:Daily.picks('wordle',WORDS,1,dday)[0],k?k.g:[])}
+// puts a word on the board, with the guesses made so far
+function lay(word,list=[]){
+  answer=word;guesses=[];cur='';done=false;busy=false;endBox.hidden=true;kb.hidden=false;foot.innerHTML='';say('');
   board.querySelectorAll('.r').forEach(r=>r.className='r');
   board.querySelectorAll('.t').forEach(t=>{t.className='t';t.textContent=''});
   kb.querySelectorAll('.k').forEach(k=>k.classList.remove('c','p','a'));
-  hud();
+  for(const g of list){const res=score(g);[...board.children[guesses.length].children].forEach((t,i)=>{t.textContent=g[i];t.classList.add('f',res[i]);hint(g[i],res[i])});guesses.push(g)}
+  hud();if(list.length&&over())ended();
 }
 function paintRow(){const r=board.children[guesses.length];[...r.children].forEach((t,i)=>{t.textContent=cur[i]||'';t.classList.toggle('f',!!cur[i])})}
 function score(g){const res=Array(LEN).fill('a'),left={};
@@ -136,8 +155,10 @@ function score(g){const res=Array(LEN).fill('a'),left={};
   for(let i=0;i<LEN;i++)if(res[i]!=='c'&&left[g[i]]){res[i]='p';left[g[i]]--}
   return res}
 const rank={a:1,p:2,c:3};
+function hint(ch,r){const key=kb.querySelector(`[data-k="${ch}"]`),was=['c','p','a'].find(c=>key.classList.contains(c));if(!was||rank[r]>rank[was]){key.classList.remove('c','p','a');key.classList.add(r)}}
 async function press(k){
   if(done||busy)return;
+  if(mode==='day'&&!guesses.length&&dday!==Daily.day())openDaily();   // the page was open since yesterday
   if(k==='Backspace'){cur=cur.slice(0,-1);paintRow();return}
   if(k==='Enter'){
     const row=board.children[guesses.length];
@@ -145,9 +166,8 @@ async function press(k){
     busy=true;const ok=await isWord(cur);busy=false;
     if(!ok){say('Not in word list',1200);row.classList.add('shake');setTimeout(()=>row.classList.remove('shake'),300);return}
     const res=score(cur),g=cur;guesses.push(g);cur='';busy=true;
-    [...row.children].forEach((t,i)=>setTimeout(()=>{t.classList.add('rev',res[i]);
-      const key=kb.querySelector(`[data-k="${g[i]}"]`),was=['c','p','a'].find(c=>key.classList.contains(c));
-      if(!was||rank[res[i]]>rank[was]){key.classList.remove('c','p','a');key.classList.add(res[i])}},i*250));
+    if(mode==='day'){try{localStorage.setItem(DKEY,JSON.stringify({day:dday,word:answer,g:guesses}))}catch{}if(over())Daily.mark('wordle',dday)}   // saved straight away, so a reload can't undo a guess
+    [...row.children].forEach((t,i)=>setTimeout(()=>{t.classList.add('rev',res[i]);hint(g[i],res[i])},i*250));
     setTimeout(()=>{busy=false;finish(g,row)},LEN*250+150);
     return}
   if(cur.length<LEN){cur+=k;paintRow()}
@@ -157,19 +177,25 @@ function finish(g,row){
   if(!win&&guesses.length<ROWS)return;
   done=true;
   if(party){if(win){row.classList.add('win');say('Got it! Waiting for the others…')}else say('Out of guesses. Waiting for the others…');return party.submit(win?partyPoints():0,win?`solved in ${guesses.length}`:'not solved')}
-  S.played++;
-  if(win){S.wins++;S.streak++;S.best=Math.max(S.best,S.streak);S.dist[guesses.length-1]++;row.classList.add('win');
-    say(['Genius!','Magnificent!','Impressive!','Splendid!','Great!','Phew!'][guesses.length-1])}
-  else{S.streak=0;say('The word was '+answer.toUpperCase())}
-  save();hud();nextBtn.hidden=false;nextBtn.focus();
+  if(win)row.classList.add('win');
+  if(mode==='inf'){S.played++;if(win){S.wins++;S.streak++;S.best=Math.max(S.best,S.streak);S.dist[guesses.length-1]++}else S.streak=0;save()}
+  hud();ended();
 }
+function ended(){
+  const day=mode==='day';done=true;
+  say(guesses.at(-1)===answer?['Genius!','Magnificent!','Impressive!','Splendid!','Great!','Phew!'][guesses.length-1]:'The word was '+answer.toUpperCase());
+  nextBtn.textContent=day?'PLAY ENDLESS':'NEXT WORD';shareBtn.hidden=!day;endBox.hidden=false;foot.innerHTML=day?Daily.foot('wordle'):'';kb.hidden=day;(day?shareBtn:nextBtn).focus();
+  if(day)endBox.scrollIntoView({block:'nearest'});
+}
+const shareText=()=>`🐙 Infinite Wordle daily #${Daily.no(dday)}: ${guesses.at(-1)===answer?guesses.length:'X'}/${ROWS}\n${guesses.map(g=>score(g).map(r=>({c:'🟩',p:'🟨',a:'⬛'})[r]).join('')).join('\n')}\n${location.href.split(/[?#]/)[0]}#daily`;
 // lobbies: everyone gets the same word; fewer guesses and a faster finish score more
 const partyPoints=()=>Math.round(1000-(guesses.length-1)*120-Math.min(1,(Date.now()-party.began)/party.full)*300);
-newGame();
+if(location.hash==='#daily'||!Daily.done('wordle'))openDaily();else newGame();
+if(location.hash)history.replaceState(null,'',location.pathname+location.search);
 Lobby.setup({game:'wordle',
-  play(o){party=o;party.began=Date.now()-(150000-Math.min(150000,o.left));party.full=150000;document.getElementById('lob').hidden=true;newGame(Lobby.draw(WORDS.slice().sort(),o.seed,o.rounds)[o.round])},
+  play(o){party=o;party.began=Date.now()-(150000-Math.min(150000,o.left));party.full=150000;newGame(Lobby.draw(WORDS.slice().sort(),o.seed,o.rounds)[o.round])},
   stop(){done=true;say('The word was '+answer.toUpperCase())},
-  home(){if(party){party=null;newGame()}document.getElementById('lob').hidden=false}});
+  home(){if(party){party=null;newGame()}}});
 </script><script>
 // Open this page inside an about:blank tab (the address bar shows about:blank).
 (()=>{const b=document.getElementById('blank');if(!b)return;

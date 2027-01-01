@@ -23,15 +23,24 @@ body{margin:0;background:#0e0b2e}
 .phone{font-size:3.8vw!important}
 .phone h2{font-size:8.8vw!important}
 .phone a{font-size:4.8vw!important;min-height:10.8vw!important}
-.phone section>div:not(.oc){padding-left:4vw!important;padding-right:4vw!important}
-.phone section:first-of-type{padding:5.2vw 4vw 6vw!important}
-.phone section:first-of-type>div{padding:0!important}
+.phone section:not(.today)>div:not(.oc){padding-left:4vw!important;padding-right:4vw!important}
+.phone .today+section{padding:5.2vw 4vw 6vw!important}
+.phone .today+section>div{padding:0!important}
 .phone section img{width:25.2vw!important}
 }
 footer{padding:22px 20px 26px;text-align:center;color:#fff;font:16px/1.5 Karla,sans-serif}
 footer a{color:inherit}
 @media (min-width:500px) and (max-width:900px){footer{font-size:3vw}}
 .logo{image-rendering:pixelated;display:inline-block}
+/* the dailies, with a tick once played (filled in from daily.js) */
+.today{background:#fff6dc;color:#17122b;display:flex;align-items:center;gap:1.2em;padding:10px 1.2em;border-bottom:4px solid #17122b}
+.today h2{margin:0;font:700 1.25em/1.1 'Pixelify Sans',sans-serif;white-space:nowrap}
+.today div{flex:1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.today a{position:relative;display:flex;flex-direction:column;justify-content:center;min-height:52px;padding:4px 10px;background:#fff;border-left:8px solid var(--c);color:#17122b;text-decoration:none;box-shadow:3px 3px 0 #17122b}
+.today a b{font:700 1.05em/1.15 'Pixelify Sans',sans-serif}.today a span{font-size:max(13px,.8em);color:#4a4460}
+.today a.done{background:var(--c)}.today a.done span{color:#17122b}.today a.done b{padding-right:1em}.today a.done b:after{content:"\2713";position:absolute;right:4px;top:2px}
+.today a:hover,.today a:focus-visible{outline:3px solid #17122b}
+.phone .today{display:block;padding:20px}.phone .today h2{font-size:1.5em;margin-bottom:12px}.phone .today div{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.phone .today a{min-height:58px}
 </style>
 <script data-goatcounter="https://logdegret.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
@@ -50,6 +59,7 @@ footer a{color:inherit}
     <a href="#plot" style="flex: 1 1 auto; display: flex; align-items: center; justify-content: center; background: #ff9ebd; color: #17122b; text-decoration: none">Draw the Plot</a>
     <a href="#erk" style="flex: 1 1 auto; display: flex; align-items: center; justify-content: center; background: #ffb27a; color: #17122b; text-decoration: none">Erk-Phone</a>
   </nav>
+  <section class="today" aria-label="Today's games"><h2>Today's games</h2><div><a href="infinitian.html#daily" data-day="dive" style="--c:#4fc3f0"><b>Daily Dive</b><span>New today</span></a><a href="wordle.html#daily" data-day="wordle" style="--c:#b9a4ff"><b>Wordle</b><span>New today</span></a><a href="geo.html#daily" data-day="geo" style="--c:#ffd84d"><b>Geo Dive</b><span>New today</span></a><a href="plot.html#daily" data-day="plot" style="--c:#ff9ebd"><b>Draw the Plot</b><span>New today</span></a><a href="hopper.html" data-day="hopper" style="--c:#7fe3d2"><b>Hopper</b><span>New today</span></a><a href="snowdown.html" data-day="ski" style="--c:#c4e4ff"><b>Snowdown</b><span>New today</span></a></div></section>
   <main id="top" style="position: relative">
     <img src="img/ocean.png?v=2" alt="A pixel ocean from the lighthouse down to the sea floor, with a scene for every game" style="display: block; width: 100%; image-rendering: pixelated">
 
@@ -129,6 +139,7 @@ footer a{color:inherit}
       <h1 style="position: absolute; left: 32.821vw; top: 15.897vw; margin: 0; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 13.333vw; line-height: 1; color: #3b1f3d">Infinitian</h1>
       <p style="position: absolute; left: 33.846vw; top: 31.282vw; width: 61.538vw; margin: 0; font-size: 4.359vw; font-weight: 700; color: #3b1f3d">Games with Inky the octopus. Every one is free, and most can be played with friends.</p>
     </header>
+    <section class="today" aria-label="Today's games"><h2>Today's games</h2><div><a href="infinitian.html#daily" data-day="dive" style="--c:#4fc3f0"><b>Daily Dive</b><span>New today</span></a><a href="wordle.html#daily" data-day="wordle" style="--c:#b9a4ff"><b>Wordle</b><span>New today</span></a><a href="geo.html#daily" data-day="geo" style="--c:#ffd84d"><b>Geo Dive</b><span>New today</span></a><a href="plot.html#daily" data-day="plot" style="--c:#ff9ebd"><b>Draw the Plot</b><span>New today</span></a><a href="hopper.html" data-day="hopper" style="--c:#7fe3d2"><b>Hopper</b><span>New today</span></a><a href="snowdown.html" data-day="ski" style="--c:#c4e4ff"><b>Snowdown</b><span>New today</span></a></div></section>
     <section style="background: #1fa9aa; color: #17122b; padding: 26px 20px 30px">
       <div style="display: flex; align-items: center; gap: 18px">
         <img src="img/inky.png" alt="Inky" style="width: 126px; image-rendering: pixelated">
@@ -214,6 +225,14 @@ footer a{color:inherit}
 </div>
 <footer><span id="liveall" hidden></span>Made by Logdegret · <a href="credits.html">Credits</a> · <a href="https://logdegret.github.io/guides.html">Guides</a> · <a href="https://logdegret.github.io/privacy.html">Privacy</a> · <a href="https://logdegret.github.io/">More from Logdegret</a></footer>
 <script src="ocean.js?v=2"></script>
+<script src="daily.js?v=1"></script>
+<script>
+// today's games: a tick on the ones played, and how many days in a row
+{const tick=()=>{let n=0;document.querySelectorAll('.today a').forEach(a=>{const g=a.dataset.day,on=Daily.done(g),k=Daily.streak(g);n+=on;a.classList.toggle('done',on);
+  a.lastChild.textContent=on?'Done · '+k+(k===1?' day':' days'):k?k+(k===1?' day':' days')+', keep it going':'New today'});
+  document.querySelectorAll('.today h2').forEach(h=>h.textContent=n===12?'All done today!':n?`Today's games: ${n/2} of 6`:"Today's games")};
+tick();addEventListener('pageshow',tick);document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()})}
+</script>
 <script>
 // how many people are playing right now, in all games, refreshed every minute. The first hello carries this browser's
 // random code (dc-oid, the same one the games use) so it counts as today's visit; the homepage itself isn't counted as playing

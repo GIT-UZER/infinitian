@@ -24,7 +24,7 @@ Use this map to go straight to the right file. Grep for a name, then read only t
 | Geo Dive | `geo.html` | `geo3d.js`, `geo-config.js` (Google Maps key) |
 | Draw the Plot, Infinite Wordle, Erk-Phone, Arch Strike | `plot.html`, `wordle.html`, `erk-phone.html`, `arch-strike.html` | mostly inline |
 
-Shared: `lobby.js` (public lobbies and parties; its API is at the top of the file), `scene.js` (sea backdrop), `names.js` (rude-name filter, and the gamertags of players without a name), `chat.js` (chat filter), `blocked.js` (answers never allowed). `worker.js` imports the last three and `hopper-core.js`. `local-judge.js` is a leftover that only cleans old caches.
+Shared: `daily.js` (what each daily has today, days in a row, the share button; used by every page with a daily and the home page's list of today's games), `lobby.js` (public lobbies and parties; its API is at the top of the file), `scene.js` (sea backdrop), `names.js` (rude-name filter, and the gamertags of players without a name), `chat.js` (chat filter), `blocked.js` (answers never allowed). `worker.js` imports the last three and `hopper-core.js`. `local-judge.js` is a leftover that only cleans old caches.
 
 `golf.js` and `spree.js` use globals from `infinitian.html` (their comments still say `index.html`).
 
@@ -81,6 +81,7 @@ node tools/check-names.mjs   # name filter
 - **Cache versions:** scripts load as `file.js?v=N`. After changing one, raise its `N` everywhere it's loaded (`grep -n "file.js?v=" *.html *.js`). Two different versions of `hopper-core.js` on a page load it twice.
 - **Publishing:** pushing `main` puts the site live, and forks copy it hourly. The worker is separate: `npx --no-install wrangler deploy`. Changes to `worker.js`, `hopper-core.js`, `snowdown-core.js`, `names.js`, `chat.js` or `blocked.js` need a worker deploy too. Ask before publishing either.
 - **Old Hopper maps must not change:** leaderboards belong to exact maps. Raising `BOARD` or `MAPS` empties today's leaderboard, so do it at midnight New York time.
+- **Dailies come from lists:** the daily Wordle, Geo Dive and Draw the Plot are picked from `WORDS`, `PLACES` and the topics in `plot.json` by name (`Daily.picks`). Adding or removing one reshuffles every day, today too, so publish those at midnight New York time.
 - **Fair times:** cars differ in looks only.
 - **Free Cloudflare limits:** 1,000 KV writes and 5 million Durable Object rows read a day. No full-table scans or `COUNT(*)` per request.
 - **School players:** many share one internet address and use weak computers. Size per-address limits for a whole school, and keep a light version of heavy effects.
