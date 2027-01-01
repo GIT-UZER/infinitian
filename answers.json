@@ -297,6 +297,7 @@
 "A food made from leftovers": [{"n":"lasagna=lasagne","p":56},{"n":"Plov=Pilaf=Pilau","p":67}],
 "Something you would find in an old castle": [{"n":"chair","p":48}],
 "A thing that makes a good first impression": [{"n":"new scooter","p":86}],
+"Something you can stack": [{"n":"human=people","p":56}],
 "A Roman god or goddess": [{"n":"Vulcanus=Vulcan=Volcanus","p":81},{"n":"Hephaestus=Hephaestos=hephastus","p":56},{"n":"Aphrodite=Aphroditi=aphorditie","p":51},{"n":"Venus=Goddess of Love=love goddest","p":51},{"n":"Phoebe","p":78}],
 "A Formula 1 driver": [{"n":"Jochen Mass=Jochen","p":67},{"n":"Max Verstappen=Verstappen=Max","p":56},{"n":"Lewis Hamilton=Ham","p":56},{"n":"Devin De Vries=Devin DeVries=devin","p":89}],
 "A famous tennis player": [{"n":"Novak Djokovic=Djokovic=Novak Đoković=jokovic","p":56},{"n":"Venus Williams=Venus","p":56},{"n":"Andre Agassi=Agassi=digrasse","p":53},{"n":"Ankur Jain=Ankur","p":89},{"n":"Alicia Smith","p":95},{"n":"Ana Ivanovic=Ana","p":56}],
